@@ -8,7 +8,7 @@ import { cleanCode, codeHyphenVariants, codeQueryVariants, codesEquivalent, isCo
 import { nowIso, safeJsonArray, workRowToPublic } from "./db.js";
 import { AppError, badRequest, notFound } from "./errors.js";
 import { openLocalPath } from "./open-path.js";
-import { applyWorkToFile, buildNfo } from "./export.js";
+import { applyWorkToFile, buildNfo, replaceNfoGenres } from "./export.js";
 import { PoliteHttp } from "./http.js";
 import { chooseDefaultCandidate, dedupeCandidates, rankCandidates } from "./match.js";
 import { enrichCandidate, isSameWork } from "./merge.js";
@@ -1495,6 +1495,97 @@ export class Service {
       warnings: result.warnings || [],
       organization: result.organization || null,
     };
+  }
+
+  /**
+   * 把已应用文件 NFO 中的 <genre> 列表同步为当前标签汉化结果。
+   * 只重写 genre 节点，其它字段、缩进以及用户手动修改保持不变。
+   */
+  async syncNfoGenreTags({ isCancelled = () => false, onProgress = () => {} } = {}) {
+    const rows = this.store.db
+      .prepare(
+        "SELECT id, filename, nfo_path, matched_work_id FROM files WHERE nfo_path IS NOT NULL AND TRIM(nfo_path) <> '' AND matched_work_id IS NOT NULL ORDER BY id",
+      )
+      .all();
+    const result = { total: rows.length, updated: 0, unchanged: 0, skipped: 0, failed: 0, errors: [] };
+    const workCache = new Map();
+    for (const row of rows) {
+      if (isCancelled()) break;
+      let outcome = "skipped";
+      try {
+        if (!row.nfo_path || !fs.existsSync(row.nfo_path)) {
+          outcome = "skipped";
+        } else {
+          let work = workCache.get(row.matched_work_id);
+          if (work === undefined) {
+            const raw = this.store.getWork(row.matched_work_id);
+            work = raw ? this._localizeWork(raw) : null;
+            workCache.set(row.matched_work_id, work);
+          }
+          if (!work) {
+            outcome = "skipped";
+          } else {
+            const before = await fsp.readFile(row.nfo_path, "utf8");
+            const after = replaceNfoGenres(before, work.tags || []);
+            if (after === null) {
+              outcome = "failed";
+              result.errors.push({ fileId: row.id, filename: row.filename, message: "NFO 缺少 </movie> 节点，无法写入标签" });
+            } else if (after === before) {
+              outcome = "unchanged";
+            } else {
+              await fsp.writeFile(row.nfo_path, after, "utf8");
+              outcome = "updated";
+            }
+          }
+        }
+      } catch (error) {
+        outcome = "failed";
+        result.errors.push({ fileId: row.id, filename: row.filename, message: error.message || String(error) });
+      }
+      if (outcome === "updated") result.updated += 1;
+      else if (outcome === "unchanged") result.unchanged += 1;
+      else if (outcome === "failed") result.failed += 1;
+      else result.skipped += 1;
+      onProgress({ current: row.filename || "", outcome });
+    }
+    return result;
+  }
+
+  /** 可选维护任务：将已应用文件的 NFO 标签批量同步为中文。 */
+  startNfoTagSync() {
+    const total = this.store.db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM files WHERE nfo_path IS NOT NULL AND TRIM(nfo_path) <> '' AND matched_work_id IS NOT NULL",
+      )
+      .get().n;
+    const job = this._newJob("nfo", "准备同步 NFO 中文标签…");
+    job.total = Number(total || 0);
+    this._enqueue(job, async (j) => {
+      if (!j.total) {
+        j.message = "没有需要同步标签的已应用 NFO。";
+        this.store.addOperation("nfo_sync", j.message, null, { total: 0 });
+        return { total: 0, updated: 0, unchanged: 0, skipped: 0, failed: 0 };
+      }
+      j.message = `正在把 NFO 标签同步为中文（共 ${j.total} 个）…`;
+      const result = await this.syncNfoGenreTags({
+        isCancelled: () => j.cancelRequested,
+        onProgress: ({ current, outcome }) => {
+          j.current = current || "";
+          j.processed += 1;
+          if (outcome === "updated") j.succeeded += 1;
+          else if (outcome === "failed") j.failed += 1;
+          else if (outcome === "skipped") j.skipped += 1;
+        },
+      });
+      if (result.errors.length) j.errors.push(...result.errors.slice(0, 100));
+      j.message = j.cancelRequested
+        ? `NFO 标签同步已取消：更新 ${result.updated}，未变化 ${result.unchanged}`
+        : `NFO 标签同步完成：更新 ${result.updated}，未变化 ${result.unchanged}，跳过 ${result.skipped}，失败 ${result.failed}`;
+      const summary = { total: result.total, updated: result.updated, unchanged: result.unchanged, skipped: result.skipped, failed: result.failed };
+      this.store.addOperation("nfo_sync", j.message, null, summary);
+      return summary;
+    });
+    return this._publicJob(job);
   }
 
   startBatchApply(fileIds, options = {}) {

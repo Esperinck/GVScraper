@@ -129,13 +129,15 @@ test("补充词典：气质/服装/玩法/场景/系列标签汉化", () => {
   assert.equal(localizeTag("男子寮"), "男生宿舍");
   assert.equal(localizeTag("廃盤タイトル"), "停售作品");
   assert.equal(localizeTag("ハイビジョン"), "高清");
-  assert.equal(localizeTag("カピバラワークス"), "水豚工作室");
-  assert.equal(localizeTag("Capybara カピバラワークス"), "Capybara 水豚工作室");
-  assert.equal(localizeTag("おなコレ ONA Collection"), "自慰合集 ONA Collection");
-  assert.equal(localizeTag("猥褻24時"), "猥亵24小时");
   assert.equal(localizeTag("Bar(酒場)"), "Bar（酒场）");
   assert.equal(localizeTag("はっぴ(祭衣装)"), "法被（祭典服装）");
   assert.equal(localizeTag("その他"), "其他");
+  assert.equal(localizeTag("アナル舐め"), "舔肛");
+  assert.equal(localizeTag("マニアック"), "重口");
+  assert.equal(localizeTag("学園もの"), "学园题材");
+  assert.equal(localizeTag("風呂エッチ"), "浴室性爱");
+  assert.equal(localizeTag("中出し・種付け"), "内射、配种");
+  assert.equal(localizeTag("スジ筋・爽やか"), "精瘦匀称、清爽");
 });
 
 test("补充词典：演员名等无通用译名的标签保持原文", () => {
@@ -143,4 +145,23 @@ test("补充词典：演员名等无通用译名的标签保持原文", () => {
   assert.equal(localizeTag("信太"), "信太");
   assert.equal(localizeTag("どじょう"), "どじょう");
   assert.equal(localizeTag("謎タグ"), "謎タグ");
+});
+
+test("品牌・系列名保持原文，不做汉化", () => {
+  for (const name of [
+    "Capybara カピバラワークス",
+    "カピバラワークス",
+    "おなコレ ONA Collection",
+    "バキStriker",
+    "バキのガチ撮り!!",
+    "バキッシュ!!",
+    "俺たち妄想族",
+    "風神雷神",
+    "猥褻24時",
+    "ボーイズバンク",
+    "Yutoの秘密部屋",
+    "Men's Eros メンズエロマ",
+  ]) {
+    assert.equal(localizeTag(name), name);
+  }
 });

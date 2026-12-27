@@ -349,6 +349,9 @@ export function createApp({ dataDir } = {}) {
     if (method === "POST" && pathname === "/api/covers/retry") {
       return sendJson(res, 202, { job: service.startMissingCoverRetry(body.fileIds) });
     }
+    if (method === "POST" && pathname === "/api/nfo/sync-tags") {
+      return sendJson(res, 202, { job: service.startNfoTagSync() });
+    }
     if (method === "POST" && pathname === "/api/search") {
       return sendJson(res, 202, { job: service.startBatchSearch(body.fileIds, { query: body.query || "" }) });
     }

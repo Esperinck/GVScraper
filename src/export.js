@@ -90,6 +90,44 @@ export function nfoPathForFile(file) {
   return `${base}.nfo`;
 }
 
+/**
+ * 仅替换 NFO 中已有的 <genre> 标签列表，保留其余字段与手动修改。
+ * 返回 null 表示文件不是有效的 <movie> NFO。
+ */
+export function replaceNfoGenres(xmlText, tags) {
+  const text = String(xmlText ?? "");
+  const newline = text.includes("\r\n") ? "\r\n" : "\n";
+  const names = [];
+  for (const tag of tags || []) {
+    const name = String(tag ?? "").trim();
+    if (name && !names.includes(name)) names.push(name);
+  }
+  const lines = text.split(/\r?\n/);
+  const genreLines = names.map((name) => `  <genre>${xmlSafe(name)}</genre>`);
+  const genreIndexes = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    if (/^\s*<genre>[^<]*<\/genre>\s*$/.test(lines[i])) genreIndexes.push(i);
+  }
+  const existing = genreIndexes.map((i) => lines[i].trim());
+  if (existing.length === genreLines.length && existing.every((line, i) => line === genreLines[i].trim())) {
+    return text;
+  }
+  if (genreIndexes.length) {
+    const first = genreIndexes[0];
+    const rest = new Set(genreIndexes.slice(1));
+    const out = [];
+    for (let i = 0; i < lines.length; i += 1) {
+      if (i === first) out.push(...genreLines);
+      else if (!rest.has(i)) out.push(lines[i]);
+    }
+    return out.join(newline);
+  }
+  const closeIndex = lines.findLastIndex((line) => /^\s*<\/movie>\s*$/.test(line));
+  if (closeIndex === -1) return null;
+  lines.splice(closeIndex, 0, ...genreLines);
+  return lines.join(newline);
+}
+
 async function fetchImageBytes(http, url, warnings, label) {
   if (!url || isPlaceholderImageUrl(url)) return null;
   try {

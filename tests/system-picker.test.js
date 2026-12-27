@@ -32,6 +32,9 @@ test("Windows：调用系统文件夹选择框，返回选中目录或取消状�
   assert.deepEqual(chosen, { canceled: false, path: "D:\\GV Library" });
   assert.equal(ok.calls[0].command, "powershell.exe");
   assert.ok(ok.calls[0].args.includes("-STA"));
+  assert.ok(ok.calls[0].args.includes("-WindowStyle"));
+  assert.ok(ok.calls[0].args.some((arg) => arg.includes("BrowseForFolder")));
+  assert.equal(ok.calls[0].options.windowsHide, false);
   assert.equal(ok.calls[0].options.env.GV_PICK_INITIAL, "C:\\Start");
 
   const cancel = fakeSpawn({ stdout: "__CANCEL__" });

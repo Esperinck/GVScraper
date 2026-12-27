@@ -1569,6 +1569,25 @@ button.activity-message:hover { color: var(--gold-bright); }
 .easter-egg-dialog { width: min(760px, 100%); padding: 0; overflow: hidden; background: #000; }
 .easter-egg-video { display: block; width: 100%; max-height: min(80vh, 720px); background: #000; }
 .easter-egg-close { position: absolute; top: 10px; right: 10px; z-index: 2; color: #fff; background: rgba(0, 0, 0, 0.58); border-color: rgba(255, 255, 255, 0.25); }
+.directory-picker-layer { z-index: 120; }
+.directory-picker-dialog { width: min(680px, 100%); }
+.directory-picker-body { gap: 10px; }
+.directory-picker-path-row { display: flex; gap: 8px; align-items: center; }
+.directory-picker-path { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 12px; }
+.directory-picker-roots { display: flex; flex-wrap: wrap; gap: 6px; }
+.directory-picker-root { padding: 5px 9px; border: 1px solid var(--line); border-radius: 7px; background: rgba(255, 255, 255, 0.03); color: var(--text-soft); font-size: 11.5px; cursor: pointer; }
+.directory-picker-root:hover { border-color: var(--line-strong); color: var(--text); }
+.directory-picker-root:disabled { opacity: 0.45; cursor: not-allowed; }
+.directory-picker-list { display: flex; flex-direction: column; gap: 3px; max-height: min(42vh, 360px); overflow: auto; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, 0.02); }
+.directory-picker-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-soft); font-size: 12px; text-align: left; cursor: pointer; }
+.directory-picker-item:hover { background: rgba(255, 255, 255, 0.055); border-color: var(--line); color: var(--text); }
+.directory-picker-item:disabled { opacity: 0.45; cursor: not-allowed; }
+.directory-picker-item .icon { width: 15px; height: 15px; flex: 0 0 auto; color: var(--gold); }
+.directory-picker-up { margin-top: 1px; color: var(--muted); }
+.directory-picker-empty { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 100px; padding: 16px; color: var(--muted); font-size: 12px; }
+.directory-picker-empty.is-error { color: var(--red); }
+.directory-picker-current { color: var(--muted); font-size: 11.5px; line-height: 1.6; overflow-wrap: anywhere; }
+.directory-picker-current code { color: var(--text-soft); font-family: var(--font-mono); font-size: 11.5px; }
 .modal-title-wrap { flex: 1; min-width: 0; padding-top: 1px; }
 .modal-title { font-family: var(--font-serif); font-size: 20px; font-weight: 700; line-height: 1.35; letter-spacing: 0.02em; }
 .modal-desc { margin-top: 5px; color: var(--muted); font-size: 12.5px; line-height: 1.7; overflow-wrap: anywhere; }

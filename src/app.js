@@ -10,6 +10,7 @@ import { allProviderImageHosts } from "./providers/index.js";
 import { normalizeImageContentType } from "./images.js";
 import { Service } from "./service.js";
 import { pickDirectory } from "./fs-picker.js";
+import { listDirectories } from "./fs-browser.js";
 
 const STATIC_FILES = {
   "/": { file: "index.html", type: "text/html; charset=utf-8" },
@@ -304,6 +305,9 @@ export function createApp({ dataDir } = {}) {
     }
     if (method === "POST" && pathname === "/api/fs/pick-directory") {
       return sendJson(res, 200, await pickDirectory(body.initialPath || ""));
+    }
+    if (method === "GET" && pathname === "/api/fs/directories") {
+      return sendJson(res, 200, await listDirectories(url.searchParams.get("path") || ""));
     }
     if (method === "GET" && pathname === "/api/dashboard") return sendJson(res, 200, service.dashboard());
 

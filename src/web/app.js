@@ -143,6 +143,7 @@ const state = {
   batchApplyAllPreparing: false,
   batchApplyThreshold: 0,
   pickingMoveDir: false,
+  directoryPicker: null,
   batchDockOpen: false,
   coverRetrySubmitting: false,
   works: { items: [], total: 0, limit: WORKS_LIMIT, loading: true, loaded: false, error: null, showSkeleton: true, q: "", page: 1, key: null },
@@ -5015,11 +5016,11 @@ function buildOrganizeSection() {
       const browseBtn = el("button", {
         class: "btn btn-soft btn-sm path-pick-btn",
         type: "button",
-        title: "打开系统目录选择窗口",
+        title: "打开目录选择窗口",
         disabled: Boolean(state.pickingMoveDir),
       });
       if (state.pickingMoveDir) {
-        browseBtn.append(el("span", { class: "spinner spinner-sm" }), document.createTextNode("等待系统窗口…"));
+        browseBtn.append(el("span", { class: "spinner spinner-sm" }), document.createTextNode("正在读取目录…"));
       } else {
         browseBtn.append(svgIcon("folder"), document.createTextNode("选择目录…"));
       }
@@ -5511,14 +5512,195 @@ function closeModal(force = false, restoreFocus = true) {
   }
 }
 
-async function chooseSystemDirectory(initialPath) {
-  const data = await api("/api/fs/pick-directory", {
-    method: "POST",
-    body: { initialPath: asText(initialPath) },
-    timeoutMs: 300000,
-    timeoutMessage: "等待系统目录选择窗口超时。",
+function directoryPickerRoot() {
+  let root = $("directory-picker-root");
+  if (!root) {
+    root = el("div", { id: "directory-picker-root" });
+    document.body.appendChild(root);
+  }
+  return root;
+}
+
+function closeDirectoryPicker(selectedPath = null) {
+  const picker = state.directoryPicker;
+  if (!picker) return;
+  state.directoryPicker = null;
+  renderDirectoryPicker();
+  const resolve = picker.resolve;
+  picker.resolve = null;
+  if (resolve) resolve(selectedPath || null);
+  const target = picker.previousFocus;
+  if (target && target.isConnected) {
+    setTimeout(() => {
+      try {
+        target.focus({ preventScroll: true });
+      } catch {}
+    }, 0);
+  }
+}
+
+async function loadDirectory(inputPath = "") {
+  const picker = state.directoryPicker;
+  if (!picker) return;
+  const requested = asText(inputPath).trim();
+  picker.loading = true;
+  picker.error = null;
+  picker.input = requested;
+  renderDirectoryPicker();
+  try {
+    const data = await api(`/api/fs/directories?path=${encodeURIComponent(requested)}`, { timeoutMs: 15000 });
+    if (state.directoryPicker !== picker) return;
+    picker.path = asText(data?.path);
+    picker.input = picker.path;
+    picker.parent = asText(data?.parent);
+    picker.roots = asArray(data?.roots);
+    picker.directories = asArray(data?.directories);
+    picker.loading = false;
+    picker.error = null;
+    renderDirectoryPicker();
+  } catch (error) {
+    if (state.directoryPicker !== picker) return;
+    picker.loading = false;
+    picker.error = errorMessage(error, "读取目录失败");
+    picker.path = "";
+    picker.parent = "";
+    picker.roots = [];
+    picker.directories = [];
+    renderDirectoryPicker();
+  }
+}
+
+function openDirectoryPicker(initialPath = "") {
+  if (state.directoryPicker) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const picker = {
+      path: "",
+      input: asText(initialPath),
+      parent: "",
+      roots: [],
+      directories: [],
+      loading: true,
+      error: null,
+      resolve,
+      previousFocus: document.activeElement instanceof HTMLElement ? document.activeElement : null,
+    };
+    state.directoryPicker = picker;
+    renderDirectoryPicker();
+    loadDirectory(picker.input);
   });
-  return asText(data?.path);
+}
+
+function renderDirectoryPicker() {
+  const root = directoryPickerRoot();
+  const picker = state.directoryPicker;
+  if (!picker) {
+    root.replaceChildren();
+    return;
+  }
+  const loading = Boolean(picker.loading);
+  const currentPath = asText(picker.path);
+  const dialog = el("section", {
+    class: "modal-dialog directory-picker-dialog",
+    role: "dialog",
+    "aria-modal": "true",
+    "aria-labelledby": "directory-picker-title",
+    tabindex: "-1",
+  });
+  const head = el("div", { class: "modal-head" });
+  head.appendChild(el("span", { class: "modal-icon", "aria-hidden": "true" }, svgIcon("folder")));
+  head.appendChild(
+    el(
+      "div",
+      { class: "modal-title-wrap" },
+      el("h2", { class: "modal-title", id: "directory-picker-title", text: "选择目录" }),
+      el("p", { class: "modal-desc", text: "进入文件夹后点击「选择当前目录」，也可以直接输入路径。" }),
+    ),
+  );
+  const closeBtn = el("button", { class: "icon-btn modal-close", type: "button", "aria-label": "关闭目录选择", title: "关闭" }, svgIcon("x"));
+  closeBtn.addEventListener("click", () => closeDirectoryPicker(null));
+  head.appendChild(closeBtn);
+  dialog.appendChild(head);
+
+  const body = el("div", { class: "modal-body directory-picker-body" });
+  const pathRow = el("div", { class: "directory-picker-path-row" });
+  const pathInput = el("input", {
+    id: "directory-picker-path",
+    class: "modal-input directory-picker-path",
+    type: "text",
+    value: asText(picker.input) || currentPath,
+    placeholder: "输入目录路径",
+    "aria-label": "目录路径",
+  });
+  const goBtn = el("button", { class: "btn btn-outline", type: "button", text: "前往" });
+  const go = () => loadDirectory(pathInput.value);
+  goBtn.addEventListener("click", go);
+  pathInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      go();
+    }
+  });
+  pathRow.append(pathInput, goBtn);
+  body.appendChild(pathRow);
+
+  const roots = el("div", { class: "directory-picker-roots" });
+  for (const rootItem of asArray(picker.roots)) {
+    const value = asText(rootItem?.path);
+    if (!value) continue;
+    const button = el("button", { class: "directory-picker-root", type: "button", text: asText(rootItem?.name) || value });
+    button.disabled = loading;
+    button.addEventListener("click", () => loadDirectory(value));
+    roots.appendChild(button);
+  }
+  if (picker.roots.length) body.appendChild(roots);
+
+  const upBtn = el("button", { class: "directory-picker-item directory-picker-up", type: "button" }, svgIcon("chevron-left"), el("span", { text: "上级目录" }));
+  upBtn.disabled = loading || !asText(picker.parent);
+  upBtn.addEventListener("click", () => {
+    if (asText(picker.parent)) loadDirectory(picker.parent);
+  });
+  body.appendChild(upBtn);
+
+  const list = el("div", { class: "directory-picker-list" });
+  if (loading) {
+    list.appendChild(el("div", { class: "directory-picker-empty" }, el("span", { class: "spinner spinner-sm" }), document.createTextNode("正在读取目录…")));
+  } else if (picker.error) {
+    list.appendChild(el("div", { class: "directory-picker-empty is-error", text: picker.error }));
+  } else if (!picker.directories.length) {
+    list.appendChild(el("div", { class: "directory-picker-empty", text: "当前目录没有子文件夹" }));
+  } else {
+    for (const directory of picker.directories) {
+      const item = el("button", {
+        class: "directory-picker-item",
+        type: "button",
+        title: asText(directory.path),
+      }, svgIcon("folder"), el("span", { text: asText(directory.name) }));
+      item.addEventListener("click", () => loadDirectory(directory.path));
+      list.appendChild(item);
+    }
+  }
+  body.appendChild(list);
+  if (currentPath && !loading && !picker.error) {
+    body.appendChild(el("div", { class: "directory-picker-current" }, el("span", { text: "当前目录：" }), el("code", { text: currentPath })));
+  }
+  dialog.appendChild(body);
+
+  const foot = el("div", { class: "modal-footer" });
+  const cancelBtn = el("button", { class: "btn btn-ghost", type: "button", text: "取消" });
+  cancelBtn.addEventListener("click", () => closeDirectoryPicker(null));
+  const selectBtn = el("button", { class: "btn btn-primary", type: "button", disabled: loading || Boolean(picker.error) || !currentPath });
+  selectBtn.append(svgIcon("check"), "选择当前目录");
+  selectBtn.addEventListener("click", () => closeDirectoryPicker(currentPath));
+  foot.append(cancelBtn, selectBtn);
+  dialog.appendChild(foot);
+
+  const backdrop = el("div", { class: "modal-backdrop" });
+  backdrop.addEventListener("click", () => closeDirectoryPicker(null));
+  root.replaceChildren(el("div", { class: "modal-layer directory-picker-layer" }, backdrop, dialog));
+}
+
+async function chooseSystemDirectory(initialPath) {
+  return openDirectoryPicker(initialPath);
 }
 
 async function chooseMoveDirWithSystem() {
@@ -5532,7 +5714,7 @@ async function chooseMoveDirWithSystem() {
       state.settingsSaveError = null;
     }
   } catch (error) {
-    toast(`打开系统目录选择窗口失败：${errorMessage(error)}`, "error");
+    toast(`打开目录选择窗口失败：${errorMessage(error)}`, "error");
   } finally {
     state.pickingMoveDir = false;
     if (state.view === "settings") renderSettingsView();
@@ -5585,11 +5767,11 @@ function buildAddRootModal(m) {
   const pickBtn = el("button", {
     class: "btn btn-soft path-pick-btn",
     type: "button",
-    title: "打开系统目录选择窗口",
+    title: "打开目录选择窗口",
     disabled: busy || picking,
   });
   if (picking) {
-    pickBtn.append(el("span", { class: "spinner spinner-sm" }), document.createTextNode("等待系统窗口…"));
+    pickBtn.append(el("span", { class: "spinner spinner-sm" }), document.createTextNode("正在读取目录…"));
   } else {
     pickBtn.append(svgIcon("folder"), document.createTextNode("选择目录…"));
   }
@@ -5612,10 +5794,10 @@ function buildAddRootModal(m) {
     } catch (error) {
       if (state.modal && state.modal.type === "add-root") {
         state.modal.picking = false;
-        state.modal.error = errorMessage(error, "打开系统目录选择窗口失败");
+      state.modal.error = errorMessage(error, "打开目录选择窗口失败");
         renderModal();
       }
-      toast(`打开系统目录选择窗口失败：${errorMessage(error)}`, "error");
+    toast(`打开目录选择窗口失败：${errorMessage(error)}`, "error");
     }
   });
   pathRow.appendChild(pickBtn);
@@ -6351,6 +6533,11 @@ function handleJobPillClick() {
 
 function onGlobalKeydown(event) {
   if (event.key === "Escape") {
+    if (state.directoryPicker) {
+      event.preventDefault();
+      closeDirectoryPicker(null);
+      return;
+    }
     if (state.modal) {
       if (!state.modal.busy) {
         event.preventDefault();

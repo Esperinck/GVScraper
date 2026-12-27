@@ -12,13 +12,13 @@ function cleanInput(inputPath) {
   return raw;
 }
 
-function runCommand(spawnImpl, command, args, { env = {} } = {}) {
+function runCommand(spawnImpl, command, args, { env = {}, windowsHide = true } = {}) {
   return new Promise((resolve, reject) => {
     let child;
     try {
       child = spawnImpl(command, args, {
         env: { ...process.env, ...env },
-        windowsHide: true,
+        windowsHide,
         stdio: ["ignore", "pipe", "pipe"],
       });
     } catch (error) {
@@ -41,12 +41,14 @@ function runCommand(spawnImpl, command, args, { env = {} } = {}) {
 function windowsScript() {
   return [
     "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8",
-    "Add-Type -AssemblyName System.Windows.Forms",
-    "$dialog = New-Object System.Windows.Forms.FolderBrowserDialog",
-    "$dialog.Description = '选择目录'",
-    "$dialog.ShowNewFolderButton = $true",
-    "if ($env:GV_PICK_INITIAL -and (Test-Path -LiteralPath $env:GV_PICK_INITIAL -PathType Container)) { $dialog.SelectedPath = $env:GV_PICK_INITIAL }",
-    "if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($dialog.SelectedPath) } else { [Console]::Out.Write('__CANCEL__') }",
+    // Shell.Application uses the native Explorer folder dialog. WinForms
+    // FolderBrowserDialog can fail to create a visible window in this app's
+    // hidden background process on some Windows 11 setups.
+    "$shell = New-Object -ComObject Shell.Application",
+    "$root = 0",
+    "if ($env:GV_PICK_INITIAL -and (Test-Path -LiteralPath $env:GV_PICK_INITIAL -PathType Container)) { $root = $env:GV_PICK_INITIAL }",
+    "$folder = $shell.BrowseForFolder(0, '选择目录', 0x50, $root)",
+    "if ($folder) { [Console]::Out.Write($folder.Self.Path) } else { [Console]::Out.Write('__CANCEL__') }",
   ].join("; ");
 }
 
@@ -60,9 +62,17 @@ export async function pickDirectory(initialPath = "", { platform = process.platf
   pickerBusy = true;
   try {
     if (platform === "win32") {
-      const result = await runCommand(spawnImpl, "powershell.exe", ["-NoProfile", "-STA", "-Command", windowsScript()], {
+      const result = await runCommand(
+        spawnImpl,
+        "powershell.exe",
+        ["-NoProfile", "-STA", "-WindowStyle", "Hidden", "-Command", windowsScript()],
+        {
         env: { GV_PICK_INITIAL: initial },
-      });
+          // The dialog is a GUI window; windowsHide can hide PowerShell's first
+          // window on Windows and make the picker appear to never open.
+          windowsHide: false,
+        },
+      );
       const output = result.stdout.trim();
       if (result.code !== 0 && !output) {
         throw new AppError(500, "DIR_PICKER", `无法打开系统目录选择窗口：${result.stderr.trim() || "PowerShell 退出异常"}`);

@@ -4805,21 +4805,27 @@ function buildProvidersSection() {
             ),
           );
           top.appendChild(el("span", { class: "provider-name", text: name, title: name }));
-          if (id === "ck_download") {
+          const gearAction =
+            id === "ck_download"
+              ? { title: "CK DOWNLOAD 登录设置", label: "打开 CK DOWNLOAD 登录设置", open: openCkLoginModal }
+              : id === "gvwiki"
+                ? { title: "GV WiKi 搜索间隔设置", label: "打开 GV WiKi 搜索间隔设置", open: openGvwikiSettingsModal }
+                : null;
+          if (gearAction) {
             const gear = el(
               "button",
               {
                 class: "icon-btn provider-gear",
                 type: "button",
-                title: "CK DOWNLOAD 登录设置",
-                "aria-label": "打开 CK DOWNLOAD 登录设置",
+                title: gearAction.title,
+                "aria-label": gearAction.label,
               },
               svgIcon("settings"),
             );
             gear.addEventListener("click", (event) => {
               event.preventDefault();
               event.stopPropagation();
-              openCkLoginModal();
+              gearAction.open();
             });
             top.appendChild(gear);
           }
@@ -4932,20 +4938,6 @@ function buildMatchSection() {
       min: 300,
       max: 5000,
       step: 50,
-      unit: "ms",
-    }),
-  );
-  list.appendChild(
-    buildRangeSetting({
-      key: "gvwiki-interval",
-      prop: "gvwikiSearchIntervalMs",
-      label: "GV WiKi 搜索间隔",
-      desc: "GV WiKi 每分钟有搜索次数上限。两次 GV WiKi 搜索至少间隔该时间（3000–30000 毫秒，建议 8000–15000）；程序会自动排队等待，避免触发上限后整源被跳过。",
-      icon: "shield",
-      current: draft.gvwikiSearchIntervalMs,
-      min: 3000,
-      max: 30000,
-      step: 1000,
       unit: "ms",
     }),
   );
@@ -5647,6 +5639,8 @@ function renderModal() {
       ? buildBatchApplyModal(m)
       : m.type === "ck-login"
         ? buildCkLoginModal(m)
+      : m.type === "gvwiki-settings"
+        ? buildGvwikiSettingsModal(m)
       : m.type === "easter-egg"
         ? buildEasterEggModal(m)
         : buildConfirmModal(m);
@@ -6002,6 +5996,92 @@ function handleCkLoginSubmit() {
   markSettingsEdited();
   closeModal();
   toast("CK DOWNLOAD 登录信息已填入设置，请点击页面底部「保存设置」保存。", "info");
+}
+
+function openGvwikiSettingsModal() {
+  if (!state.settingsDraft) return;
+  openModal({
+    type: "gvwiki-settings",
+    value: asText(state.settingsDraft.gvwikiSearchIntervalMs),
+    error: null,
+  });
+}
+
+function buildGvwikiSettingsModal(m) {
+  const dialog = el("form", {
+    id: "gvwiki-settings-form",
+    class: "modal-dialog",
+    role: "dialog",
+    "aria-modal": "true",
+    "aria-labelledby": "modal-title",
+    novalidate: true,
+    autocomplete: "off",
+    tabindex: "-1",
+  });
+  const head = el("div", { class: "modal-head" });
+  head.appendChild(el("span", { class: "modal-icon", "aria-hidden": "true" }, svgIcon("settings")));
+  head.appendChild(
+    el(
+      "div",
+      { class: "modal-title-wrap" },
+      el("h2", { class: "modal-title", id: "modal-title", text: "GV WiKi 搜索间隔" }),
+      el("p", { class: "modal-desc", text: "GV WiKi 每分钟有搜索次数上限。两次搜索至少间隔该时间，程序会自动排队等待。" }),
+    ),
+  );
+  head.appendChild(el("button", { class: "icon-btn modal-close", type: "button", dataset: { action: "close-modal" }, "aria-label": "关闭弹窗" }, svgIcon("x")));
+  dialog.appendChild(head);
+
+  const body = el("div", { class: "modal-body" });
+  const field = el("div", { class: "modal-field" });
+  field.appendChild(el("label", { class: "modal-label", for: "gvwiki-interval-number", text: "搜索间隔（毫秒）" }));
+  const input = el("input", {
+    id: "gvwiki-interval-number",
+    class: "input modal-input",
+    type: "number",
+    min: "3000",
+    max: "30000",
+    step: "1000",
+    value: asText(m.value),
+    inputmode: "numeric",
+    dataset: { modalFocus: "1" },
+    "aria-describedby": "modal-error",
+  });
+  input.addEventListener("input", () => {
+    if (!state.modal || state.modal.type !== "gvwiki-settings") return;
+    state.modal.value = input.value;
+    if (state.modal.error) {
+      state.modal.error = null;
+      const errEl = $("modal-error");
+      if (errEl) errEl.hidden = true;
+    }
+  });
+  field.appendChild(input);
+  field.appendChild(el("p", { class: "field-hint", text: "范围 3000–30000 毫秒，建议 8000–15000 毫秒。" }));
+  body.appendChild(field);
+  body.appendChild(el("div", { class: "modal-note" }, svgIcon("shield"), el("span", { text: "间隔越大，越不容易触发 GV WiKi 搜索上限，但批量检索耗时也会增加。" })));
+  body.appendChild(el("div", { class: "inline-alert is-error modal-error", id: "modal-error", role: "alert", hidden: !m.error }, svgIcon("alert-circle"), el("div", { class: "inline-alert-content", text: asText(m.error) })));
+  dialog.appendChild(body);
+
+  const footer = el("div", { class: "modal-footer" });
+  footer.appendChild(el("button", { class: "btn btn-ghost", type: "button", dataset: { action: "close-modal" }, text: "取消" }));
+  footer.appendChild(el("button", { class: "btn btn-primary", type: "submit" }, svgIcon("check"), "确定"));
+  dialog.appendChild(footer);
+  return dialog;
+}
+
+function handleGvwikiSettingsSubmit() {
+  const m = state.modal;
+  if (!m || m.type !== "gvwiki-settings") return;
+  const value = Number(m.value);
+  if (!Number.isFinite(value) || value < 3000 || value > 30000) {
+    m.error = "请输入 3000–30000 之间的毫秒数。";
+    renderModal();
+    return;
+  }
+  state.settingsDraft.gvwikiSearchIntervalMs = Math.round(value);
+  markSettingsEdited();
+  closeModal();
+  toast("GV WiKi 搜索间隔已填入设置，请点击页面底部「保存设置」保存。", "info");
 }
 
 function buildAddRootModal(m) {
@@ -6762,6 +6842,9 @@ function onModalSubmit(event) {
   } else if (form instanceof HTMLFormElement && form.id === "ck-login-form") {
     event.preventDefault();
     handleCkLoginSubmit();
+  } else if (form instanceof HTMLFormElement && form.id === "gvwiki-settings-form") {
+    event.preventDefault();
+    handleGvwikiSettingsSubmit();
   }
 }
 

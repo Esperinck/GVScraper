@@ -4639,7 +4639,25 @@ function buildProvidersSection() {
   if (!providers.length) {
     body.appendChild(buildInlineAlert({ tone: "info", icon: "info", text: "后端尚未返回可配置的数据来源。" }));
   } else {
-    const kindLabels = { official: "官方", database: "资料库", distributor: "分销商" };
+    const kindLabels = { official: "厂商", distributor: "分销商", database: "资料库", other: "其他" };
+    const kindOrder = ["official", "distributor", "database", "other"];
+    const kindOf = (provider) => {
+      const value = asText(provider?.kind).toLowerCase();
+      return /^[a-z]+$/.test(value) ? value : "database";
+    };
+    const initialOf = (provider) => {
+      const name = asText(provider?.name) || asText(provider?.id);
+      const match = /[A-Za-z0-9]/.exec(name);
+      return (match ? match[0] : name.slice(0, 1) || "#").toUpperCase();
+    };
+    const compareProviders = (a, b) => {
+      const byInitial = initialOf(a).localeCompare(initialOf(b), "en", { sensitivity: "base" });
+      if (byInitial) return byInitial;
+      return (asText(a?.name) || asText(a?.id)).localeCompare(asText(b?.name) || asText(b?.id), "en", {
+        sensitivity: "base",
+        numeric: true,
+      });
+    };
     const groups = getSettingsGroups().map((group) => ({ ...group }));
     const knownGroups = new Set(groups.map((group) => group.id));
     for (const provider of providers) {
@@ -4689,61 +4707,78 @@ function buildProvidersSection() {
       groupHead.appendChild(groupToggle);
       groupSection.appendChild(groupHead);
 
-      const list = el("div", { class: "provider-grid" });
-      for (const provider of groupProviders) {
-        const p = asObject(provider);
-        const id = asText(p.id);
-        if (!id) continue;
-        const draftProvider = asObject(state.settingsDraft.providers[id]);
-        const enabled = draftProvider.enabled !== false;
-        const name = asText(p.name) || id;
-        const kind = /^[a-z]+$/i.test(asText(p.kind)) ? asText(p.kind).toLowerCase() : "database";
-        const row = el("article", {
-          class: `provider-card${enabled ? "" : " is-off"}`,
-          dataset: { providerRow: id },
-          title: [asText(p.description), asText(p.mode)].filter(Boolean).join("\n"),
+      for (const kind of kindOrder) {
+        const kindProviders = groupProviders
+          .filter((provider) => kindOf(provider) === kind)
+          .sort(compareProviders);
+        if (!kindProviders.length) continue;
+        const kindBlock = el("section", {
+          class: "provider-kind-block",
+          dataset: { providerKind: kind },
         });
-        const top = el("div", { class: "provider-card-top" });
-        const logo = asText(p.logo);
-        top.appendChild(
+        kindBlock.appendChild(
           el(
-            "span",
-            { class: `provider-logo is-${kind}`, "aria-hidden": "true" },
-            logo
-              ? el("img", { src: logo, alt: "", loading: "lazy", decoding: "async" })
-              : name.slice(0, 1).toUpperCase(),
+            "div",
+            { class: "provider-kind-head" },
+            el("h4", { text: `${kindLabels[kind]}（${kindProviders.length}）` }),
           ),
         );
-        top.appendChild(el("span", { class: "provider-name", text: name, title: name }));
-        const toggle = el("label", { class: "switch provider-toggle", title: `启用 ${name}` });
-        const input = el("input", { type: "checkbox", class: "switch-input", checked: enabled, "aria-label": `启用 ${name}`, dataset: { providerToggle: id } });
-        input.addEventListener("change", () => {
-          const current = asObject(state.settingsDraft.providers[id]);
-          state.settingsDraft.providers[id] = { ...current, enabled: input.checked };
-          row.classList.toggle("is-off", !input.checked);
-          markSettingsEdited();
-        });
-        toggle.append(input, el("span", { class: "switch-track" }, el("span", { class: "switch-thumb" })));
-        top.appendChild(toggle);
-        row.appendChild(top);
-
-        const meta = el("div", { class: "provider-card-meta" });
-        meta.appendChild(el("span", { class: `provider-kind is-${kind}`, text: kindLabels[kind] || "来源" }));
-        const href = safeHttpUrl(p.homepage);
-        if (href) {
-          meta.appendChild(
+        const list = el("div", { class: "provider-grid" });
+        for (const provider of kindProviders) {
+          const p = asObject(provider);
+          const id = asText(p.id);
+          if (!id) continue;
+          const draftProvider = asObject(state.settingsDraft.providers[id]);
+          const enabled = draftProvider.enabled !== false;
+          const name = asText(p.name) || id;
+          const row = el("article", {
+            class: `provider-card${enabled ? "" : " is-off"}`,
+            dataset: { providerRow: id },
+            title: [asText(p.description), asText(p.mode)].filter(Boolean).join("\n"),
+          });
+          const top = el("div", { class: "provider-card-top" });
+          const logo = asText(p.logo);
+          top.appendChild(
             el(
-              "a",
-              { class: "provider-site-link", href, target: "_blank", rel: "noopener noreferrer", title: `打开 ${name} 官网`, "aria-label": `打开 ${name} 官网` },
-              svgIcon("external"),
-              el("span", { text: "站点" }),
+              "span",
+              { class: `provider-logo is-${kind}`, "aria-hidden": "true" },
+              logo
+                ? el("img", { src: logo, alt: "", loading: "lazy", decoding: "async" })
+                : name.slice(0, 1).toUpperCase(),
             ),
           );
+          top.appendChild(el("span", { class: "provider-name", text: name, title: name }));
+          const toggle = el("label", { class: "switch provider-toggle", title: `启用 ${name}` });
+          const input = el("input", { type: "checkbox", class: "switch-input", checked: enabled, "aria-label": `启用 ${name}`, dataset: { providerToggle: id } });
+          input.addEventListener("change", () => {
+            const current = asObject(state.settingsDraft.providers[id]);
+            state.settingsDraft.providers[id] = { ...current, enabled: input.checked };
+            row.classList.toggle("is-off", !input.checked);
+            markSettingsEdited();
+          });
+          toggle.append(input, el("span", { class: "switch-track" }, el("span", { class: "switch-thumb" })));
+          top.appendChild(toggle);
+          row.appendChild(top);
+
+          const meta = el("div", { class: "provider-card-meta" });
+          meta.appendChild(el("span", { class: `provider-kind is-${kind}`, text: kindLabels[kind] || "来源" }));
+          const href = safeHttpUrl(p.homepage);
+          if (href) {
+            meta.appendChild(
+              el(
+                "a",
+                { class: "provider-site-link", href, target: "_blank", rel: "noopener noreferrer", title: `打开 ${name} 官网`, "aria-label": `打开 ${name} 官网` },
+                svgIcon("external"),
+                el("span", { text: "站点" }),
+              ),
+            );
+          }
+          row.appendChild(meta);
+          list.appendChild(row);
         }
-        row.appendChild(meta);
-        list.appendChild(row);
+        kindBlock.appendChild(list);
+        groupSection.appendChild(kindBlock);
       }
-      groupSection.appendChild(list);
       body.appendChild(groupSection);
     }
   }

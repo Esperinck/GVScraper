@@ -1446,6 +1446,10 @@ button.activity-message:hover { color: var(--gold-bright); }
 .provider-group-desc { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.55; }
 .provider-group-toggle { flex: 0 0 auto; padding-left: 6px; }
 .provider-group.is-off .provider-grid { opacity: 0.58; }
+.provider-kind-block { margin-top: 10px; }
+.provider-kind-head { display: flex; align-items: center; gap: 8px; padding: 2px 2px 4px; }
+.provider-kind-head h4 { margin: 0; color: var(--text-soft); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
+.provider-kind-head::after { content: ""; flex: 1; height: 1px; background: var(--line); opacity: 0.55; }
 .provider-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 10px; padding: 2px 0 12px; }
 .provider-card { display: flex; flex-direction: column; gap: 9px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, 0.022); min-width: 0; transition: border-color 0.16s ease, background 0.16s ease, opacity 0.16s ease; }
 .provider-card:hover { border-color: var(--line-strong); background: rgba(255, 255, 255, 0.035); }

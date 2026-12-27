@@ -4,18 +4,16 @@
 // 使用同一套键：
 //   - 全半角、大小写、连字符/下划线/空格、销售载体后缀（_DVD/_BD/...）
 //   - 数字补零（PDR19 / PDR019 / PDR-019）
-//   - KO 已知番号别名（PDR ↔ KPAN，同一数字；如 PDR19 ↔ KPAN019）
+//   - KO 已知番号别名（仅限元数据 raw.codes 明确列出的旧番号/新番号）
 //   - GV WiKi 详情页 raw.codes 中同时列出的旧番号/新番号（如 ERS139 ↔ KERO140）
 
 const SALES_SUFFIX_RE = /[_-](?:DVD|BLU-?RAY|BD|DL|DOWNLOAD|WEB|RENTAL)$/i;
 
 // 已由 KO 官方搜索 / GV WiKi 元数据核对的前缀别名：
-// - PDR ↔ KPAN：同一数字（PDR19 ↔ KPAN019）；
 // - K 前缀为 KO 现行写法，BEA/KBEA、ERO/KERO 等去掉/补上 K 后数字不变。
 // 注意：SUI/SUI 与 KSUI、KUR 与 KKUR 在官方目录中可能是不同商品线，不在此表内。
 const MATCH_PREFIX_PAIRS = [
-  ["PDR", "KPAN"],
-  ["KBEA", "BEA"],
+["KBEA", "BEA"],
   ["KERO", "ERO"],
   ["KBUM", "BUM"],
   ["KSF", "SF"],
@@ -179,7 +177,7 @@ function matchPrefixes(prefix) {
 
 /**
  * 用于“是否同一编号”的键集合。同一编号的补零/分隔符差异会得到相同键；
- * 已知别名 PDR↔KPAN 也会展开。候选的 raw.codes 会逐个传入。
+ * 别名只在来源元数据的 raw.codes 明确列出时生效（例如 PDR37 与 KPAN038 实际配对）。
  */
 export function codeMatchKeys(raw) {
   const parts = codeParts(raw);
@@ -221,7 +219,7 @@ export function codesEquivalent(left, right) {
 
 /**
  * 返回编号及其已知同系列前缀别名，保留原编号的分隔符/数字位数。
- * 例：PDR19 → ["PDR19", "KPAN19"]。
+ * 例：BEA398 → ["BEA398", "KBEA398"]。
  */
 export function codeAliasStrings(raw) {
   const cleaned = cleanCode(raw);
@@ -250,7 +248,7 @@ export function codeMatchesWork(code, work) {
 
 /**
  * 用于请求来源站的关键词变体。保持顺序、去重；只改变编号写法，不改变作品语义。
- * 例：PDR-019 → PDR-019, PDR019, PDR19, PDR019, KPAN019, KPAN19
+ * 例：BEA-398 → BEA398, KBEA398, BEA-398, KBEA-398
  */
 export function codeQueryVariants(raw) {
   const cleaned = cleanCode(raw);

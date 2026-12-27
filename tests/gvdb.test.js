@@ -170,7 +170,7 @@ test("COAT1906 命中同一作品（多番号条目的第二个番号）", async
   assert.equal(works[0].actors.length, 6);
 });
 
-test("PDR-019：补零、连字符与 PDR↔KPAN 别名聚合为同一作品", async () => {
+test("PDR-019：补零、连字符与 raw.codes 显式别名聚合为同一作品", async () => {
   const { provider, calls } = newProvider();
   const works = await provider.search("PDR-019");
   assert.equal(works.length, 1);
@@ -191,11 +191,11 @@ test("PDR-019：补零、连字符与 PDR↔KPAN 别名聚合为同一作品", a
     "五十嵐駿 (トシ) Igarashi Toshi",
   ].sort());
 
-  // 查询变体覆盖补零/去零与两个别名前缀；空结果页来自 search_zzzz fixture。
-  for (const variant of ["PDR019", "PDR19", "KPAN019", "KPAN19"]) {
+  // PDR 不再按同数字推断 KPAN；只尝试 PDR 的补零/去零/连字符写法。
+  for (const variant of ["PDR019", "PDR19", "PDR-019", "PDR-19"]) {
     assert.ok(calls.includes(`https://md.gvdb.org/?s=${variant}`), `应尝试查询变体 ${variant}`);
   }
-  assert.equal(calls.filter((url) => url.includes("?s=")).length, 6); // MAX_CODE_VARIANTS = 6
+  assert.equal(calls.filter((url) => url.includes("?s=")).length, 4);
   assert.equal(calls.filter((url) => /\/\d+\/$/.test(url)).length, 5); // 5 个摘要不完整的演员页
 
   const again = await provider.search("KPAN19", { limit: 3 });

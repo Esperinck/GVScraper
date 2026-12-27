@@ -28,7 +28,10 @@ const gvdbPeer = {
 test("isSameWork 只按编号键判断，同标题不同番号不合并", () => {
   assert.equal(isSameWork(baseOfficial, gvwikiPeer), true);
   assert.equal(isSameWork({ ...baseOfficial, externalId: "X", code: "OTHER-1" }, { ...gvwikiPeer, code: "OTHER-2" }), false);
-  assert.equal(isSameWork({ code: "PDR-019" }, { code: "KPAN019" }), true);
+  assert.equal(
+    isSameWork({ code: "PDR-019", raw: { codes: ["PDR-019", "KPAN019"] } }, { code: "KPAN019", raw: { codes: ["KPAN019", "PDR-019"] } }),
+    true,
+  );
   assert.equal(isSameWork({ code: "" }, { code: "" }), false);
 });
 

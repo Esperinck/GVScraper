@@ -65,11 +65,11 @@ test("GV WiKi 没有封面时返回空 coverUrl，不把 no-image.webp 当作品
 test("封面缺口可由同作品官方候选补齐（GVDB/GV WiKi 占位图不再阻止补全）", () => {
   const gvwiki = {
     source: "gvwiki", sourceName: "GV WiKi", code: "PDR30", title: "気づいたらカテキョとマジSEXして大量射精した俺",
-    coverUrl: "", fanartUrl: "", sampleImages: [], actors: [], tags: [],
+    coverUrl: "", fanartUrl: "", sampleImages: [], actors: [], tags: [], raw: { codes: ["PDR30", "KPAN030"] },
   };
   const ko = {
     source: "kocompany", sourceName: "KO VIDEO", code: "KPAN030", title: "気づいたらカテキョとマジSEXして大量射精した俺",
-    coverUrl: "https://ko-video.com/upload/save_image/pandora/KPAN030_DVD/KPAN030_DVD.jpg", actors: [], tags: [],
+    coverUrl: "https://ko-video.com/upload/save_image/pandora/KPAN030_DVD/KPAN030_DVD.jpg", actors: [], tags: [], raw: { codes: ["KPAN030", "PDR30"] },
   };
   const merged = enrichCandidate(gvwiki, [ko]);
   assert.equal(merged.coverUrl, ko.coverUrl);

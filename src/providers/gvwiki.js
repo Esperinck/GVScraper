@@ -368,7 +368,7 @@ function relevanceScore(query, work) {
   const qCode = queryCode(query);
   const codes = workCodes(work);
   if (qCode) {
-    // 支持补零、连字符、PDR↔KPAN 别名，以及详情页 raw.codes 中同时列出的旧/新番号。
+	// 支持补零、连字符，以及详情页 raw.codes 中同时列出的旧/新番号。
     if (codeQueryMatchesWork(qCode, work)) score += 2000;
     else if (codes.some((c) => c.startsWith(qCode) || (qCode.length >= 3 && c.includes(qCode)))) score += 350;
   }

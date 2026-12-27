@@ -47,10 +47,8 @@ test("查询排序：官方来源优先尝试现行 K 前缀，再尝试旧前�
   const app = createApp({ dataDir: path.join(tmp, "data") });
   try {
     const info = listProviderInfo().find((p) => p.id === "kocompany");
-    const ordered = app.service._queriesForProvider("kocompany", codeQueryVariants("PDR30"), info);
-    assert.deepEqual(ordered.slice(0, 2), ["KPAN030", "KPAN30"]);
-    assert.ok(ordered.indexOf("PDR030") > 1);
-    assert.ok(ordered.indexOf("PDR30") > 1);
+  const ordered = app.service._queriesForProvider("kocompany", codeQueryVariants("BEA398"), info);
+  assert.deepEqual(ordered.slice(0, 2), ["KBEA398", "BEA398"]);
     const hunkInfo = listProviderInfo().find((p) => p.id === "hunk_channel");
     const hunkOrdered = app.service._queriesForProvider("hunk_channel", codeQueryVariants("KPP-1132"), hunkInfo);
   assert.equal(hunkOrdered[0], "KPP-1132", "HUNK 的 KPP 搜索优先连字符原写法");

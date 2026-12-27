@@ -109,18 +109,18 @@ test("JUSTICE / GUILTY 第几弹与作品号的连写/括号写法归一", () =>
   assert.equal(codeMatchesWork("JUSTICE18", { code: "JUSTICE5TH18" }), true);
 });
 
-test("查询变体：PDR ↔ KPAN 同数字互转，K 前缀按需增补", () => {
+test("查询变体：PDR 不再按同数字猜测 KPAN，K 前缀仍按需增补", () => {
   const pdr = codeQueryVariants("PDR-019");
-  for (const expected of ["PDR-019", "PDR019", "PDR19", "KPAN019", "KPAN19"]) {
+  for (const expected of ["PDR-019", "PDR019", "PDR19"]) {
     assert.ok(pdr.includes(expected), `PDR-019 缺少 ${expected}: ${pdr.join(",")}`);
   }
+  assert.ok(!pdr.some((value) => value.startsWith("KPAN")), `PDR 查询不应自动改成 KPAN: ${pdr.join(",")}`);
   assert.equal(pdr[0], "PDR019", "应优先查询紧凑补零写法，减少来源站的空查询");
   assert.equal(new Set(pdr).size, pdr.length);
 
   const kpan = codeQueryVariants("KPAN028");
   assert.ok(kpan.includes("KPAN028"));
-  assert.ok(kpan.includes("PDR28"));
-  assert.ok(!kpan.includes("PDR028") || kpan.includes("PDR28"));
+  assert.ok(!kpan.some((value) => value.startsWith("PDR")));
 
   const ers = codeQueryVariants("ERS-139");
   assert.deepEqual(ers, ["ERS139", "ERS-139"]);
@@ -134,11 +134,16 @@ test("查询变体：PDR ↔ KPAN 同数字互转，K 前缀按需增补", () =>
   assert.deepEqual(codeQueryVariants("非番号キーワード"), ["非番号キーワード"]);
 });
 
-test("匹配键：PDR 与 KPAN 等价；ERS/KERO 只认元数据中明确列出的旧番号", () => {
-  assert.deepEqual(new Set(codeMatchKeys("PDR-019")), new Set(["PDR#19#", "KPAN#19#"]));
-  assert.equal(codeMatchesWork("PDR-019", { code: "KPAN019" }), true);
+test("匹配键：PDR 不按同数字猜测 KPAN；ERS/KERO 只认元数据中明确列出的旧番号", () => {
+  assert.deepEqual(new Set(codeMatchKeys("PDR-019")), new Set(["PDR#19#"]));
+  assert.equal(codeMatchesWork("PDR-019", { code: "KPAN019" }), false);
+  assert.equal(
+    codeMatchesWork("PDR-019", { code: "KPAN019", raw: { codes: ["KPAN019", "PDR19"] } }),
+    true,
+    "元数据明确列出成对番号时仍应匹配",
+  );
   assert.equal(codeMatchesWork("KPAN-028", { code: "KPAN028" }), true);
-  assert.equal(codeMatchesWork("KPAN028", { code: "PDR28" }), true);
+  assert.equal(codeMatchesWork("KPAN028", { code: "PDR28" }), false);
   assert.equal(codeMatchesWork("KPAN028B", { code: "KPAN028" }), false);
   assert.equal(codeMatchesWork("BEA-398", { code: "KBEA398" }), true);
   assert.equal(codeMatchesWork("ERO-259", { code: "KERO259" }), true);
@@ -177,8 +182,14 @@ test("评分：旧番号文件遇到新番号候选，或反之时仍可高置�
   });
   assert.ok(gvPdr.score >= 0.9, `score=${gvPdr.score}`);
 
-  const koKpan = scoreCandidate(pdrFile, { source: "kocompany", code: "KPAN019", title: "赤い糸", actors: [] });
-  assert.ok(koKpan.score >= 0.9, `PDR-019 应能识别 KO 的 KPAN019，score=${koKpan.score}`);
+  const koKpan = scoreCandidate(pdrFile, {
+    source: "kocompany",
+    code: "KPAN019",
+    title: "赤い糸",
+    actors: [],
+    raw: { codes: ["KPAN019", "PDR19"] },
+  });
+  assert.ok(koKpan.score >= 0.9, `元数据明确列出 PDR19/KPAN019 时应能识别，score=${koKpan.score}`);
   assert.ok(koKpan.reasons.includes("编号一致"));
   assert.ok(koKpan.reasons.includes("番号补零/别名归一"));
 

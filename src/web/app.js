@@ -112,8 +112,6 @@ const ICON_NAMES = new Set([
   "arrow-up-right", "save", "cancel", "copy", "clapper", "shield",
 ]);
 
-const UI_LICENSE_NOTICE = "GPL-3.0 开源 · 涉及成人内容及第三方来源 · 请遵守当地法律法规，不推荐商业使用";
-
 const state = {
   view: "dashboard",
   health: { data: null, error: null, loading: true },
@@ -674,7 +672,6 @@ function toast(message, type = "info", { duration } = {}) {
     el(
       "div",
       { class: "toast-body" },
-      el("div", { class: "toast-license", text: UI_LICENSE_NOTICE }),
       el("div", { class: "toast-message", text: asText(message) || "操作未完成" }),
     ),
     closeBtn,
@@ -1182,7 +1179,6 @@ function buildInlineAlert({ tone = "info", icon = "info", text, action = null })
     el(
       "div",
       { class: "inline-alert-content" },
-      el("div", { class: "inline-alert-license", text: UI_LICENSE_NOTICE }),
       el("div", { text }),
     ),
   );

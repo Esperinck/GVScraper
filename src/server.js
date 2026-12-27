@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { createApp } from "./app.js";
 import { closeNetworkBridge } from "./bridge.js";
 import { VERSION } from "./config.js";
+import { isLoopbackHostname, listLanAddresses } from "./network.js";
 
 function openInBrowser(url) {
   if (process.env.GVSCRAPER_NO_OPEN === "1") return;
@@ -27,18 +28,23 @@ function openInBrowser(url) {
 
 export async function startServer({
   port,
-  host = process.env.HOST || "127.0.0.1",
+  host,
   dataDir,
   openBrowser = true,
   quiet = false,
   readyFile,
 } = {}) {
-  const app = createApp({ dataDir });
+  // 命令行/环境变量指定的 host 优先；否则按“局域网访问”设置决定监听 0.0.0.0 或仅本机。
+  const explicitHost = String(host || process.env.HOST || "").trim();
+  const forcedLan = Boolean(explicitHost) && !isLoopbackHostname(explicitHost);
+  const app = createApp({ dataDir, lanAccess: forcedLan });
+  const settings = app.service.getSettings();
+  const bindHost = explicitHost || (settings.lanAccess === true ? "0.0.0.0" : "127.0.0.1");
   let requestedPort;
   if (port !== undefined && port !== null && port !== "") requestedPort = Number(port);
   else if (process.env.PORT !== undefined && process.env.PORT !== "") requestedPort = Number(process.env.PORT);
   else {
-    const configuredPort = Number(app.service.getSettings().localPort);
+    const configuredPort = Number(settings.localPort);
     requestedPort = Number.isInteger(configuredPort) && configuredPort >= 1024 && configuredPort <= 65535 ? configuredPort : 8765;
   }
   if (!Number.isInteger(requestedPort) || requestedPort < 0 || requestedPort > 65535) {
@@ -58,7 +64,7 @@ export async function startServer({
       };
       server.once("error", onError);
       server.once("listening", onListening);
-      server.listen(candidatePort, host);
+      server.listen(candidatePort, bindHost);
     });
 
   let actualPort = requestedPort;
@@ -83,7 +89,7 @@ export async function startServer({
   }
   const address = server.address();
   const finalPort = typeof address === "object" && address ? address.port : actualPort;
-  const url = `http://${host === "0.0.0.0" ? "127.0.0.1" : host}:${finalPort}`;
+  const url = `http://${bindHost === "0.0.0.0" ? "127.0.0.1" : bindHost}:${finalPort}`;
   if (readyFile) {
     try {
       const target = path.resolve(readyFile);
@@ -101,6 +107,10 @@ export async function startServer({
     console.log("");
     console.log("  GVScraper 已启动");
     console.log(`  界面地址: ${url}`);
+    if (bindHost === "0.0.0.0" || bindHost === "::") {
+      const lanUrls = listLanAddresses().map((address) => `http://${address}:${finalPort}`);
+      console.log(`  局域网地址: ${lanUrls.length ? lanUrls.join("  ") : "未检测到局域网 IPv4 地址"}`);
+    }
     console.log(`  数据目录: ${app.paths.dataDir}`);
     const net = app.service.dashboard().network;
     console.log(`  网络通道: ${net.kind === "python" ? "本机 Python 桥（系统代理友好）" : "Node 原生 fetch"}`);

@@ -57,6 +57,7 @@ export const DEFAULT_SETTINGS = {
     japan: { enabled: true },
   },
   localPort: 8765,
+  lanAccess: false,
   ckDownloadLoginId: "",
   ckDownloadPassword: "",
   requestDelayMs: 900,

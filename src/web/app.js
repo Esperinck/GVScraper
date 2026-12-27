@@ -78,6 +78,7 @@ const DEFAULT_SETTINGS = {
   providers: { gvwiki: { enabled: true }, kocompany: { enabled: true } },
   providerGroups: { japan: { enabled: true } },
   localPort: 8765,
+  lanAccess: false,
   ckDownloadLoginId: "",
   ckDownloadPassword: "",
   requestDelayMs: 900,
@@ -4470,6 +4471,7 @@ function normalizeSettingsPayload(data) {
     ckDownloadLoginId: typeof saved.ckDownloadLoginId === "string" ? saved.ckDownloadLoginId : "",
     ckDownloadPassword: typeof saved.ckDownloadPassword === "string" ? saved.ckDownloadPassword : "",
     localPort: isFiniteNumber(saved.localPort) ? clamp(Math.round(Number(saved.localPort)), 1024, 65535) : DEFAULT_SETTINGS.localPort,
+    lanAccess: saved.lanAccess === true,
     requestDelayMs: isFiniteNumber(saved.requestDelayMs) ? Number(saved.requestDelayMs) : DEFAULT_SETTINGS.requestDelayMs,
       gvwikiSearchIntervalMs: isFiniteNumber(saved.gvwikiSearchIntervalMs) ? Number(saved.gvwikiSearchIntervalMs) : DEFAULT_SETTINGS.gvwikiSearchIntervalMs,
       minAutoScore: isFiniteNumber(saved.minAutoScore) ? Number(saved.minAutoScore) : DEFAULT_SETTINGS.minAutoScore,
@@ -4547,6 +4549,7 @@ function makeSettingsDraft(settings, providers) {
     ckDownloadLoginId: typeof src.ckDownloadLoginId === "string" ? src.ckDownloadLoginId : "",
     ckDownloadPassword: typeof src.ckDownloadPassword === "string" ? src.ckDownloadPassword : "",
     localPort: isFiniteNumber(src.localPort) ? clamp(Math.round(Number(src.localPort)), 1024, 65535) : base.localPort,
+    lanAccess: src.lanAccess === true,
     requestDelayMs: isFiniteNumber(src.requestDelayMs) ? Number(src.requestDelayMs) : base.requestDelayMs,
     gvwikiSearchIntervalMs: isFiniteNumber(src.gvwikiSearchIntervalMs) ? Number(src.gvwikiSearchIntervalMs) : base.gvwikiSearchIntervalMs,
     minAutoPercent: Math.round(score * 10000) / 100,
@@ -4583,6 +4586,7 @@ function makeSettingsSnapshot(draft) {
     ckDownloadLoginId: asText(d.ckDownloadLoginId),
     ckDownloadPassword: asText(d.ckDownloadPassword),
     localPort: Number(d.localPort),
+    lanAccess: Boolean(d.lanAccess),
     delay: delayRaw === "" || delayRaw === null || delayRaw === undefined ? null : Number(delayRaw),
     gvwikiInterval: gvwikiIntervalRaw === "" || gvwikiIntervalRaw === null || gvwikiIntervalRaw === undefined ? null : Number(gvwikiIntervalRaw),
     autoPercent: pctRaw === "" || pctRaw === null || pctRaw === undefined ? null : Number(pctRaw),
@@ -5067,7 +5071,7 @@ function buildServerSection() {
           "div",
           { class: "panel-title-wrap" },
           el("h2", { class: "panel-title", text: "本地服务" }),
-          el("p", { class: "panel-desc", text: "控制 Web 界面监听的本机端口。修改端口后需要重启 GVScraper 才会生效。" }),
+          el("p", { class: "panel-desc", text: "控制 Web 界面监听的端口与局域网访问。修改端口或局域网访问后需要重启 GVScraper 才会生效。" }),
         ),
       ),
     ),
@@ -5086,7 +5090,7 @@ function buildServerSection() {
         el("label", { class: "setting-label", for: "settings-local-port-number", text: "本地端口" }),
         el("p", {
           class: "setting-desc",
-          text: "仅监听 127.0.0.1。默认 8765，可用范围 1024–65535；如果端口已被占用，启动时会自动尝试下一个端口。",
+          text: "默认仅监听 127.0.0.1；开启局域网访问后监听 0.0.0.0。默认 8765，可用范围 1024–65535；如果端口已被占用，启动时会自动尝试下一个端口。",
         }),
       ),
     ),
@@ -5112,6 +5116,39 @@ function buildServerSection() {
   control.append(wrap, el("span", { class: "field-error", id: "settings-local-port-error", role: "alert", hidden: true }));
   row.appendChild(control);
   list.appendChild(row);
+  list.appendChild(
+    buildSwitchSettingRow({
+      icon: "signal",
+      label: "允许局域网访问",
+      desc: "开启后监听 0.0.0.0，同一局域网内的设备可通过 http://本机IP:端口 访问本页面。写操作仍会校验同源与 Host。保存后需重启 GVScraper 生效。",
+      checked: Boolean(draft.lanAccess),
+      settingKey: "lanAccess",
+    }),
+  );
+  const lanAddresses = Array.isArray(state.health?.data?.lanAddresses) ? state.health.data.lanAddresses : [];
+  if (draft.lanAccess && lanAddresses.length) {
+    const port = Number(draft.localPort) || DEFAULT_SETTINGS.localPort;
+    list.appendChild(
+      el(
+        "div",
+        { class: "setting-row" },
+        el(
+          "div",
+          { class: "setting-row-main" },
+          el("span", { class: "setting-row-icon", "aria-hidden": "true" }, svgIcon("link")),
+          el(
+            "div",
+            { class: "setting-text" },
+            el("div", { class: "setting-label", text: "局域网访问地址" }),
+            el("p", {
+              class: "setting-desc",
+              text: lanAddresses.map((ip) => `http://${ip}:${port}`).join("  "),
+            }),
+          ),
+        ),
+      ),
+    );
+  }
   body.appendChild(list);
   section.appendChild(body);
   return section;
@@ -5610,6 +5647,7 @@ async function saveSettings() {
     ckDownloadLoginId: asText(draft.ckDownloadLoginId).trim(),
     ckDownloadPassword: asText(draft.ckDownloadPassword),
     localPort: Math.round(Number(draft.localPort)),
+    lanAccess: Boolean(draft.lanAccess),
     requestDelayMs: Number(draft.requestDelayMs),
     gvwikiSearchIntervalMs: Number(draft.gvwikiSearchIntervalMs),
     minAutoScore: Math.round(Number(draft.minAutoPercent) * 100) / 10000,
@@ -5638,13 +5676,17 @@ async function saveSettings() {
   const resetBtn = $("settings-reset-btn");
   if (resetBtn) resetBtn.disabled = true;
   const portChanged = Number(draft.localPort) !== Number(state.settingsBaseline?.localPort);
+  const lanChanged = Boolean(draft.lanAccess) !== Boolean(state.settingsBaseline?.lanAccess);
 
   try {
     const data = await api("/api/settings", { method: "PUT", body, timeoutMs: 20000 });
     const payload = normalizeSettingsPayload(data);
     applySettingsPayload(payload, true);
     state.settingsSaving = false;
-    toast(portChanged ? "设置已保存。本地端口将在重启 GVScraper 后生效。" : "设置已保存。", "success");
+    toast(
+      portChanged || lanChanged ? "设置已保存。本地端口/局域网访问将在重启 GVScraper 后生效。" : "设置已保存。",
+      "success",
+    );
     if (state.view === "settings") renderSettingsView();
   } catch (error) {
     state.settingsSaving = false;

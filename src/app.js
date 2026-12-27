@@ -8,6 +8,7 @@ import { Store } from "./db.js";
 import { AppError, badRequest, notFound } from "./errors.js";
 import { allProviderImageHosts } from "./providers/index.js";
 import { normalizeImageContentType } from "./images.js";
+import { isAllowedLanHostname, isLoopbackHostname, listLanAddresses } from "./network.js";
 import { Service } from "./service.js";
 import { pickDirectory } from "./fs-picker.js";
 import { listDirectories } from "./fs-browser.js";
@@ -36,18 +37,14 @@ const MIME_BY_EXT = {
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-function isLoopbackHostname(hostname) {
-  const host = String(hostname || "").toLowerCase();
-  return host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]";
-}
-
 /**
  * 本地服务的写接口防护：
- * - 仅允许回环 Host（避免 DNS rebinding 把恶意域名解析到 127.0.0.1）；
+ * - 默认仅允许回环 Host（避免 DNS rebinding 把恶意域名解析到 127.0.0.1）；
+ * - 开启局域网访问后，额外允许 IP 字面量与常见内网主机名；
  * - Origin / Referer 若存在必须与 Host 同源（阻止跨站表单/fetch 简单请求）；
  * - 带请求体的写方法必须是 application/json（阻止 text/plain 等 CORS 简单请求）。
  */
-function assertSafeWrite(req, method) {
+function assertSafeWrite(req, method, { lanAccess = false } = {}) {
   if (!WRITE_METHODS.has(method)) return;
   const hostHeader = String(req.headers.host || "");
   let hostUrl;
@@ -57,7 +54,8 @@ function assertSafeWrite(req, method) {
     throw new AppError(400, "BAD_HOST", "Host 请求头无效");
   }
   if (!isLoopbackHostname(hostUrl.hostname)) {
-    throw new AppError(403, "FORBIDDEN_HOST", "写接口仅允许通过本机回环地址访问");
+    if (!lanAccess) throw new AppError(403, "FORBIDDEN_HOST", "写接口仅允许通过本机回环地址访问");
+    if (!isAllowedLanHostname(hostUrl.hostname)) throw new AppError(403, "FORBIDDEN_HOST", "已拒绝该主机名的写请求");
   }
   if (String(req.headers["sec-fetch-site"] || "").toLowerCase() === "cross-site") {
     throw new AppError(403, "CROSS_SITE_BLOCKED", "已拒绝跨站写请求");
@@ -161,7 +159,7 @@ async function streamFile(res, filePath, contentType, cacheControl = "no-cache")
 /**
  * 组装 HTTP handler、Store 与 Service。测试可直接用 http.createServer(app.handler)。
  */
-export function createApp({ dataDir } = {}) {
+export function createApp({ dataDir, lanAccess: lanAccessForced = false } = {}) {
   const paths = resolvePaths(dataDir);
   fs.mkdirSync(paths.dataDir, { recursive: true });
   fs.mkdirSync(paths.backupsDir, { recursive: true });
@@ -169,6 +167,7 @@ export function createApp({ dataDir } = {}) {
   fs.mkdirSync(paths.customCoversDir, { recursive: true });
   const store = new Store(paths.dbPath);
   const service = new Service({ store, paths });
+  const lanAccessAllowed = () => lanAccessForced === true || service.getSettings().lanAccess === true;
   const allowedImageHosts = allProviderImageHosts();
   const imageMemory = new Map();
   const imageFetchLocks = new Map();
@@ -297,7 +296,7 @@ export function createApp({ dataDir } = {}) {
 
   async function handleApi(req, res, url, pathname) {
     const method = req.method || "GET";
-    assertSafeWrite(req, method);
+    assertSafeWrite(req, method, { lanAccess: lanAccessAllowed() });
     const coverUpload = method === "POST" && /^\/api\/files\/\d+\/cover$/.test(pathname);
     const body = ["POST", "PUT", "PATCH"].includes(method)
       ? await readJson(req, coverUpload ? 14 * 1024 * 1024 : MAX_JSON_BYTES)
@@ -307,7 +306,17 @@ export function createApp({ dataDir } = {}) {
     let match;
 
     if (method === "GET" && pathname === "/api/health") {
-      return sendJson(res, 200, { ok: true, version: VERSION, node: process.version, dataDir: paths.dataDir, network: service.dashboard().network });
+      const settings = service.getSettings();
+      return sendJson(res, 200, {
+        ok: true,
+        version: VERSION,
+        node: process.version,
+        dataDir: paths.dataDir,
+        network: service.dashboard().network,
+        lanAccess: settings.lanAccess === true,
+        localPort: settings.localPort,
+        lanAddresses: listLanAddresses(),
+      });
     }
     if (method === "POST" && pathname === "/api/fs/pick-directory") {
       return sendJson(res, 200, await pickDirectory(body.initialPath || ""));

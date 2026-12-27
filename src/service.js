@@ -247,7 +247,7 @@ export class Service {
       if (!Number.isFinite(n) || n < 0.5 || n > 1) throw badRequest("自动选中阈值需在 0.5–1 之间");
       clean.minAutoScore = Math.round(n * 100) / 100;
     }
-    for (const key of ["downloadPoster", "downloadFanart", "translateTags", "renameEnabled", "stripTitlePromotions", "moveEnabled", "folderPerWork"]) {
+    for (const key of ["downloadPoster", "downloadFanart", "translateTags", "renameEnabled", "stripTitlePromotions", "moveEnabled", "folderPerWork", "lanAccess"]) {
       if (patch[key] !== undefined) {
         if (typeof patch[key] !== "boolean") throw badRequest(`${key} 必须是布尔值`);
         clean[key] = patch[key];

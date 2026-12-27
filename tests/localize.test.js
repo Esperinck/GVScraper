@@ -108,3 +108,39 @@ test("服务层：候选/作品/NFO 使用中文标签，关闭开关恢复原�
     await fsp.rm(tmp, { recursive: true, force: true });
   }
 });
+
+test("补充词典：气质/服装/玩法/场景/系列标签汉化", () => {
+  assert.equal(localizeTag("さわやか・カッコイイ系"), "清爽・帅气系");
+  assert.equal(localizeTag("カワイイ・美少年系"), "可爱・美少年系");
+  assert.equal(localizeTag("ガッチリ・マッスル"), "结实肌肉");
+  assert.equal(localizeTag("ガテン系"), "蓝领系");
+  assert.equal(localizeTag("学ラン"), "学生制服");
+  assert.equal(localizeTag("ふんどし"), "兜裆布");
+  assert.equal(localizeTag("スパンキング"), "打屁股");
+  assert.equal(localizeTag("ボンデージ"), "束缚");
+  assert.equal(localizeTag("拘束・ハード系"), "拘束・重口系");
+  assert.equal(localizeTag("放尿・スカトロ"), "放尿・排泄系");
+  assert.equal(localizeTag("飲精・口内射精・食ザー"), "饮精・口内射精・食精");
+  assert.equal(localizeTag("目隠し/SM"), "蒙眼/SM");
+  assert.equal(localizeTag("顔面騎乗"), "骑脸");
+  assert.equal(localizeTag("電マ"), "电动按摩棒");
+  assert.equal(localizeTag("逆さ吊り"), "倒吊");
+  assert.equal(localizeTag("鳶装束"), "建筑工装");
+  assert.equal(localizeTag("男子寮"), "男生宿舍");
+  assert.equal(localizeTag("廃盤タイトル"), "停售作品");
+  assert.equal(localizeTag("ハイビジョン"), "高清");
+  assert.equal(localizeTag("カピバラワークス"), "水豚工作室");
+  assert.equal(localizeTag("Capybara カピバラワークス"), "Capybara 水豚工作室");
+  assert.equal(localizeTag("おなコレ ONA Collection"), "自慰合集 ONA Collection");
+  assert.equal(localizeTag("猥褻24時"), "猥亵24小时");
+  assert.equal(localizeTag("Bar(酒場)"), "Bar（酒场）");
+  assert.equal(localizeTag("はっぴ(祭衣装)"), "法被（祭典服装）");
+  assert.equal(localizeTag("その他"), "其他");
+});
+
+test("补充词典：演员名等无通用译名的标签保持原文", () => {
+  assert.equal(localizeTag("一翔"), "一翔");
+  assert.equal(localizeTag("信太"), "信太");
+  assert.equal(localizeTag("どじょう"), "どじょう");
+  assert.equal(localizeTag("謎タグ"), "謎タグ");
+});

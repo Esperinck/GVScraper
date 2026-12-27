@@ -30,6 +30,8 @@ export const info = Object.freeze({
     "BKG",
     // HUNK CHANNEL 代销 BOYS.BANK / BYB 系列。
     "BYB",
+    // HUNK / MEGA HUNK 代销的 KO 系作品，社内番号 KOC 可经标题检索到 KO-GACHI 等页面。
+    "KOC",
     "CR",
     "CV",
     "HBM",

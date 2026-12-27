@@ -28,6 +28,8 @@ export const info = Object.freeze({
     "HUNK",
     // MEGA HUNK CHANNEL / BKG 系列。
     "BKG",
+    // HUNK CHANNEL 代销 BOYS.BANK / BYB 系列。
+    "BYB",
     "CR",
     "CV",
     "HBM",

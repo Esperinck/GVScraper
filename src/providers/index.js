@@ -15,6 +15,7 @@ import * as kaimeikan from "./kaimeikan.js";
 import * as kocompany from "./kocompany.js";
 import * as kotube from "./kotube.js";
 import * as koshop from "./koshop.js";
+import * as ckdownload from "./ckdownload.js";
 import * as mandarake from "./mandarake.js";
 import * as mensrush from "./mensrush.js";
 import * as nsch from "./nsch.js";
@@ -39,6 +40,7 @@ const MODULES = {
   kocompany,
   kotube,
   ko_shop: koshop,
+  ck_download: ckdownload,
   mandarake,
   surugaya,
   inmu_wiki: inmu,
@@ -65,6 +67,7 @@ export const PROVIDER_ORDER = [
   "kocompany",
   "kotube",
   "ko_shop",
+  "ck_download",
   "surugaya",
   "mandarake",
   "inmu_wiki",
@@ -98,6 +101,7 @@ const PROVIDER_LOGO_FILES = Object.freeze({
   kocompany: "kocompany.png",
   kotube: "kotube.png",
   ko_shop: "ko_shop.png",
+  ck_download: "ck_download.png",
   surugaya: "surugaya.png",
   mandarake: "mandarake.png",
   inmu_wiki: "inmu_wiki.png",

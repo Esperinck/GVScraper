@@ -3175,6 +3175,12 @@ function buildDrawerHero(file, work) {
   addMeta("解析标题", asText(file?.parsedTitle), { empty: !asText(file?.parsedTitle), titleAttr: asText(file?.parsedTitle) });
   addMeta("解析演员", actors.length ? actors.join("、") : "", { empty: actors.length === 0, titleAttr: actors.join("、") });
   addMeta("扩展名", asText(file?.ext), { mono: true, empty: !asText(file?.ext) });
+  const runtimeMinutes = Number(work?.runtime);
+  addMeta(
+    "影片时长",
+    isFiniteNumber(runtimeMinutes) && runtimeMinutes > 0 ? `${runtimeMinutes} 分钟` : "",
+    { mono: true, empty: !isFiniteNumber(runtimeMinutes) || runtimeMinutes <= 0 },
+  );
   addMeta("文件大小", formatBytes(file?.size), { mono: true, empty: !isFiniteNumber(file?.size) });
   addMeta("候选数量", `${fmtInt(file?.candidateCount)} 个`, { mono: true });
   addMeta("最近更新", formatDateTime(file?.updatedAt), { empty: !parseDateValue(file?.updatedAt) });

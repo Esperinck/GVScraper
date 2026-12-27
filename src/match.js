@@ -106,6 +106,8 @@ export function scoreCandidate(parsed, candidate) {
   // 番号相同但文件名中的标题明确指向另一部作品时，不能仅凭编号自动通过（例如 BRV099 与 BRV99 的补零碰撞）。
   if (codeExact && meaningfulTitle && titleSim < 0.3) {
     score = Math.min(score, 0.62);
+    // 编号精确命中但标题对不上时仍然保留为候选，不能因为分数被压到过滤线以下而完全消失。
+    score = Math.max(score, 0.25);
     reasons.push("番号一致但标题不一致（标题优先于番号），降低置信度");
   }
 

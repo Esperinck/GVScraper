@@ -116,6 +116,21 @@ test("scoreCandidate 无编号时标题吻合仅作为候选而非自动确认",
   assert.ok(unrelated.score < 0.2, `score=${unrelated.score}`);
 });
 
+test("scoreCandidate 番号精确但标题不一致时保留候选，不自动选中", () => {
+  const parsed = parseFilename("【Mix】PDR38 Temptation.mp4");
+  assert.equal(parsed.code, "PDR38");
+  const scored = scoreCandidate(parsed, {
+    source: "gvdb",
+    code: "PDR38",
+    title: "密室でのマッサージ中に淫らな手技で客のチンポを勃起させ雄交尾で溜まった精子をぶっ放す淫乱マッチョ整体師",
+    actors: [],
+    raw: { codes: ["PDR38", "KPAN038"] },
+  });
+  assert.ok(scored.score >= 0.2, `应保留为候选，score=${scored.score}`);
+  assert.ok(scored.score < 0.9, `不应自动选中，score=${scored.score}`);
+  assert.ok(scored.reasons.some((reason) => reason.includes("标题不一致")));
+});
+
 test("buildNfo 输出合法 XML 转义与媒体库字段", () => {
   const nfo = buildNfo(
     {

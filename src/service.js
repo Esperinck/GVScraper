@@ -837,6 +837,9 @@ export class Service {
   _queriesForProvider(providerId, queries, providerInfo) {
     const info = providerInfo || listProviderInfo().find((item) => item.id === providerId);
     if (!info) return queries;
+    // 只有官方来源需要把现行 K 前缀排在旧前缀前；资料库/分销源应保留
+    // 原始查询顺序（例如 PDR38 不应被改写成先查 KPAN038）。
+    if (info.kind !== "official") return queries;
     const prefixes = routeMeta(info).prefixes;
     if (!prefixes.length) return queries;
     const ranked = queries.map((query, index) => {

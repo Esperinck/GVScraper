@@ -53,7 +53,10 @@ test("查询排序：官方来源优先尝试现行 K 前缀，再尝试旧前�
     assert.ok(ordered.indexOf("PDR30") > 1);
     const hunkInfo = listProviderInfo().find((p) => p.id === "hunk_channel");
     const hunkOrdered = app.service._queriesForProvider("hunk_channel", codeQueryVariants("KPP-1132"), hunkInfo);
-    assert.equal(hunkOrdered[0], "KPP-1132", "HUNK 的 KPP 搜索优先连字符原写法");
+  assert.equal(hunkOrdered[0], "KPP-1132", "HUNK 的 KPP 搜索优先连字符原写法");
+  const gvdbInfo = listProviderInfo().find((p) => p.id === "gvdb");
+  const gvdbOrdered = app.service._queriesForProvider("gvdb", codeQueryVariants("PDR38"), gvdbInfo);
+  assert.deepEqual(gvdbOrdered, codeQueryVariants("PDR38"), "资料库不应把 PDR38 改写成先查 KPAN038");
   } finally {
     app.close();
     await fsp.rm(tmp, { recursive: true, force: true });

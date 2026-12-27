@@ -359,7 +359,7 @@ function apiImageUrl(raw) {
 
 function localPosterSrc(value) {
   const raw = asText(value);
-  if (/^\/api\/poster\/\d+$/.test(raw)) return `${API_BASE}${raw}`;
+  if (/^\/api\/(?:poster|custom-cover)\/\d+(?:\?[^#]*)?$/.test(raw)) return `${API_BASE}${raw}`;
   return null;
 }
 
@@ -3085,7 +3085,7 @@ function buildDrawerHero(file, work) {
   const hero = el("div", { class: "drawer-hero" });
   hero.appendChild(
     createPoster({
-      localPosterUrl: file?.localPosterUrl || work?.localPosterUrl || null,
+      localPosterUrl: file?.customCoverUrl || file?.localPosterUrl || work?.localPosterUrl || null,
       remoteUrl: work?.coverUrl || work?.fanartUrl || "",
       title: asText(work?.title) || asText(file?.parsedTitle) || asText(file?.filename) || "",
       code: asText(work?.code) || asText(file?.code) || "",
@@ -3132,6 +3132,36 @@ function buildDrawerHero(file, work) {
       title: "在文件资源管理器中打开影片所在文件夹",
     }),
   );
+  const coverInput = el("input", {
+    id: "drawer-cover-input",
+    type: "file",
+    accept: "image/jpeg,image/png,image/webp,image/gif,image/avif",
+    hidden: true,
+  });
+  coverInput.addEventListener("change", () => handleDrawerCoverUpload(coverInput));
+  fileActions.appendChild(
+    makeButton({
+      label: "上传封面",
+      action: "upload-cover",
+      icon: "image",
+      variant: "soft",
+      size: "sm",
+      title: "上传本地图片作为此文件的自定义封面",
+    }),
+  );
+  if (file?.customCoverUrl) {
+    fileActions.appendChild(
+      makeButton({
+        label: "清除封面",
+        action: "clear-cover",
+        icon: "trash",
+        variant: "ghost",
+        size: "sm",
+        title: "清除此文件的自定义封面",
+      }),
+    );
+  }
+  fileActions.appendChild(coverInput);
   summary.appendChild(fileActions);
   hero.appendChild(summary);
 
@@ -6741,6 +6771,85 @@ async function openFileTarget(target) {
   }
 }
 
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error || new Error("读取图片失败"));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleDrawerCoverUpload(input) {
+  const file = input?.files?.[0] || null;
+  if (input) input.value = "";
+  if (!file) return;
+  const d = state.drawer;
+  const id = d.fileId;
+  if (id === null || d.busy || d.searching) return;
+  if (!file.type || !file.type.startsWith("image/") || file.type === "image/svg+xml") {
+    toast("请选择 JPEG、PNG、WebP、GIF 或 AVIF 图片。", "warning");
+    return;
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    toast("图片不能超过 8MB。", "warning");
+    return;
+  }
+  d.busy = "cover";
+  d.actionError = null;
+  renderDrawer();
+  try {
+    const dataUrl = await readFileAsDataUrl(file);
+    const data = await api(`/api/files/${encodeURIComponent(id)}/cover`, {
+      method: "POST",
+      body: { dataUrl },
+      timeoutMs: 30000,
+    });
+    if (state.drawer.fileId === id) {
+      state.drawer.detail = data;
+      state.drawer.busy = null;
+      state.drawer.actionError = null;
+    }
+    renderDrawer();
+    toast("自定义封面已更新。", "success");
+    scheduleMutationRefresh();
+  } catch (error) {
+    if (state.drawer.fileId === id) {
+      state.drawer.busy = null;
+      state.drawer.actionError = errorMessage(error, "上传封面失败");
+    }
+    renderDrawer();
+    toast(`上传封面失败：${errorMessage(error)}`, "error");
+  }
+}
+
+async function clearDrawerCover() {
+  const d = state.drawer;
+  const id = d.fileId;
+  if (id === null || d.busy || d.searching) return;
+  d.busy = "cover";
+  d.actionError = null;
+  renderDrawer();
+  try {
+    const data = await api(`/api/files/${encodeURIComponent(id)}/cover`, { method: "DELETE", timeoutMs: 20000 });
+    if (state.drawer.fileId === id) {
+      state.drawer.detail = data;
+      state.drawer.busy = null;
+      state.drawer.actionError = null;
+    }
+    renderDrawer();
+    toast("自定义封面已清除。", "info");
+    scheduleMutationRefresh();
+  } catch (error) {
+    if (state.drawer.fileId === id) {
+      state.drawer.busy = null;
+      state.drawer.actionError = errorMessage(error, "清除封面失败");
+    }
+    renderDrawer();
+    toast(`清除封面失败：${errorMessage(error)}`, "error");
+  }
+}
+
 function onDrawerClick(event) {
   const source = event.target instanceof Element ? event.target : null;
   const target = source ? source.closest("[data-action]") : null;
@@ -6783,6 +6892,12 @@ function onDrawerClick(event) {
       break;
     case "open-folder":
       openFileTarget("folder");
+      break;
+    case "upload-cover":
+      $("drawer-cover-input")?.click();
+      break;
+    case "clear-cover":
+      clearDrawerCover();
       break;
     case "ignore-file":
       ignoreCurrentFile();

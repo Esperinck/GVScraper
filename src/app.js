@@ -113,12 +113,12 @@ function sendText(res, status, text, contentType = "text/plain; charset=utf-8") 
   res.end(body);
 }
 
-async function readJson(req) {
+async function readJson(req, maxBytes = MAX_JSON_BYTES) {
   const chunks = [];
   let total = 0;
   for await (const chunk of req) {
     total += chunk.length;
-    if (total > MAX_JSON_BYTES) throw new AppError(413, "PAYLOAD_TOO_LARGE", "请求体过大");
+    if (total > maxBytes) throw new AppError(413, "PAYLOAD_TOO_LARGE", "请求体过大");
     chunks.push(chunk);
   }
   if (!total) return {};
@@ -166,6 +166,7 @@ export function createApp({ dataDir } = {}) {
   fs.mkdirSync(paths.dataDir, { recursive: true });
   fs.mkdirSync(paths.backupsDir, { recursive: true });
   fs.mkdirSync(paths.imageCacheDir, { recursive: true });
+  fs.mkdirSync(paths.customCoversDir, { recursive: true });
   const store = new Store(paths.dbPath);
   const service = new Service({ store, paths });
   const allowedImageHosts = allProviderImageHosts();
@@ -297,7 +298,10 @@ export function createApp({ dataDir } = {}) {
   async function handleApi(req, res, url, pathname) {
     const method = req.method || "GET";
     assertSafeWrite(req, method);
-    const body = ["POST", "PUT", "PATCH"].includes(method) ? await readJson(req) : {};
+    const coverUpload = method === "POST" && /^\/api\/files\/\d+\/cover$/.test(pathname);
+    const body = ["POST", "PUT", "PATCH"].includes(method)
+      ? await readJson(req, coverUpload ? 14 * 1024 * 1024 : MAX_JSON_BYTES)
+      : {};
     const seg = pathname.split("/").filter(Boolean); // ["api", ...]
     if (seg[0] !== "api") throw notFound();
     let match;
@@ -371,6 +375,11 @@ export function createApp({ dataDir } = {}) {
       if (method === "GET") return sendJson(res, 200, service.getFileDetail(Number(match[1])));
       throw new AppError(405, "METHOD_NOT_ALLOWED", "不支持该请求方法");
     }
+    if ((match = pathname.match(/^\/api\/files\/(\d+)\/cover$/))) {
+      if (method === "POST") return sendJson(res, 200, await service.setCustomCover(Number(match[1]), body.dataUrl));
+      if (method === "DELETE") return sendJson(res, 200, await service.clearCustomCover(Number(match[1])));
+      throw new AppError(405, "METHOD_NOT_ALLOWED", "不支持该请求方法");
+    }
     if ((match = pathname.match(/^\/api\/files\/(\d+)\/(search|select|reset|ignore|apply|open)$/))) {
       const fileId = Number(match[1]);
       const action = match[2];
@@ -436,6 +445,12 @@ export function createApp({ dataDir } = {}) {
       if (!row.poster_path || !row.poster_written) throw notFound("尚未生成本地海报");
       const type = MIME_BY_EXT[path.extname(row.poster_path).toLowerCase()] || "application/octet-stream";
       return streamFile(res, row.poster_path, type, "no-cache");
+    }
+    if (method === "GET" && (match = pathname.match(/^\/api\/custom-cover\/(\d+)$/))) {
+      const row = service.getFileRow(Number(match[1]));
+      if (!row.custom_cover_path || !fs.existsSync(row.custom_cover_path)) throw notFound("尚未上传自定义封面");
+      const type = MIME_BY_EXT[path.extname(row.custom_cover_path).toLowerCase()] || "application/octet-stream";
+      return streamFile(res, row.custom_cover_path, type, "no-cache");
     }
     throw notFound("接口不存在");
   }

@@ -15,7 +15,7 @@ import { enrichCandidate, isSameWork } from "./merge.js";
 import { FOLDER_GROUP_MODES, buildOrganizationPlan } from "./organize.js";
 import { cleanSearchTitle, parseFilename } from "./parser.js";
 import { localizeCandidateTags, localizeWorkTags } from "./localize.js";
-import { isPlaceholderImageUrl, sanitizeWorkImages } from "./images.js";
+import { isPlaceholderImageUrl, normalizeImageContentType, sanitizeWorkImages } from "./images.js";
 import {
   createProviderById,
   isKnownProvider,
@@ -68,6 +68,13 @@ function sidecarOwnerBase(filename) {
   return null;
 }
 const PROVIDER_CACHE_MAX_ENTRIES = 500;
+const CUSTOM_COVER_MIME_EXT = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/gif": ".gif",
+  "image/avif": ".avif",
+};
 
 function workToSummary(work, localPosterUrl = null) {
   if (!work) return null;
@@ -677,6 +684,10 @@ export class Service {
   _fileSummary(row, workCache = null) {
     const posterExists = this._posterExists(row);
     const localPosterUrl = posterExists ? `/api/poster/${row.id}` : null;
+    const customCoverExists = Boolean(row.custom_cover_path && fs.existsSync(row.custom_cover_path));
+    const customCoverUrl = customCoverExists
+      ? `/api/custom-cover/${row.id}?v=${encodeURIComponent(row.updated_at || "")}`
+      : null;
     const part = parseFilename(row.filename || row.path).part || null;
     const rawWork = row.matched_work_id
       ? (workCache ? workCache.get(row.matched_work_id) || null : this.store.getWork(row.matched_work_id))
@@ -701,6 +712,7 @@ export class Service {
       nfoWritten: Boolean(row.nfo_written),
       posterWritten: posterExists,
       localPosterUrl,
+      customCoverUrl,
       work: workToSummary(work, localPosterUrl),
       updatedAt: row.updated_at,
       scannedAt: row.scanned_at,
@@ -785,7 +797,7 @@ export class Service {
     const file = this._fileSummary(row);
     const candidates = safeJsonArray(row.candidates_json).map((candidate) => this._localizeCandidate(candidate));
     const work = row.matched_work_id ? this._localizeWork(this.store.getWork(row.matched_work_id)) : null;
-    if (work) work.localPosterUrl = file.localPosterUrl;
+    if (work) work.localPosterUrl = file.customCoverUrl || file.localPosterUrl;
     const selectedIndex = work
       ? candidates.findIndex((c) => c.source === work.source && c.externalId === work.externalId)
       : -1;
@@ -806,7 +818,9 @@ export class Service {
         posterFilename = path.basename(row.poster_path);
       } else if (row.match_status === "ready") {
         const settings = this.getSettings();
-        if (settings.downloadPoster && work.coverUrl) {
+        if (settings.downloadPoster && row.custom_cover_path && fs.existsSync(row.custom_cover_path)) {
+          posterFilename = `${path.basename(base)}-poster${path.extname(row.custom_cover_path)}`;
+        } else if (settings.downloadPoster && work.coverUrl) {
           posterFilename = `${path.basename(base)}-poster${guessImageExt(work.coverUrl)}`;
         }
         if (settings.downloadFanart) {
@@ -818,6 +832,37 @@ export class Service {
       nfoPreview = buildNfo(work, { posterFilename, fanartFilename });
     }
     return { file, candidates, work, nfoPreview };
+  }
+
+  async setCustomCover(id, dataUrl) {
+    const row = this.getFileRow(id);
+    const match = /^data:(image\/[a-z0-9.+-]+);base64,([a-z0-9+/=\s]+)$/i.exec(String(dataUrl || "").trim());
+    if (!match) throw badRequest("请选择有效的图片文件");
+    const buffer = Buffer.from(match[2].replace(/\s+/g, ""), "base64");
+    if (!buffer.length) throw badRequest("图片内容为空");
+    if (buffer.length > 10 * 1024 * 1024) throw badRequest("图片过大（最多 10MB）");
+    const type = normalizeImageContentType("", buffer);
+    const ext = CUSTOM_COVER_MIME_EXT[type];
+    if (!ext || type === "image/svg+xml") throw badRequest("仅支持 JPEG、PNG、WebP、GIF、AVIF 图片");
+    const dir = this.paths.customCoversDir || path.join(this.paths.dataDir, "custom-covers");
+    await fsp.mkdir(dir, { recursive: true });
+    const target = path.join(dir, `file-${row.id}-${Date.now()}${ext}`);
+    await fsp.writeFile(target, buffer);
+    this.store.db.prepare("UPDATE files SET custom_cover_path = ?, updated_at = ? WHERE id = ?").run(target, nowIso(), row.id);
+    if (row.custom_cover_path && row.custom_cover_path !== target) {
+      await fsp.rm(row.custom_cover_path, { force: true }).catch(() => {});
+    }
+    this.store.addOperation("cover", `上传自定义封面：${row.filename}`, row.id, { customCover: true });
+    return this.getFileDetail(row.id);
+  }
+
+  async clearCustomCover(id) {
+    const row = this.getFileRow(id);
+    const oldPath = row.custom_cover_path;
+    this.store.db.prepare("UPDATE files SET custom_cover_path = NULL, updated_at = ? WHERE id = ?").run(nowIso(), row.id);
+    if (oldPath) await fsp.rm(oldPath, { force: true }).catch(() => {});
+    this.store.addOperation("cover", `清除自定义封面：${row.filename}`, row.id, { customCover: false });
+    return this.getFileDetail(row.id);
   }
 
   _queriesFor(parsed, explicitQuery) {

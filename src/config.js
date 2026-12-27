@@ -85,6 +85,7 @@ export function resolvePaths(dataDir) {
     dbPath: path.join(resolved, "gvscraper.db"),
     backupsDir: path.join(resolved, "backups"),
     imageCacheDir: path.join(resolved, "cache", "images"),
+    customCoversDir: path.join(resolved, "custom-covers"),
   };
 }
 

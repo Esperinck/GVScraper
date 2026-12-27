@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS files (
   error TEXT,
   nfo_path TEXT,
   poster_path TEXT,
+  custom_cover_path TEXT,
   fanart_path TEXT,
   nfo_written INTEGER NOT NULL DEFAULT 0,
   poster_written INTEGER NOT NULL DEFAULT 0,
@@ -164,6 +165,10 @@ export class Store {
     this.dbPath = dbPath;
     this.db = new DatabaseSync(dbPath);
     this.db.exec(SCHEMA);
+    const columns = this.db.prepare("PRAGMA table_info(files)").all().map((column) => column.name);
+    if (!columns.includes("custom_cover_path")) {
+      this.db.exec("ALTER TABLE files ADD COLUMN custom_cover_path TEXT");
+    }
   }
 
   close() {

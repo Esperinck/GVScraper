@@ -299,8 +299,19 @@ export async function applyWorkToFile({ store, paths, http, fileId, work, option
   let poster = null;
   let fanart = null;
   if (opts.downloadPoster) {
-    if (work.coverUrl) poster = await fetchImageBytes(http, work.coverUrl, warnings, "海报");
-    else warnings.push("作品没有封面 URL，已跳过海报下载");
+    if (row.custom_cover_path) {
+      try {
+        const buffer = await fsp.readFile(row.custom_cover_path);
+        const type = normalizeImageContentType("", buffer);
+        const ext = MIME_TO_EXT[type];
+        if (!ext) throw new Error("上传文件不是受支持的图片");
+        poster = { buffer, ext };
+      } catch (error) {
+        warnings.push(`自定义封面读取失败，已回退作品封面：${error.message || error}`);
+      }
+    }
+    if (!poster && work.coverUrl) poster = await fetchImageBytes(http, work.coverUrl, warnings, "海报");
+    else if (!poster) warnings.push("作品没有封面 URL，已跳过海报下载");
   }
   if (opts.downloadFanart) {
     const fanartUrl = work.fanartUrl || (work.sampleImages || []).find((u) => u && u !== work.coverUrl) || "";

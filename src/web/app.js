@@ -77,6 +77,7 @@ const VALID_LIBRARY_STATUSES = new Set(["all", "unmatched", "candidates", "ready
 const DEFAULT_SETTINGS = {
   providers: { gvwiki: { enabled: true }, kocompany: { enabled: true } },
   providerGroups: { japan: { enabled: true } },
+  localPort: 8765,
   requestDelayMs: 900,
   gvwikiSearchIntervalMs: 8000,
   minAutoScore: 0.9,
@@ -4339,9 +4340,10 @@ function normalizeSettingsPayload(data) {
     settings: {
       ...DEFAULT_SETTINGS,
       ...saved,
-      providers: providerMap,
-      providerGroups,
-      requestDelayMs: isFiniteNumber(saved.requestDelayMs) ? Number(saved.requestDelayMs) : DEFAULT_SETTINGS.requestDelayMs,
+    providers: providerMap,
+    providerGroups,
+    localPort: isFiniteNumber(saved.localPort) ? clamp(Math.round(Number(saved.localPort)), 1024, 65535) : DEFAULT_SETTINGS.localPort,
+    requestDelayMs: isFiniteNumber(saved.requestDelayMs) ? Number(saved.requestDelayMs) : DEFAULT_SETTINGS.requestDelayMs,
       gvwikiSearchIntervalMs: isFiniteNumber(saved.gvwikiSearchIntervalMs) ? Number(saved.gvwikiSearchIntervalMs) : DEFAULT_SETTINGS.gvwikiSearchIntervalMs,
       minAutoScore: isFiniteNumber(saved.minAutoScore) ? Number(saved.minAutoScore) : DEFAULT_SETTINGS.minAutoScore,
       downloadPoster: saved.downloadPoster !== false,
@@ -4415,6 +4417,7 @@ function makeSettingsDraft(settings, providers) {
   return {
     providers: draftProviders,
     providerGroups: draftGroups,
+    localPort: isFiniteNumber(src.localPort) ? clamp(Math.round(Number(src.localPort)), 1024, 65535) : base.localPort,
     requestDelayMs: isFiniteNumber(src.requestDelayMs) ? Number(src.requestDelayMs) : base.requestDelayMs,
     gvwikiSearchIntervalMs: isFiniteNumber(src.gvwikiSearchIntervalMs) ? Number(src.gvwikiSearchIntervalMs) : base.gvwikiSearchIntervalMs,
     minAutoPercent: Math.round(score * 10000) / 100,
@@ -4448,6 +4451,7 @@ function makeSettingsSnapshot(draft) {
   return {
     providers: enabled,
     providerGroups: groups,
+    localPort: Number(d.localPort),
     delay: delayRaw === "" || delayRaw === null || delayRaw === undefined ? null : Number(delayRaw),
     gvwikiInterval: gvwikiIntervalRaw === "" || gvwikiIntervalRaw === null || gvwikiIntervalRaw === undefined ? null : Number(gvwikiIntervalRaw),
     autoPercent: pctRaw === "" || pctRaw === null || pctRaw === undefined ? null : Number(pctRaw),
@@ -4468,7 +4472,20 @@ function makeSettingsSnapshot(draft) {
 
 function validateSettingsDraft(draft = state.settingsDraft) {
   const d = asObject(draft);
-  const errors = { delayError: "", gvwikiIntervalError: "", renameMaxLengthError: "", thresholdError: "", organizeError: "" };
+  const errors = { localPortError: "", delayError: "", gvwikiIntervalError: "", renameMaxLengthError: "", thresholdError: "", organizeError: "" };
+  const localPortRaw = d.localPort;
+  const localPort = Number(localPortRaw);
+  if (
+    localPortRaw === "" ||
+    localPortRaw === null ||
+    localPortRaw === undefined ||
+    !Number.isFinite(localPort) ||
+    !Number.isInteger(localPort) ||
+    localPort < 1024 ||
+    localPort > 65535
+  ) {
+    errors.localPortError = "请输入 1024–65535 之间的整数端口。";
+  }
   const delayRaw = d.requestDelayMs;
   const delay = Number(delayRaw);
   if (delayRaw === "" || delayRaw === null || delayRaw === undefined || String(delayRaw).trim() === "" || !Number.isFinite(delay) || delay < 300 || delay > 5000) {
@@ -4549,6 +4566,7 @@ function updateSettingsDirtyUI() {
     if (wrap) wrap.classList.toggle("is-invalid", Boolean(message));
     if (input) input.setAttribute("aria-invalid", message ? "true" : "false");
   };
+  setFieldError("local-port", errors.localPortError);
   setFieldError("delay", errors.delayError);
   setFieldError("gvwiki-interval", errors.gvwikiIntervalError);
   setFieldError("rename-maxlength", errors.renameMaxLengthError);
@@ -4559,7 +4577,7 @@ function updateSettingsDirtyUI() {
     organizeErrEl.hidden = !errors.organizeError;
   }
   const dirty = isSettingsDirty();
-  const hasErrors = Boolean(errors.delayError || errors.gvwikiIntervalError || errors.renameMaxLengthError || errors.thresholdError || errors.organizeError);
+  const hasErrors = Boolean(errors.localPortError || errors.delayError || errors.gvwikiIntervalError || errors.renameMaxLengthError || errors.thresholdError || errors.organizeError);
   const label = $("settings-state-label");
   if (label) {
     label.dataset.dirty = dirty ? "true" : "false";
@@ -4888,6 +4906,71 @@ function buildMatchSection() {
       unit: "%",
     }),
   );
+  body.appendChild(list);
+  section.appendChild(body);
+  return section;
+}
+
+function buildServerSection() {
+  const draft = state.settingsDraft;
+  const section = el("section", { class: "panel settings-section" });
+  section.appendChild(
+    el(
+      "div",
+      { class: "panel-head" },
+      el(
+        "div",
+        { class: "panel-head-main" },
+        el("span", { class: "panel-head-icon" }, svgIcon("signal")),
+        el(
+          "div",
+          { class: "panel-title-wrap" },
+          el("h2", { class: "panel-title", text: "本地服务" }),
+          el("p", { class: "panel-desc", text: "控制 Web 界面监听的本机端口。修改端口后需要重启 GVScraper 才会生效。" }),
+        ),
+      ),
+    ),
+  );
+  const body = el("div", { class: "settings-section-body" });
+  const list = el("div", { class: "setting-list" });
+  const row = el("div", { class: "setting-row" });
+  row.appendChild(
+    el(
+      "div",
+      { class: "setting-row-main" },
+      el("span", { class: "setting-row-icon", "aria-hidden": "true" }, svgIcon("signal")),
+      el(
+        "div",
+        { class: "setting-text" },
+        el("label", { class: "setting-label", for: "settings-local-port-number", text: "本地端口" }),
+        el("p", {
+          class: "setting-desc",
+          text: "仅监听 127.0.0.1。默认 8765，可用范围 1024–65535；如果端口已被占用，启动时会自动尝试下一个端口。",
+        }),
+      ),
+    ),
+  );
+  const control = el("div", { class: "setting-control" });
+  const wrap = el("span", { class: "unit-input-wrap", id: "settings-local-port-wrap" });
+  const input = el("input", {
+    id: "settings-local-port-number",
+    class: "unit-input",
+    type: "number",
+    min: "1024",
+    max: "65535",
+    step: "1",
+    value: String(draft.localPort),
+    inputmode: "numeric",
+    "aria-describedby": "settings-local-port-error",
+  });
+  input.addEventListener("input", () => {
+    state.settingsDraft.localPort = input.value;
+    markSettingsEdited();
+  });
+  wrap.append(input, el("span", { class: "unit-label", text: "端口" }));
+  control.append(wrap, el("span", { class: "field-error", id: "settings-local-port-error", role: "alert", hidden: true }));
+  row.appendChild(control);
+  list.appendChild(row);
   body.appendChild(list);
   section.appendChild(body);
   return section;
@@ -5329,13 +5412,13 @@ function renderSettingsView() {
     state.settingsBaseline = makeSettingsSnapshot(state.settingsDraft);
   }
   const root = el("div", { class: "view-enter settings-view" });
-  root.appendChild(buildPageLead("配置数据来源、请求节奏与默认写入选项。更改只保存在本机，保存后立即生效。", []));
+  root.appendChild(buildPageLead("配置数据来源、请求节奏与默认写入选项。更改只保存在本机；本地端口修改后需重启生效。", []));
   const form = el("form", { id: "settings-form", class: "settings-form", novalidate: true, autocomplete: "off" });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     saveSettings();
   });
-  form.append(buildProvidersSection(), buildMatchSection(), buildOutputSection(), buildTagLocalizationSection(), buildOrganizeSection(), buildAboutSection(), buildSettingsFooter());
+  form.append(buildProvidersSection(), buildMatchSection(), buildServerSection(), buildOutputSection(), buildTagLocalizationSection(), buildOrganizeSection(), buildAboutSection(), buildSettingsFooter());
   root.appendChild(form);
   view.replaceChildren(root);
   updateSettingsDirtyUI();
@@ -5346,11 +5429,13 @@ async function saveSettings() {
   const draft = state.settingsDraft;
   const errors = validateSettingsDraft(draft);
   updateSettingsDirtyUI();
-  if (errors.delayError || errors.gvwikiIntervalError || errors.renameMaxLengthError || errors.thresholdError || errors.organizeError) {
+  if (errors.localPortError || errors.delayError || errors.gvwikiIntervalError || errors.renameMaxLengthError || errors.thresholdError || errors.organizeError) {
     toast("请先修正标红的设置项。", "warning");
-    const target = errors.delayError
-      ? $("settings-delay-number")
-      : errors.gvwikiIntervalError
+    const target = errors.localPortError
+      ? $("settings-local-port-number")
+      : errors.delayError
+        ? $("settings-delay-number")
+        : errors.gvwikiIntervalError
         ? $("settings-gvwiki-interval-number")
         : errors.renameMaxLengthError
           ? $("settings-rename-maxlength-number")
@@ -5381,6 +5466,7 @@ async function saveSettings() {
   const body = {
     providers,
     providerGroups,
+    localPort: Math.round(Number(draft.localPort)),
     requestDelayMs: Number(draft.requestDelayMs),
     gvwikiSearchIntervalMs: Number(draft.gvwikiSearchIntervalMs),
     minAutoScore: Math.round(Number(draft.minAutoPercent) * 100) / 10000,
@@ -5408,13 +5494,14 @@ async function saveSettings() {
   if (statusEl) statusEl.textContent = "正在保存设置…";
   const resetBtn = $("settings-reset-btn");
   if (resetBtn) resetBtn.disabled = true;
+  const portChanged = Number(draft.localPort) !== Number(state.settingsBaseline?.localPort);
 
   try {
     const data = await api("/api/settings", { method: "PUT", body, timeoutMs: 20000 });
     const payload = normalizeSettingsPayload(data);
     applySettingsPayload(payload, true);
     state.settingsSaving = false;
-    toast("设置已保存。", "success");
+    toast(portChanged ? "设置已保存。本地端口将在重启 GVScraper 后生效。" : "设置已保存。", "success");
     if (state.view === "settings") renderSettingsView();
   } catch (error) {
     state.settingsSaving = false;

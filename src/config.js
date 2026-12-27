@@ -55,6 +55,7 @@ export const DEFAULT_SETTINGS = {
   providerGroups: {
     japan: { enabled: true },
   },
+  localPort: 8765,
   requestDelayMs: 900,
   gvwikiSearchIntervalMs: 8000,
   minAutoScore: 0.9,

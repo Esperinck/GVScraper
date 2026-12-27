@@ -222,6 +222,11 @@ export class Service {
       if (!Number.isFinite(n) || n < 300 || n > 5000) throw badRequest("请求间隔需在 300–5000 毫秒之间");
       clean.requestDelayMs = Math.round(n);
     }
+    if (patch.localPort !== undefined) {
+      const n = Number(patch.localPort);
+      if (!Number.isInteger(n) || n < 1024 || n > 65535) throw badRequest("本地端口需在 1024–65535 之间");
+      clean.localPort = n;
+    }
     if (patch.gvwikiSearchIntervalMs !== undefined) {
       const n = Number(patch.gvwikiSearchIntervalMs);
       if (!Number.isFinite(n) || n < 3000 || n > 30000) throw badRequest("GV WiKi 搜索间隔需在 3000–30000 毫秒之间");
@@ -273,6 +278,7 @@ export class Service {
     this.providerCooldowns.clear();
     this.http.delayMs = merged.requestDelayMs;
     this.store.addOperation("settings", "更新刮削设置", null, {
+      localPort: merged.localPort,
       requestDelayMs: merged.requestDelayMs,
       minAutoScore: merged.minAutoScore,
       renameEnabled: merged.renameEnabled,

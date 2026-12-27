@@ -100,10 +100,16 @@ test("HTTP API 闭环：目录、扫描、候选选择、应用、作品库与�
 
     const badSettings = await call(base, "/api/settings", { method: "PUT", body: { requestDelayMs: 10 } });
     assert.equal(badSettings.status, 400);
+    const badPort = await call(base, "/api/settings", { method: "PUT", body: { localPort: 80 } });
+    assert.equal(badPort.status, 400);
     const goodSettings = await call(base, "/api/settings", { method: "PUT", body: { requestDelayMs: 300, minAutoScore: 0.9, providers: { gvwiki: { enabled: false } } } });
     assert.equal(goodSettings.status, 200);
     assert.equal(goodSettings.data.settings.requestDelayMs, 300);
     assert.equal(goodSettings.data.providers.find((p) => p.id === "gvwiki").enabled, false);
+    const portSettings = await call(base, "/api/settings", { method: "PUT", body: { localPort: 9123 } });
+    assert.equal(portSettings.status, 200);
+    assert.equal(portSettings.data.settings.localPort, 9123);
+    await call(base, "/api/settings", { method: "PUT", body: { localPort: 8765 } });
     await call(base, "/api/settings", { method: "PUT", body: { providers: { gvwiki: { enabled: true } } } });
 
     const badImport = await call(base, "/api/import/url", { method: "POST", body: { url: "not-a-url", fileId: file.id } });

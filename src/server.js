@@ -26,7 +26,7 @@ function openInBrowser(url) {
 }
 
 export async function startServer({
-  port = Number(process.env.PORT) || 8765,
+  port,
   host = process.env.HOST || "127.0.0.1",
   dataDir,
   openBrowser = true,
@@ -34,6 +34,17 @@ export async function startServer({
   readyFile,
 } = {}) {
   const app = createApp({ dataDir });
+  let requestedPort;
+  if (port !== undefined && port !== null && port !== "") requestedPort = Number(port);
+  else if (process.env.PORT !== undefined && process.env.PORT !== "") requestedPort = Number(process.env.PORT);
+  else {
+    const configuredPort = Number(app.service.getSettings().localPort);
+    requestedPort = Number.isInteger(configuredPort) && configuredPort >= 1024 && configuredPort <= 65535 ? configuredPort : 8765;
+  }
+  if (!Number.isInteger(requestedPort) || requestedPort < 0 || requestedPort > 65535) {
+    app.close();
+    throw new Error(`端口无效：${requestedPort}`);
+  }
   const server = http.createServer(app.handler);
   const tryListen = (candidatePort) =>
     new Promise((resolve, reject) => {
@@ -50,9 +61,9 @@ export async function startServer({
       server.listen(candidatePort, host);
     });
 
-  let actualPort = port;
+  let actualPort = requestedPort;
   let started = false;
-  for (let attempt = 0; attempt <= (port ? 10 : 0); attempt += 1) {
+  for (let attempt = 0; attempt <= (requestedPort > 0 ? 10 : 0); attempt += 1) {
     try {
       await tryListen(actualPort);
       started = true;

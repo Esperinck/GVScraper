@@ -341,7 +341,7 @@ function formatRuntimeLabel(value) {
     hours > 0
       ? `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:00`
       : `${String(minutes).padStart(2, "0")}:00`;
-  return `${clock}（${total}分钟）`;
+  return hours > 0 ? `${clock}（${total}分钟）` : clock;
 }
 
 function formatDurationLabel(value) {
@@ -355,7 +355,7 @@ function formatDurationLabel(value) {
       ? `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
       : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   const totalMinutes = Math.max(1, Math.floor(total / 60));
-  return `${clock}（${totalMinutes}分钟）`;
+  return hours > 0 ? `${clock}（${totalMinutes}分钟）` : clock;
 }
 
 function scorePercent(score, allowZero = false) {

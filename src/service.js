@@ -163,7 +163,18 @@ export class Service {
 
   getSettings() {
     const saved = this.store.getSetting("settings", {}) || {};
-    return deepMerge(DEFAULT_SETTINGS, saved);
+    const merged = deepMerge(DEFAULT_SETTINGS, saved);
+    // 已下线的来源可能仍留在旧 settings 中（例如 comma_official）。
+    // 读取时统一丢弃，保存时也不会再把它写回，兼容旧数据库和旧客户端。
+    const knownProviderIds = new Set(listProviderInfo().map((provider) => provider.id));
+    merged.providers = Object.fromEntries(
+      Object.entries(merged.providers || {}).filter(([id]) => knownProviderIds.has(id)),
+    );
+    const knownGroupIds = new Set(listProviderGroups().map((group) => group.id));
+    merged.providerGroups = Object.fromEntries(
+      Object.entries(merged.providerGroups || {}).filter(([id]) => knownGroupIds.has(id)),
+    );
+    return merged;
   }
 
   getSettingsPayload() {
@@ -186,7 +197,8 @@ export class Service {
     if (patch.providers && typeof patch.providers === "object" && !Array.isArray(patch.providers)) {
       clean.providers = {};
       for (const [id, value] of Object.entries(patch.providers)) {
-        if (!isKnownProvider(id)) throw badRequest(`未知数据来源：${id}`);
+        // 旧客户端可能继续提交已经下线的来源；忽略而不是阻断其他设置保存。
+        if (!isKnownProvider(id)) continue;
         if (!value || typeof value !== "object") throw badRequest(`来源 ${id} 设置无效`);
         if (value.enabled !== undefined) {
           if (typeof value.enabled !== "boolean") throw badRequest("来源开关必须是布尔值");

@@ -320,10 +320,18 @@ export function parseFilename(filename) {
   }
   candidates.sort((a, b) => b.priority - a.priority || stem.indexOf(a.raw) - stem.indexOf(b.raw));
   const chosen = candidates[0]?.raw || "";
-  const code = chosen ? normalizeCode(chosen) : "";
+  const parsedCode = chosen ? normalizeCode(chosen) : "";
   const title = stripForTitle(stem, chosen);
   const actors = extractActors(stem, codeTokenRaws);
-  const parsed = { code, title, actors };
+  // 少数早期 COAT WEST 系列文件只写系列名+集数，没有印刷番号。
+  // 这类固定系列标题可直接补出可检索的官方番号（BACK SNIPER 013 = COAT1467）。
+  const seriesCode = parsedCode || (() => {
+    const match = /^BACK SNIPER\s+0*(\d{1,2})(?:\b|$)/i.exec(title);
+    if (!match) return "";
+    const map = { 12: "COAT1412", 13: "COAT1467", 14: "COAT1572" };
+    return map[Number(match[1])] || "";
+  })();
+  const parsed = { code: seriesCode, title, actors };
   return partInfo ? { ...parsed, part: partInfo } : parsed;
 }
 

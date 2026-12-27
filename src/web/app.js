@@ -2669,6 +2669,24 @@ function renderBatchDock() {
   const root = $("batch-dock");
   if (!root) return;
   const batch = state.batch;
+  const renderKey = JSON.stringify({
+    open: state.batchDockOpen,
+    active: batch.active,
+    finished: batch.finished,
+    cancelled: batch.cancelled,
+    total: batch.total,
+    processed: batchProcessed(),
+    succeeded: batch.succeeded,
+    failed: batch.failed,
+    skipped: batch.skipped,
+    currentId: batch.currentId,
+    currentName: batch.currentName,
+    cancelRequested: batch.cancelRequested,
+    errorCount: batch.errors.length,
+    errors: batch.errors.slice(0, 2).map((item) => `${item.name}:${item.message}`),
+  });
+  if (root.dataset.renderKey === renderKey && (root.childElementCount > 0 || (!batch.active && !batch.finished))) return;
+  root.dataset.renderKey = renderKey;
   if (!batch.active && !batch.finished) {
     root.replaceChildren();
     return;

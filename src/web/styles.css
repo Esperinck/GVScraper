@@ -1699,7 +1699,6 @@ body.drawer-open .batch-dock, body.modal-open .batch-dock { z-index: 65; }
   display: flex;
   flex-direction: column;
   gap: 9px;
-  animation: dock-in 0.3s var(--ease) both;
 }
 .batch-card.is-done { border-color: var(--line-strong); }
 .batch-card.is-cancelled { border-color: rgba(226, 184, 109, 0.26); }

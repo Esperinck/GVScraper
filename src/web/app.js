@@ -344,6 +344,20 @@ function formatRuntimeLabel(value) {
   return `${clock}（${total}分钟）`;
 }
 
+function formatDurationLabel(value) {
+  if (!isFiniteNumber(value) || Number(value) <= 0) return "";
+  const total = Math.round(Number(value));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  const clock =
+    hours > 0
+      ? `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+      : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  const totalMinutes = Math.max(1, Math.floor(total / 60));
+  return `${clock}（${totalMinutes}分钟）`;
+}
+
 function scorePercent(score, allowZero = false) {
   if (!isFiniteNumber(score)) return null;
   const n = Number(score);
@@ -3188,10 +3202,12 @@ function buildDrawerHero(file, work) {
   addMeta("解析演员", actors.length ? actors.join("、") : "", { empty: actors.length === 0, titleAttr: actors.join("、") });
   addMeta("扩展名", asText(file?.ext), { mono: true, empty: !asText(file?.ext) });
   const runtimeMinutes = Number(work?.runtime);
+  const durationSeconds = Number(file?.durationSeconds);
+  const durationText = isFiniteNumber(durationSeconds) && durationSeconds > 0 ? formatDurationLabel(durationSeconds) : formatRuntimeLabel(runtimeMinutes);
   addMeta(
     "影片时长",
-    formatRuntimeLabel(runtimeMinutes),
-    { mono: true, empty: !isFiniteNumber(runtimeMinutes) || runtimeMinutes <= 0 },
+    durationText,
+    { mono: true, empty: !durationText },
   );
   addMeta("文件大小", formatBytes(file?.size), { mono: true, empty: !isFiniteNumber(file?.size) });
   addMeta("候选数量", `${fmtInt(file?.candidateCount)} 个`, { mono: true });

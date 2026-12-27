@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS files (
   ext TEXT NOT NULL,
   size INTEGER,
   mtime INTEGER,
+  duration_seconds INTEGER,
   code TEXT,
   parsed_title TEXT,
   parsed_actors_json TEXT,
@@ -168,6 +169,9 @@ export class Store {
     const columns = this.db.prepare("PRAGMA table_info(files)").all().map((column) => column.name);
     if (!columns.includes("custom_cover_path")) {
       this.db.exec("ALTER TABLE files ADD COLUMN custom_cover_path TEXT");
+    }
+    if (!columns.includes("duration_seconds")) {
+      this.db.exec("ALTER TABLE files ADD COLUMN duration_seconds INTEGER");
     }
   }
 

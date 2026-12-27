@@ -14,6 +14,7 @@ import { chooseDefaultCandidate, dedupeCandidates, rankCandidates } from "./matc
 import { enrichCandidate, isSameWork } from "./merge.js";
 import { FOLDER_GROUP_MODES, buildOrganizationPlan } from "./organize.js";
 import { cleanSearchTitle, parseFilename } from "./parser.js";
+import { probeDurationSeconds } from "./duration.js";
 import { localizeCandidateTags, localizeWorkTags } from "./localize.js";
 import { isPlaceholderImageUrl, normalizeImageContentType, sanitizeWorkImages } from "./images.js";
 import {
@@ -495,9 +496,17 @@ export class Service {
       j.succeeded = totals.added + totals.updated;
       j.skipped = totals.skipped;
       j.failed = totals.errors;
-      const msg = `扫描完成：新增 ${totals.added}，更新 ${totals.updated}，跳过 ${totals.skipped}，失效移除 ${totals.removed}`;
+      j.message = "扫描完成，正在读取影片时长…";
+      const duration = await this._probeMissingDurations({
+        isCancelled: () => j.cancelRequested,
+        onProgress: (event) => {
+          if (event.type === "duration") j.current = event.current || "";
+        },
+      });
+      const durationText = duration.total ? `；时长读取 ${duration.probed}/${duration.total}` : "";
+      const msg = `扫描完成：新增 ${totals.added}，更新 ${totals.updated}，跳过 ${totals.skipped}，失效移除 ${totals.removed}${durationText}`;
       j.message = j.cancelRequested ? `扫描已取消；已处理：新增 ${totals.added}，更新 ${totals.updated}，跳过 ${totals.skipped}` : msg;
-      this.store.addOperation("scan", j.message, null, { totals, rootIds: roots.map((r) => r.id) });
+      this.store.addOperation("scan", j.message, null, { totals, duration, rootIds: roots.map((r) => r.id) });
       return totals;
     });
     return this._publicJob(job);
@@ -701,6 +710,7 @@ export class Service {
       dir: row.dir,
       ext: row.ext,
       size: Number(row.size || 0),
+      durationSeconds: row.duration_seconds === null || row.duration_seconds === undefined ? null : Number(row.duration_seconds),
       code: row.code || "",
       parsedTitle: row.parsed_title || "",
       parsedActors: safeJsonArray(row.parsed_actors_json),
@@ -723,6 +733,38 @@ export class Service {
     const row = this.store.db.prepare("SELECT * FROM files WHERE id = ?").get(Number(id));
     if (!row) throw notFound("文件记录不存在");
     return row;
+  }
+
+  async ensureFileDuration(id) {
+    const row = this.getFileRow(id);
+    if (row.duration_seconds !== null && row.duration_seconds !== undefined) return Number(row.duration_seconds);
+    const seconds = await probeDurationSeconds(row.path);
+    const value = seconds && seconds > 0 ? Math.round(seconds) : 0;
+    this.store.db.prepare("UPDATE files SET duration_seconds = ? WHERE id = ?").run(value, row.id);
+    return value;
+  }
+
+  async _probeMissingDurations({ isCancelled = () => false, onProgress = () => {}, concurrency = 2 } = {}) {
+    const rows = this.store.db.prepare("SELECT id, path FROM files WHERE duration_seconds IS NULL").all();
+    let next = 0;
+    let probed = 0;
+    let failed = 0;
+    const worker = async () => {
+      for (;;) {
+        if (isCancelled()) return;
+        const row = rows[next];
+        next += 1;
+        if (!row) return;
+        const seconds = await probeDurationSeconds(row.path);
+        const value = seconds && seconds > 0 ? Math.round(seconds) : 0;
+        this.store.db.prepare("UPDATE files SET duration_seconds = ? WHERE id = ?").run(value, row.id);
+        if (value > 0) probed += 1;
+        else failed += 1;
+        onProgress({ type: "duration", current: path.basename(row.path), outcome: value > 0 ? "ok" : "failed" });
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, rows.length) }, () => worker()));
+    return { total: rows.length, probed, failed };
   }
 
   async openFileTarget(id, target = "file") {

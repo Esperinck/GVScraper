@@ -372,7 +372,10 @@ export function createApp({ dataDir } = {}) {
       );
     }
     if ((match = pathname.match(/^\/api\/files\/(\d+)$/))) {
-      if (method === "GET") return sendJson(res, 200, service.getFileDetail(Number(match[1])));
+      if (method === "GET") {
+        await service.ensureFileDuration(Number(match[1]));
+        return sendJson(res, 200, service.getFileDetail(Number(match[1])));
+      }
       throw new AppError(405, "METHOD_NOT_ALLOWED", "不支持该请求方法");
     }
     if ((match = pathname.match(/^\/api\/files\/(\d+)\/cover$/))) {

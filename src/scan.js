@@ -98,6 +98,7 @@ export async function scanRoots(store, roots, { onProgress = () => {}, isCancell
                 .prepare(
                   `UPDATE files SET
                      root_id = ?, path = ?, dir = ?, filename = ?, ext = ?, size = ?, mtime = ?,
+                     duration_seconds = NULL,
                      code = ?, parsed_title = ?, parsed_actors_json = ?,
                      match_status = 'unmatched', confidence = 0, candidates_json = NULL,
                      matched_work_id = NULL, error = NULL,

@@ -78,6 +78,8 @@ const DEFAULT_SETTINGS = {
   providers: { gvwiki: { enabled: true }, kocompany: { enabled: true } },
   providerGroups: { japan: { enabled: true } },
   localPort: 8765,
+  ckDownloadLoginId: "",
+  ckDownloadPassword: "",
   requestDelayMs: 900,
   gvwikiSearchIntervalMs: 8000,
   minAutoScore: 0.9,
@@ -4360,6 +4362,8 @@ function normalizeSettingsPayload(data) {
       ...saved,
     providers: providerMap,
     providerGroups,
+    ckDownloadLoginId: typeof saved.ckDownloadLoginId === "string" ? saved.ckDownloadLoginId : "",
+    ckDownloadPassword: typeof saved.ckDownloadPassword === "string" ? saved.ckDownloadPassword : "",
     localPort: isFiniteNumber(saved.localPort) ? clamp(Math.round(Number(saved.localPort)), 1024, 65535) : DEFAULT_SETTINGS.localPort,
     requestDelayMs: isFiniteNumber(saved.requestDelayMs) ? Number(saved.requestDelayMs) : DEFAULT_SETTINGS.requestDelayMs,
       gvwikiSearchIntervalMs: isFiniteNumber(saved.gvwikiSearchIntervalMs) ? Number(saved.gvwikiSearchIntervalMs) : DEFAULT_SETTINGS.gvwikiSearchIntervalMs,
@@ -4435,6 +4439,8 @@ function makeSettingsDraft(settings, providers) {
   return {
     providers: draftProviders,
     providerGroups: draftGroups,
+    ckDownloadLoginId: typeof src.ckDownloadLoginId === "string" ? src.ckDownloadLoginId : "",
+    ckDownloadPassword: typeof src.ckDownloadPassword === "string" ? src.ckDownloadPassword : "",
     localPort: isFiniteNumber(src.localPort) ? clamp(Math.round(Number(src.localPort)), 1024, 65535) : base.localPort,
     requestDelayMs: isFiniteNumber(src.requestDelayMs) ? Number(src.requestDelayMs) : base.requestDelayMs,
     gvwikiSearchIntervalMs: isFiniteNumber(src.gvwikiSearchIntervalMs) ? Number(src.gvwikiSearchIntervalMs) : base.gvwikiSearchIntervalMs,
@@ -4469,6 +4475,8 @@ function makeSettingsSnapshot(draft) {
   return {
     providers: enabled,
     providerGroups: groups,
+    ckDownloadLoginId: asText(d.ckDownloadLoginId),
+    ckDownloadPassword: asText(d.ckDownloadPassword),
     localPort: Number(d.localPort),
     delay: delayRaw === "" || delayRaw === null || delayRaw === undefined ? null : Number(delayRaw),
     gvwikiInterval: gvwikiIntervalRaw === "" || gvwikiIntervalRaw === null || gvwikiIntervalRaw === undefined ? null : Number(gvwikiIntervalRaw),
@@ -4994,6 +5002,67 @@ function buildServerSection() {
   return section;
 }
 
+function buildCkAccountSection() {
+  const draft = state.settingsDraft;
+  const section = el("section", { class: "panel settings-section" });
+  section.appendChild(
+    el(
+      "div",
+      { class: "panel-head" },
+      el(
+        "div",
+        { class: "panel-head-main" },
+        el("span", { class: "panel-head-icon" }, svgIcon("shield")),
+        el(
+          "div",
+          { class: "panel-title-wrap" },
+          el("h2", { class: "panel-title", text: "CK DOWNLOAD 登录" }),
+          el("p", {
+            class: "panel-desc",
+            text: "登录后可读取 CK DOWNLOAD 的封面和剧照。账号只保存在本机设置；也可用环境变量 CK_DOWNLOAD_LOGIN_ID / CK_DOWNLOAD_PASSWORD。留空则匿名访问。",
+          }),
+        ),
+      ),
+    ),
+  );
+  const body = el("div", { class: "settings-section-body" });
+  const list = el("div", { class: "setting-list" });
+  const makeRow = (id, label, prop, type, autocomplete, placeholder) => {
+    const row = el("div", { class: "setting-row" });
+    row.appendChild(
+      el(
+        "div",
+        { class: "setting-row-main" },
+        el("span", { class: "setting-row-icon", "aria-hidden": "true" }, svgIcon("shield")),
+        el("div", { class: "setting-text" }, el("label", { class: "setting-label", for: id, text: label })),
+      ),
+    );
+    const control = el("div", { class: "setting-control" });
+    const input = el("input", {
+      id,
+      class: "input",
+      type,
+      value: asText(draft[prop]),
+      placeholder,
+      autocomplete,
+      spellcheck: "false",
+      "aria-label": label,
+    });
+    input.addEventListener("input", () => {
+      state.settingsDraft[prop] = input.value;
+      markSettingsEdited();
+    });
+    control.appendChild(input);
+    row.appendChild(control);
+    return row;
+  };
+  list.appendChild(makeRow("settings-ck-login-id", "登录 ID", "ckDownloadLoginId", "text", "username", "CK DOWNLOAD 登录 ID"));
+  list.appendChild(makeRow("settings-ck-password", "登录密码", "ckDownloadPassword", "password", "current-password", "CK DOWNLOAD 登录密码"));
+  body.appendChild(list);
+  section.appendChild(body);
+  return section;
+}
+
 function buildSwitchSettingRow({ icon, tone = "", label, desc, checked, settingKey }) {
   const row = el("div", { class: "setting-row" });
   row.appendChild(
@@ -5436,7 +5505,7 @@ function renderSettingsView() {
     event.preventDefault();
     saveSettings();
   });
-  form.append(buildProvidersSection(), buildMatchSection(), buildServerSection(), buildOutputSection(), buildTagLocalizationSection(), buildOrganizeSection(), buildAboutSection(), buildSettingsFooter());
+  form.append(buildProvidersSection(), buildMatchSection(), buildServerSection(), buildCkAccountSection(), buildOutputSection(), buildTagLocalizationSection(), buildOrganizeSection(), buildAboutSection(), buildSettingsFooter());
   root.appendChild(form);
   view.replaceChildren(root);
   updateSettingsDirtyUI();
@@ -5484,6 +5553,8 @@ async function saveSettings() {
   const body = {
     providers,
     providerGroups,
+    ckDownloadLoginId: asText(draft.ckDownloadLoginId).trim(),
+    ckDownloadPassword: asText(draft.ckDownloadPassword),
     localPort: Math.round(Number(draft.localPort)),
     requestDelayMs: Number(draft.requestDelayMs),
     gvwikiSearchIntervalMs: Number(draft.gvwikiSearchIntervalMs),

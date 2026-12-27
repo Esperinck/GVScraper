@@ -57,6 +57,8 @@ export const DEFAULT_SETTINGS = {
     japan: { enabled: true },
   },
   localPort: 8765,
+  ckDownloadLoginId: "",
+  ckDownloadPassword: "",
   requestDelayMs: 900,
   gvwikiSearchIntervalMs: 8000,
   minAutoScore: 0.9,

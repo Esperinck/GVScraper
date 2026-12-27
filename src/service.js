@@ -261,6 +261,17 @@ export class Service {
       if (!Number.isFinite(n) || n < 20 || n > 200) throw badRequest("重命名最大字符数需在 20–200 之间");
       clean.renameMaxLength = Math.round(n);
     }
+    if (patch.ckDownloadLoginId !== undefined) {
+      if (typeof patch.ckDownloadLoginId !== "string") throw badRequest("CK DOWNLOAD 登录 ID 必须是文本");
+      const value = patch.ckDownloadLoginId.trim();
+      if (value.length > 200) throw badRequest("CK DOWNLOAD 登录 ID 过长（最多 200 个字符）");
+      clean.ckDownloadLoginId = value;
+    }
+    if (patch.ckDownloadPassword !== undefined) {
+      if (typeof patch.ckDownloadPassword !== "string") throw badRequest("CK DOWNLOAD 登录密码必须是文本");
+      if (patch.ckDownloadPassword.length > 500) throw badRequest("CK DOWNLOAD 登录密码过长（最多 500 个字符）");
+      clean.ckDownloadPassword = patch.ckDownloadPassword;
+    }
     if (patch.moveToDir !== undefined) {
       if (typeof patch.moveToDir !== "string") throw badRequest("移动目标目录必须是路径文本");
       const value = patch.moveToDir.trim();
@@ -834,6 +845,30 @@ export class Service {
     return this.providerCaches.get(providerId);
   }
 
+  _providerAuthOptions(settings = this.getSettings()) {
+    return {
+      loginId: String(settings.ckDownloadLoginId || process.env.CK_DOWNLOAD_LOGIN_ID || "").trim(),
+      password: String(settings.ckDownloadPassword || process.env.CK_DOWNLOAD_PASSWORD || ""),
+    };
+  }
+
+  async imageRequestHeaders(url) {
+    try {
+      const host = new URL(String(url)).hostname.toLowerCase();
+      if (!host.endsWith("ck-download.com")) return {};
+      const settings = this.getSettings();
+      const provider = this.createProvider("ck_download", {
+        delayMs: settings.requestDelayMs,
+        fetchImpl: this.fetchImpl,
+        cache: this._providerCache("ck_download"),
+        ...this._providerAuthOptions(settings),
+      });
+      return typeof provider.getAuthHeaders === "function" ? await provider.getAuthHeaders() : {};
+    } catch {
+      return {};
+    }
+  }
+
   _queriesForProvider(providerId, queries, providerInfo) {
     const info = providerInfo || listProviderInfo().find((item) => item.id === providerId);
     if (!info) return queries;
@@ -999,6 +1034,7 @@ export class Service {
           delayMs: settings.requestDelayMs,
           fetchImpl: this.fetchImpl,
           cache: this._providerCache(pid),
+          ...this._providerAuthOptions(settings),
         });
         const { ranked, error } = await this._searchProvider(provider, providerQueries, rankParsed, 0.2);
         return { pid, info, ranked, error };
@@ -1121,6 +1157,7 @@ export class Service {
               delayMs: settings.requestDelayMs,
               fetchImpl: this.fetchImpl,
               cache: this._providerCache(pid),
+              ...this._providerAuthOptions(settings),
             });
             const providerQueries = this._queriesForProvider(pid, [...new Set([...codeQueries, ...titleQueries])], info);
             if (!providerQueries.length) continue;
@@ -1496,6 +1533,7 @@ export class Service {
         delayMs: settings.requestDelayMs,
         fetchImpl: this.fetchImpl,
         cache: this._providerCache(info.id),
+        ...this._providerAuthOptions(settings),
       });
       if (candidateProvider.supportsUrl(parsedUrl.href)) {
         provider = candidateProvider;
@@ -1557,11 +1595,12 @@ export class Service {
     for (const pid of enabledIds) {
       if (this._providerCooldownActive(pid)) continue;
       try {
-        const provider = this.createProvider(pid, {
-          delayMs: settings.requestDelayMs,
-          fetchImpl: this.fetchImpl,
-          cache: this._providerCache(pid),
-        });
+      const provider = this.createProvider(pid, {
+        delayMs: settings.requestDelayMs,
+        fetchImpl: this.fetchImpl,
+        cache: this._providerCache(pid),
+        ...this._providerAuthOptions(settings),
+      });
         const providerQueries = this._queriesForProvider(pid, queries, infoById.get(pid));
         const { ranked, error } = await this._searchProvider(provider, providerQueries, parsed, 0.2);
         if (error) {

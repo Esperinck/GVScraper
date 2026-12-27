@@ -53,3 +53,37 @@ test("CK DOWNLOAD：详情解析与 URL 引用", async () => {
   const work = await provider.fetchDetail("https://www.ck-download.com/product/detail/20073");
   assert.equal(work.title, "BACK SNIPER 013");
 });
+
+test("CK DOWNLOAD：登录后携带 Cookie 获取封面并复用会话", async () => {
+  const LOGIN_DETAIL = DETAIL_HTML.replace(
+    '<div class="gallery">',
+    '<div class="gallery"><div class="title_photo"><img src="/images/title/20073.jpg"></div>',
+  );
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ url: String(url), method: init.method || "GET", cookie: init.headers?.Cookie || "", body: String(init.body || "") });
+    if (String(url).endsWith("/user/login")) {
+      return new Response(null, {
+        status: 302,
+        headers: { location: "/top", "set-cookie": "COAT=test-session; Path=/; HttpOnly" },
+      });
+    }
+    if (String(url).includes("/product/detail/")) {
+      if (!String(init.headers?.Cookie || "").includes("COAT=test-session")) {
+        return new Response('<form id="LoginForm"></form>', { status: 200 });
+      }
+      return new Response(LOGIN_DETAIL, { status: 200, headers: { "Content-Type": "text/html" } });
+    }
+    return new Response(SEARCH_HTML, { status: 200, headers: { "Content-Type": "text/html" } });
+  };
+  const provider = createProvider({ fetchImpl, delayMs: 0, timeoutMs: 5000, loginId: "user@example.com", password: "secret" });
+  const works = await provider.search("BACK SNIPER 013", { limit: 1 });
+  assert.equal(works[0].coverUrl, "https://www.ck-download.com/images/title/20073.jpg");
+  const loginCall = calls.find((call) => call.url.endsWith("/user/login"));
+  assert.equal(loginCall.method, "POST");
+  assert.match(loginCall.body, /login_id=user%40example\.com/);
+  assert.match(loginCall.body, /password_hash=secret/);
+  assert.ok(calls.some((call) => call.url.includes("/product/detail/") && call.cookie.includes("COAT=test-session")));
+  const auth = await provider.getAuthHeaders();
+  assert.match(auth.Cookie, /COAT=test-session/);
+});

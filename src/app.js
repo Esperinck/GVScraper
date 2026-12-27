@@ -241,6 +241,7 @@ export function createApp({ dataDir } = {}) {
     const task = (async () => {
       let fetched;
       try {
+        const authHeaders = await service.imageRequestHeaders(parsed.href);
         fetched = await withImageFetchSlot(() =>
           service.http.buffer(parsed.href, {
             delayMs: 0,
@@ -249,6 +250,7 @@ export function createApp({ dataDir } = {}) {
             headers: {
               Referer: `${parsed.origin}/`,
               Accept: "image/avif,image/webp,image/*,*/*;q=0.8",
+              ...authHeaders,
             },
           }),
         );

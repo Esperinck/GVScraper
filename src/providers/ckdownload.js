@@ -183,6 +183,36 @@ function categoryActorsAndTags(html) {
   return { actors, tags };
 }
 
+function isPlaceholderImage(src) {
+  return (
+    !src ||
+    /(?:no_image|img_invis|img_login_samplemovie|btn_|banner|logo|favicon|\/design\/|\/images\/common\/|\/user_data\/)/i.test(src)
+  );
+}
+
+function extractDetailImages(html, baseUrl) {
+  const raw = String(html ?? "");
+  const contentStart = raw.search(/<div\b[^>]*id=["']Contents["'][^>]*>/i);
+  const content = contentStart >= 0 ? raw.slice(contentStart) : raw;
+  const includeAt = content.search(/<div\b[^>]*id=["']include_title["'][^>]*>/i);
+  const hero = includeAt > 0 ? content.slice(0, includeAt) : content;
+  const images = [];
+  for (const match of hero.matchAll(/<img\b[^>]*>/gi)) {
+    const tag = match[0];
+    const src =
+      /(?:^|\s)data-src\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1] ||
+      /(?:^|\s)data-original\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1] ||
+      /(?:^|\s)src\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1] ||
+      "";
+    if (isPlaceholderImage(src)) continue;
+    try {
+      const url = new URL(decodeEntities(src), baseUrl).href;
+      if (!images.includes(url)) images.push(url);
+    } catch {}
+  }
+  return images;
+}
+
 export function parseDetail(html, pageUrl = "", baseUrl = DEFAULT_BASE_URL) {
   const productId = /\/product\/detail\/(\d+)/i.exec(String(pageUrl))?.[1] || "";
   const contentStart = String(html ?? "").search(/<div\b[^>]*id=["']Contents["'][^>]*>/i);
@@ -196,6 +226,7 @@ export function parseDetail(html, pageUrl = "", baseUrl = DEFAULT_BASE_URL) {
   const dateText = textOf(/<div\b[^>]*class=["'][^"']*\bdate\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i.exec(String(html ?? ""))?.[1] || "");
   const plot = fragmentText(/<div\b[^>]*class=["'][^"']*\bintro_text\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i.exec(String(html ?? ""))?.[1] || "");
   const { actors, tags } = categoryActorsAndTags(html);
+  const images = extractDetailImages(html, baseUrl);
   return {
     source: info.id,
     sourceName: info.name,
@@ -212,9 +243,9 @@ export function parseDetail(html, pageUrl = "", baseUrl = DEFAULT_BASE_URL) {
     series: "",
     director: "",
     rating: null,
-    coverUrl: "",
-    fanartUrl: "",
-    sampleImages: [],
+    coverUrl: images[0] || "",
+    fanartUrl: images[1] || "",
+    sampleImages: images.slice(1),
     actors: actors.map((name) => ({ name })),
     tags,
     raw: {
@@ -246,11 +277,119 @@ export function createProvider(options = {}) {
   const fetchImpl = opts.fetchImpl === undefined ? globalThis.fetch : opts.fetchImpl;
   if (typeof fetchImpl !== "function") throw new TypeError("CK DOWNLOAD 需要可用的 fetchImpl");
   const userAgent = opts.userAgent === undefined || opts.userAgent === null ? DEFAULT_USER_AGENT : String(opts.userAgent);
+  const loginId = String(opts.loginId ?? "").trim();
+  const password = String(opts.password ?? "");
   const cache =
     opts.cache && typeof opts.cache.get === "function" && typeof opts.cache.set === "function" ? opts.cache : new Map();
   let queue = Promise.resolve();
   let lastFinishedAt = null;
-  const cacheKey = (kind, id) => `ck_download:${baseUrl}:${kind}:${id}`;
+  const authTag = loginId ? `auth:${loginId}` : "anon";
+  const cacheKey = (kind, id) => `ck_download:${baseUrl}:${authTag}:${kind}:${id}`;
+  let cookieJar = new Map();
+  let loggedIn = false;
+  let loginPromise = null;
+  const savedSession = loginId && password ? cache.get(cacheKey("session", "auth")) : null;
+  if (savedSession && typeof savedSession === "object" && savedSession.cookies) {
+    for (const [name, value] of Object.entries(savedSession.cookies)) cookieJar.set(name, value);
+    loggedIn = true;
+  }
+
+  function cookieHeader() {
+    return [...cookieJar.entries()].map(([name, value]) => `${name}=${value}`).join("; ");
+  }
+
+  function saveSession() {
+    if (!loginId) return;
+    cache.set(cacheKey("session", "auth"), { cookies: Object.fromEntries(cookieJar), at: Date.now() });
+  }
+
+  function storeCookies(response) {
+    const headers = response?.headers;
+    if (!headers) return;
+    const lines =
+      typeof headers.getSetCookie === "function"
+        ? headers.getSetCookie()
+        : String(headers.get("set-cookie") || "")
+            .split(/,\s*(?=[^;=]+=)/)
+            .filter(Boolean);
+    let changed = false;
+    for (const line of lines || []) {
+      const first = String(line).split(";")[0];
+      const eq = first.indexOf("=");
+      if (eq <= 0) continue;
+      const name = first.slice(0, eq).trim();
+      const value = first.slice(eq + 1).trim();
+      if (!name) continue;
+      if (value) cookieJar.set(name, value);
+      else cookieJar.delete(name);
+      changed = true;
+    }
+    if (changed) saveSession();
+  }
+
+  async function fetchRaw(url, init = {}) {
+    const headers = {
+      "User-Agent": userAgent,
+      "Accept-Language": "ja,en;q=0.8",
+      ...(init.headers || {}),
+    };
+    const cookie = cookieHeader();
+    if (cookie) headers.Cookie = cookie;
+    const response = await fetchImpl(url, {
+      redirect: "follow",
+      ...init,
+      headers,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    storeCookies(response);
+    return response;
+  }
+
+  async function ensureLogin(force = false) {
+    if (!loginId || !password) return false;
+    if (loggedIn && !force) return true;
+    if (!loginPromise) {
+      loginPromise = (async () => {
+        if (force) {
+          cookieJar.clear();
+          loggedIn = false;
+        }
+        const response = await fetchRaw(new URL("/user/login", baseUrl).href, {
+          method: "POST",
+          headers: {
+            Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: new URLSearchParams({
+            login_id: loginId,
+            password_hash: password,
+            auto_login: "0",
+          }).toString(),
+          redirect: "manual",
+        });
+        if (response.status >= 300 && response.status < 400) {
+          loggedIn = true;
+          saveSession();
+          return true;
+        }
+        const text = await response.text();
+        if (/ログインIDまたはパスワードが異なります|パスワードが異なります/.test(text)) {
+          loggedIn = false;
+          throw new Error("CK DOWNLOAD 登录失败：登录 ID 或密码错误");
+        }
+        if (/id=["']LoginForm["']/i.test(text)) {
+          loggedIn = false;
+          throw new Error("CK DOWNLOAD 登录失败：登录后仍停在登录页");
+        }
+        loggedIn = true;
+        saveSession();
+        return true;
+      })().finally(() => {
+        loginPromise = null;
+      });
+    }
+    return loginPromise;
+  }
 
   async function request(url) {
     const run = queue.then(async () => {
@@ -259,23 +398,35 @@ export function createProvider(options = {}) {
         if (remaining > 0) await sleep(remaining);
       }
       try {
-        const response = await fetchImpl(url, {
-          method: "GET",
-          headers: {
-            "User-Agent": userAgent,
-            Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "ja,en;q=0.8",
-          },
-          redirect: "follow",
-          signal: AbortSignal.timeout(timeoutMs),
-        });
-        if (!response || typeof response.text !== "function") throw new Error("CK DOWNLOAD 请求失败：响应无效");
-        if (response.ok === false || response.status < 200 || response.status >= 300) {
-          const error = new Error(`CK DOWNLOAD 请求失败：HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}`);
-          error.status = response.status;
-          throw error;
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          if (loginId && password) await ensureLogin(attempt > 0);
+          const response = await fetchRaw(url, {
+            method: "GET",
+            headers: {
+              Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            },
+          });
+          if (!response || typeof response.text !== "function") throw new Error("CK DOWNLOAD 请求失败：响应无效");
+          if (response.ok === false || response.status < 200 || response.status >= 300) {
+            const error = new Error(`CK DOWNLOAD 请求失败：HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}`);
+            error.status = response.status;
+            throw error;
+          }
+          const text = await response.text();
+          if (
+            attempt === 0 &&
+            loginId &&
+            password &&
+            !/\/user\/login(?:\?|$)/i.test(url) &&
+            /id=["']LoginForm["']/i.test(text)
+          ) {
+            loggedIn = false;
+            cookieJar.clear();
+            continue;
+          }
+          return text;
         }
-        return await response.text();
+        return "";
       } finally {
         lastFinishedAt = performance.now();
       }
@@ -357,5 +508,12 @@ export function createProvider(options = {}) {
     return works.slice(0, max);
   }
 
-  return { info, supportsUrl, search, fetchDetail };
+  async function getAuthHeaders() {
+    if (!loginId || !password) return {};
+    await ensureLogin();
+    const cookie = cookieHeader();
+    return cookie ? { Cookie: cookie } : {};
+  }
+
+  return { info, supportsUrl, search, fetchDetail, getAuthHeaders };
 }

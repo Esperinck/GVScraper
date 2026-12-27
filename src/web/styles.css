@@ -1554,6 +1554,9 @@ button.activity-message:hover { color: var(--gold-bright); }
 .modal-icon { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 12px; background: var(--gold-soft); border: 1px solid rgba(217, 181, 112, 0.2); color: var(--gold); }
 .modal-icon .icon { width: 19px; height: 19px; }
 .modal-dialog.is-danger .modal-icon { background: var(--red-soft); border-color: rgba(234, 139, 136, 0.22); color: var(--red); }
+.easter-egg-dialog { width: min(760px, 100%); padding: 0; overflow: hidden; background: #000; }
+.easter-egg-video { display: block; width: 100%; max-height: min(80vh, 720px); background: #000; }
+.easter-egg-close { position: absolute; top: 10px; right: 10px; z-index: 2; color: #fff; background: rgba(0, 0, 0, 0.58); border-color: rgba(255, 255, 255, 0.25); }
 .modal-title-wrap { flex: 1; min-width: 0; padding-top: 1px; }
 .modal-title { font-family: var(--font-serif); font-size: 20px; font-weight: 700; line-height: 1.35; letter-spacing: 0.02em; }
 .modal-desc { margin-top: 5px; color: var(--muted); font-size: 12.5px; line-height: 1.7; overflow-wrap: anywhere; }

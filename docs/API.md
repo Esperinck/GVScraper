@@ -95,9 +95,10 @@
 
 ## 4. 文件库
 
-### `GET /api/files?status=&q=&rootId=&limit=50&offset=0`
+### `GET /api/files?status=&q=&rootId=&cover=&limit=50&offset=0`
 - `status`: `unmatched|candidates|ready|applied|ignored|error|all`，默认 `all`；也接受逗号分隔。
 - `q`: 文件名/编号/标题/演员模糊过滤。
+- `cover`: `missing|present`；`missing` 表示既没有本地海报，也没有已选作品的封面 URL；`present` 为相反条件。可与 `status`、`rootId` 组合。
 - 返回 `{ total, limit, offset, files: [FileSummary] }`，默认按更新时间倒序。
 
 `FileSummary`：

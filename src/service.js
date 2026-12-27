@@ -4,7 +4,7 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { DEFAULT_SETTINGS, VERSION, VIDEO_EXTENSIONS, deepMerge } from "./config.js";
 import { getUniversalFetch, networkBridgeInfo } from "./bridge.js";
-import { cleanCode, codeQueryVariants, codesEquivalent, isCodeLike, workCodeKeys } from "./codes.js";
+import { cleanCode, codeHyphenVariants, codeQueryVariants, codesEquivalent, isCodeLike, workCodeKeys } from "./codes.js";
 import { nowIso, safeJsonArray, workRowToPublic } from "./db.js";
 import { AppError, badRequest, notFound } from "./errors.js";
 import { openLocalPath } from "./open-path.js";
@@ -695,7 +695,7 @@ export class Service {
     return { ok: true, target: kind, path: chosen };
   }
 
-  listFiles({ status = "all", q = "", rootId = null, limit = 50, offset = 0 } = {}) {
+  listFiles({ status = "all", q = "", rootId = null, cover = "", limit = 50, offset = 0 } = {}) {
     const lim = Math.max(1, Math.min(200, Number(limit) || 50));
     const off = Math.max(0, Number(offset) || 0);
     const where = [];
@@ -721,6 +721,12 @@ export class Service {
       where.push("(f.filename LIKE ? OR f.code LIKE ? OR f.parsed_title LIKE ? OR w.title LIKE ? OR w.original_title LIKE ? OR w.actors_json LIKE ?)");
       params.push(like, like, like, like, like, like);
     }
+    const coverRaw = String(cover || "").trim().toLowerCase();
+    if (coverRaw && !["missing", "present"].includes(coverRaw)) throw badRequest("封面筛选只能是 missing 或 present");
+    const hasCoverSql =
+      "((f.poster_written = 1 AND f.poster_path IS NOT NULL AND TRIM(f.poster_path) <> '') OR (w.cover_url IS NOT NULL AND TRIM(w.cover_url) <> ''))";
+    if (coverRaw === "missing") where.push(`NOT ${hasCoverSql}`);
+    if (coverRaw === "present") where.push(hasCoverSql);
     const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
     const total = this.store.db
       .prepare(`SELECT COUNT(*) AS n FROM files f LEFT JOIN works w ON w.id = f.matched_work_id ${whereSql}`)
@@ -886,6 +892,29 @@ export class Service {
       }));
       const ranked = rankCandidates(parsed, withSource, { minScore });
       if (ranked.length) return { ranked, error: null };
+    }
+    // 连字符不是所有来源的索引都一致：紧凑写法全部失败后，再尝试带连字符的
+    // 官方写法。只在失败后追加，避免给正常命中的来源增加请求。
+    if (!lastError && parsed?.code && provider.info?.hyphenFallback === true) {
+      const attempted = new Set(queries);
+      for (const query of codeHyphenVariants(parsed.code)) {
+        if (attempted.has(query)) continue;
+        let works;
+        try {
+          await this._throttleProviderSearch(providerId);
+          works = await provider.search(query, { limit: SEARCH_RESULT_LIMIT });
+        } catch (error) {
+          lastError = error;
+          break;
+        }
+        const withSource = (Array.isArray(works) ? works : []).map((work) => ({
+          ...work,
+          source: work.source || provider.info.id,
+          sourceName: provider.info.name,
+        }));
+        const ranked = rankCandidates(parsed, withSource, { minScore });
+        if (ranked.length) return { ranked, error: null };
+      }
     }
     return { ranked: [], error: lastError };
   }

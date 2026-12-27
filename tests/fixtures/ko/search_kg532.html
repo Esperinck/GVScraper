@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-P8CCDD7M');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+<meta name="robots" content="ALL" />
+<title>商品一覧 | ゲイDVD「KOカンパニー」公式ウェブサイト KO VIDEO</title>
+<meta name="description" content="お気に入りのゲイDVDがきっと見つかる「KOカンパニー」公式ウェブサイト KO-VIDEOの商品一覧ページです。いろんなジャンルを多数そろえております。BL動画も充実しております。" />
+<meta name="keywords" content="商品一覧,BL,動画,DVD,ゲイ,通販,KOカンパニー,KO VIDEO" />
+<link rel="shortcut icon" href="/user_data/packages/default/images/favicon.ico" />
+<link rel="stylesheet" type="text/css" href="/user_data/packages/default/css/html5reset.css?v=2.7" media="screen" />
+<link rel="stylesheet" type="text/css" href="/user_data/packages/default/css/common.css?v=2.7" media="screen" />
+<link rel="stylesheet" type="text/css" href="/user_data/packages/default/css/style.css?v=2.7" media="screen" />
+<link rel="stylesheet" type="text/css" href="/user_data/packages/default/css/ico.css?v=2.7" media="screen" />
+<link rel="stylesheet" type="text/css" href="/user_data/packages/default/css/owl.carousel.css?v=2.7" media="screen" />
+<link rel="stylesheet" type="text/css" href="/user_data/packages/default/js/fancybox/source/jquery.fancybox.css?v=2.7" media="screen" />
+<script type="text/javascript" src="//code.jquery.com/jquery-1.10.2.js"></script>
+<script type="text/javascript" src="//code.jquery.com/jquery-migrate-1.2.1.min.js"></script>
+<script>
+!window.jQuery && document.write('<script src="/js/jquery-1.10.2.min.js"><\/script>');
+</script>
+<script type="text/javascript" src="/user_data/packages/default/js/fancybox/lib/jquery.mousewheel-3.0.6.pack.js"></script>
+<script type="text/javascript" src="/user_data/packages/default/js/fancybox/source/jquery.fancybox.js?v=2.1.5"></script>
+<script type="text/javascript" src="/user_data/packages/default/js/footerFixed.js"></script>
+<script type="text/javascript" src="/user_data/packages/default/js/jquery.raty.js"></script>
+<script type="text/javascript" src="/user_data/packages/default/js/jquery.scrollUp.js"></script>
+<script type="text/javascript" src="/user_data/packages/default/js/jquery.hoverIntent.js"></script>
+
+<script type="text/javascript" src="/user_data/packages/default/js/owl.carousel.js"></script>
+
+<script type="text/javascript" src="/js/site.js?v=2.1"></script>
+<!--[if lt IE 9]>
+<script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>
+<script src="https://oss.maxcdn.com/libs/respond.js/1.3.0/respond.min.js"></script>
+<![endif]-->
+<script type="text/javascript">
+    
+    $(function(){
+        
+    });
+
+	$(function () {
+		$('.fancybox').fancybox();
+		var owl = $('.owl-carousel');
+		if(owl[0]){
+			owl.owlCarousel({
+				margin: 10,
+				nav: true,
+				loop: true,
+				responsive: {
+					0: {
+						items: 1
+					},
+					600: {
+						items: 4
+					},
+					1000: {
+						items: 8
+					}
+				}
+			});
+		}
+		function megaHoverOver(){
+			$(this).find(".sub").stop().fadeTo('fast', 1).show();
+			(function($) {
+				jQuery.fn.calcSubWidth = function() {
+					rowWidth = 0;
+					$(this).find("ul").each(function() {
+						rowWidth += $(this).width();
+					});
+				};
+			})(jQuery);
+			if ( $(this).find(".row").length > 0 ) {
+				var biggestRow = 0;
+				$(this).find(".row").each(function() {
+					$(this).calcSubWidth();
+					if(rowWidth > biggestRow) {
+						biggestRow = rowWidth;
+					}
+				});
+				$(this).find(".sub").css({'width' :biggestRow});
+				$(this).find(".row:last").css({'margin':'0'});
+			} else {
+				$(this).calcSubWidth();
+				$(this).find(".sub").css({'width' : rowWidth});
+			}
+		}
+		function megaHoverOut(){
+			$(this).find(".sub").stop().fadeTo('fast', 0, function() {
+				$(this).hide();
+			});
+		}
+		var config = {
+			sensitivity: 2,
+			interval: 100,
+			over: megaHoverOver,
+			timeout: 100,
+			out: megaHoverOut
+		};
+		$("ul#topnav li .sub").css({'opacity':'0'});
+		$("ul#topnav li").hoverIntent(config);
+		$.scrollUp();
+	});
+
+	$(window).load(function(){
+		$(".shoppingcontents_col li a span,.pattern_list_col li a span,.presentlist_col li a span").each(function(){
+			var size = 18;
+			var txt = $(this).text();
+			var suffix = '…';
+			var b = 0;
+			for(var i = 0; i < txt.length; i++) {
+				b += txt.charCodeAt(i) <= 255 ? 0.5 : 1;
+				if (b > size) {
+					txt = txt.substr(0, i) + suffix;
+					break;
+				}
+			}
+			$(this).text(txt);
+		});
+	});
+</script>
+</head>
+
+<!-- ▼BODY部 スタート -->
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P8CCDD7M"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<noscript>
+    <p>JavaScript を有効にしてご利用下さい.</p>
+</noscript>
+<a name="top" id="top"></a>
+    <div id="header">
+	<div class="header_in_bg">
+		<div class="header_in">
+			<h1><a href="https://ko-video.com/" style="background:url(/user_data/packages/default/images/logo.jpg) no-repeat;"></a></h1>
+		</div>
+		<!--/header_in-->
+		<div class="right_head_col">
+			<div class="right_head_col_in01">
+				<div class="user_info">所持ポイント:0 pt<br>イクペイ残高:0 円</div>
+				<div class="right_head_icon">
+					<ul>
+																		<li class="new_regist_icn"><a href="https://ko-video.com/entry/"></a></li>
+						<li class="login_icn"><a href="https://ko-video.com/mypage/"></a></li>
+						<li class="ikupon_icn"><a href="https://www.ikupon.jp/contents/about.php" target="_blank"></a></li>
+											</ul>
+				</div>
+			</div>
+			<!--/right_head_col_in01-->
+			<div class="right_head_col_in02">
+				<div class="header_flex_container">
+										<div class="cart_info"><a href="https://ko-video.com/cart/"><span class="cart_info_l"><i class="icon-basket"></i><span class="cart_info_text"></span></span><span class="white_zone">0円（0点）特典：0/0</span></a></div>
+				</div>
+			</div>
+			<!--/right_head_col_in02-->
+		</div>
+		<!--/right_head_col-->
+	</div>
+	<!--/header_inbg-->
+	<div class="gmenu">
+		<div class="gmenu_in">
+			<ul id="topnav">
+				<li class="menu01">
+					<a href="https://ko-video.com/news/">新作紹介</a>
+				</li>
+				<li class="menu02">
+					<a href="https://ko-video.com/products/list.php">作品紹介</a>
+					<div class="sub">
+						<ul>
+							<li><a href="https://ko-video.com/search/#label">レーベル</a></li>
+							<li><a href="https://ko-video.com/search/#type">タイプ</a></li>
+							<li><a href="https://ko-video.com/search/#genre">ジャンル</a></li>
+						</ul>
+					</div>
+				</li>
+								<li class="menu03">
+					<a href="https://ko-video.com/fanspace/model_list.php">モデル紹介</a>
+					<div class="sub">
+						<ul>
+							<li><a href="https://ko-video.com//fanspace/model_list.php">モデル一覧</a></li>
+							<li><a href="https://ko-video.com//fanspace/dg_model.php">男学モデル</a></li>
+						</ul>
+					</div>
+				</li>
+								<li class="menu04"><a href="https://ko-video.com/products/list.php?type=3">限定グッズ</a></li>
+								<li class="menu05">
+					<a href="https://ko-video.com/products/bonus.php">オフィシャル特典</a>
+					<div class="sub">
+						<ul>
+							<li><a href="https://ko-video.com/products/list.php?type=1">特典ディスク</a></li>
+							<li><a href="https://ko-video.com/products/list.php?type=2">特典グッズ</a></li>
+						</ul>
+					</div>
+				</li>
+				<li class="menu06"><a href="https://ko-video.com/presents/index.php">プレゼント</a></li>
+								<li class="menu07"><a href="https://ko-video.com/wanted/model.php">モデル応募・求人</a>
+					<div class="sub">
+						<ul>
+							<li><a href="https://ko-video.com/wanted/model.php">モデル募集</a></li>
+							<li><a href="https://ko-video.com/wanted/staff.php">スタッフ募集</a></li>
+						</ul>
+					</div>
+				</li>
+			</ul>
+		</div>
+		<!--/gmenu_in-->
+	</div>
+	<!--/gmenu-->
+	<div class="head_under">
+		<div class="head_under_l">
+			<ul class="topicpath"><li><a href="https://ko-video.com/">ゲイDVD「KOカンパニー」公式ウェブサイト KO VIDEO</a>&nbsp;&gt;&nbsp;</li><li>商品一覧</li><li style="width: 100%; clear: both; font-size: 11px; color: #666;">当サイトに掲載されている作品は全て創作表現です</li></ul>
+		</div>
+		<!--/head_under_l-->
+		<div class="head_under_r">
+			<form method="get" action="/products/list.php">
+				<div class="mod-header_search">
+					<input name="name" id="keyword" type="text" placeholder="フリーワード検索" value="KG532" maxlength="100" autocomplete="off">
+					<button type="submit"></button>
+				</div>
+			</form>
+			<!--/mod-header_search-->
+		</div>
+		<!--/head_under_r-->
+	</div>
+	<!--/head_under-->
+</div>
+<!--/header-->
+
+<link rel="stylesheet" type="text/css" href="/user_data/packages/default/css/bonus-message.css" />
+
+
+<div class="colmask">
+
+            <!-- ▼上バナー -->
+                    <div class="banner_col01">
+	<ul class="">
+					<li>
+							<a href="https://ko-video.com/products/sale.php?sale_id=25"><img src="/upload/save_image/site_banners_dir/banner/bloc/06181446_6a33862c9d803.jpg" alt="" /></a>
+						</li>
+					<li>
+							<a href="https://ko-video.com/presents/" target="_blank"><img src="/upload/save_image/site_banners_dir/banner/bloc/06181451_6a33874d6239c.jpg" alt="" /></a>
+						</li>
+			</ul>
+</div>
+
+                <!-- ▲上バナー -->
+    
+<!-- ▼メイン -->
+<script type="text/javascript">//<![CDATA[
+	$(function(){
+		// 最終行のボーダーを消す
+		$(".item_list").last().removeClass("item_list").addClass("item_list_last");
+	});
+	// モデルタイプを変更
+	function fnChangeModelType(mgenre) {
+		fnSetVal('mgenre', mgenre);
+		fnSetVal('pageno', 1);
+		fnCleanSubmit();
+	}
+	// 並び順を変更
+	function fnChangeOrderby(orderby) {
+		fnSetVal('orderby', orderby);
+		fnSetVal('pageno', 1);
+		fnCleanSubmit();
+	}
+	// 表示件数を変更
+	function fnChangeDispNumber(dispNumber) {
+		fnSetVal('disp_number', dispNumber);
+		fnSetVal('pageno', 1);
+		fnCleanSubmit();
+	}
+//]]></script>
+
+<section class="shoppingcontents_col">
+	<div class="title_bar">
+		<h2>フリーワード:KG532<i></i></h2>
+	</div>
+
+	<form name="form1" id="form1" method="get" action="?">
+		<input type="hidden" name="mode" value="" />
+		<input type="hidden" name="type" value="" />
+		<input type="hidden" name="label" value="" />
+						<input type="hidden" name="maker" value="" />
+		<input type="hidden" name="series" value="" />
+		<input type="hidden" name="genre" value="" />
+		<input type="hidden" name="model" value="" />
+		<input type="hidden" name="name" value="KG532" />
+				<input type="hidden" name="mgenre" value="" />
+						<input type="hidden" name="orderby" value="" />
+		<input type="hidden" name="disp_number" value="20" />
+		<input type="hidden" name="pageno" value="1" />
+			</form>
+
+	<div class="option_col_in">
+		<div class="result_num">
+			<p>全<strong>5</strong>件中 1～5件を表示</p>
+		</div>
+		<div class="option_col_in_l">
+			<div class="page_nav_head">
+							</div>
+		</div>
+		<div class="option_col_in_r">
+							<span>モデルタイプ</span>
+								<select name="mgenre" style="" onchange="fnChangeModelType(this.value);">
+					<option value="">全てのタイプ</option>
+					<option label="筋肉・ガチムチ" value="3">筋肉・ガチムチ</option>
+<option label="スリム・細め" value="1">スリム・細め</option>
+<option label="GMPD" value="4">GMPD</option>
+<option label="イケメン・アイドル" value="5">イケメン・アイドル</option>
+<option label="アスリート・体育会系" value="6">アスリート・体育会系</option>
+<option label="普通・スジ筋" value="2">普通・スジ筋</option>
+<option label="オトコノ娘" value="7">オトコノ娘</option>
+
+				</select>
+						<span class="ma_l10">表示件数</span>
+						<select name="disp_number" style="" onchange="fnChangeDispNumber(this.value);">
+				<option label="20件" value="20" selected="selected">20件</option>
+<option label="30件" value="30">30件</option>
+<option label="40件" value="40">40件</option>
+
+			</select>
+		</div>
+	</div>
+	<!--/option_col_in-->
+			<ul class="item_list">
+			<li>
+			<a href="/products/detail.php?product_code=KG532_DVD">
+				<img src="/upload/save_image/ko/KG532_DVD/KG532_DVD_A.jpg" alt="【早割30%OFF】DGS -男子学園スポーツ特待生-">
+				<div class="list_tag">
+					<span class="icon_qpn">クーポン</span><span class="icon_shin">NEW</span>
+				</div>
+				<span>【早割30%OFF】DGS -男子学園スポーツ特待生-</span>
+			</a>
+		</li>
+				
+					<li>
+			<a href="/products/detail.php?product_code=KG532G_DVD" class="soldout">
+				<img src="/upload/save_image/ko/KG532G_DVD/KG532G_DVD_A.jpg" alt="【早割30%OFF】【ごう君下着付】DGS -男子学園スポーツ特待生-【公式限定】">
+				<div class="list_tag">
+					<span class="icon_qpn">クーポン</span><span class="icon_shin">NEW</span>
+				</div>
+				<span>【早割30%OFF】【ごう君下着付】DGS -男子学園スポーツ特待生-【公式限定】</span>
+			</a>
+		</li>
+				
+					<li>
+			<a href="/products/detail.php?product_code=KG532S_DVD">
+				<img src="/upload/save_image/ko/KG532S_DVD/KG532S_DVD_A.jpg" alt="【早割30%OFF】【しぐま君下着付】DGS -男子学園スポーツ特待生-【公式限定】">
+				<div class="list_tag">
+					<span class="icon_qpn">クーポン</span><span class="icon_shin">NEW</span>
+				</div>
+				<span>【早割30%OFF】【しぐま君下着付】DGS -男子学園スポーツ特待生-【公式限定】</span>
+			</a>
+		</li>
+				
+					<li>
+			<a href="/products/detail.php?product_code=KG532I_DVD">
+				<img src="/upload/save_image/ko/KG532I_DVD/KG532I_DVD_A.jpg" alt="【早割30%OFF】【いくま君下着付】DGS -男子学園スポーツ特待生-【公式限定】">
+				<div class="list_tag">
+					<span class="icon_qpn">クーポン</span><span class="icon_shin">NEW</span>
+				</div>
+				<span>【早割30%OFF】【いくま君下着付】DGS -男子学園スポーツ特待生-【公式限定】</span>
+			</a>
+		</li>
+				
+					<li>
+			<a href="/products/detail.php?product_code=KG532U_DVD">
+				<img src="/upload/save_image/ko/KG532U_DVD/KG532U_DVD_A.jpg" alt="【早割30%OFF】 【しんご君下着付】DGS -男子学園スポーツ特待生-【公式限定】">
+				<div class="list_tag">
+					<span class="icon_qpn">クーポン</span><span class="icon_shin">NEW</span>
+				</div>
+				<span>【早割30%OFF】 【しんご君下着付】DGS -男子学園スポーツ特待生-【公式限定】</span>
+			</a>
+		</li>
+				
+				</ul>
+	<div class="page_nav_foot">
+			</div>
+	</section>
+<!--/shoppingcontents_col-->
+
+<!-- ▲メイン -->
+
+            <!-- ▼下バナー -->
+                    <div class="banner_col01">
+	<ul class="">
+					<li>
+							<a href="http://ko-japan.ko-company.com/" target="_blank"><img src="/upload/save_image/site_banners_dir/banner/bloc/03211738_67dd25690031e.gif" alt="" /></a>
+						</li>
+					<li>
+							<a href="http://www.dgdgdg.com/" target="_blank"><img src="/upload/save_image/site_banners_dir/banner/bloc/12021413_692e757428863.jpg" alt="" /></a>
+						</li>
+			</ul>
+</div>
+
+                <!-- ▲下バナー -->
+    </div>
+
+    <div id="footer">
+	<div class="footer_menu">
+		<table>
+			<tr>
+				<td>
+					<div><strong>レーベル</strong></div>
+					<ul>
+													<li><a href="/products/list.php?label=3" title="BEAST">BEAST</a></li>
+																				<li><a href="/products/list.php?label=5" title="EROS">EROS</a></li>
+																				<li><a href="/products/list.php?label=36" title="裸王-RAOH-">裸王-RAOH-</a></li>
+																				<li><a href="/products/list.php?label=1" title="Secret Film">Secret Film</a></li>
+																				<li><a href="/products/list.php?label=16" title="LINE">LINE</a></li>
+																				<li><a href="/products/list.php?label=21" title="BUMP">BUMP</a></li>
+																				<li><a href="/products/list.php?label=43" title="SUITS">SUITS</a></li>
+																				<li><a href="/products/list.php?label=10" title="PANDORA">PANDORA</a></li>
+																				<li><a href="/products/list.php?label=9" title="KURUU">KURUU</a></li>
+																				<li><a href="/products/list.php?label=48" title="JOKER">JOKER</a></li>
+																				<li><a href="/products/list.php?label=56" title="どぴゅノンケ">どぴゅノンケ</a></li>
+																				<li><a href="/products/list.php?label=60" title="X-BODY">X-BODY</a></li>
+																				<li><a href="/products/list.php?label=62" title="合法シ☆タ">合法シ☆タ</a></li>
+																				<li><a href="/products/list.php?label=6" title="DEEP">DEEP</a></li>
+															</ul><ul>
+																				<li><a href="/products/list.php?label=8" title="INDIES">INDIES</a></li>
+																				<li><a href="/products/list.php?label=17" title="SUPER STAR">SUPER STAR</a></li>
+																				<li><a href="/products/list.php?label=11" title="KO">KO</a></li>
+																				<li><a href="/products/list.php?label=38" title="ガチ撮り">ガチ撮り</a></li>
+																				<li><a href="/products/list.php?label=61" title="Model&#039;s">Model&#039;s</a></li>
+																				<li><a href="/products/list.php?label=23" title="XXX">XXX</a></li>
+																				<li><a href="/products/list.php?label=66" title="キュンC">キュンC</a></li>
+																				<li><a href="/products/list.php?label=65" title="今ヌキ隊">今ヌキ隊</a></li>
+																				<li><a href="/products/list.php?label=49" title="KO EAST">KO EAST</a></li>
+																				<li><a href="/products/list.php?label=59" title="うまのすけ">うまのすけ</a></li>
+																				<li><a href="/products/list.php?label=58" title="益荒男">益荒男</a></li>
+																				<li><a href="/products/list.php?label=54" title="BOYS PROJECT">BOYS PROJECT</a></li>
+																				<li><a href="/products/list.php?label=50" title="CHAOS">CHAOS</a></li>
+																				<li><a href="/products/list.php?label=55" title="V-STYLE">V-STYLE</a></li>
+															</ul><ul>
+																				<li><a href="/products/list.php?label=33" title="男子学園">男子学園</a></li>
+																				<li><a href="/products/list.php?label=18" title="グッズ">グッズ</a></li>
+																		</ul>
+				</td>
+				<td class="width_space"></td>
+				<td><ul>
+						<li><strong><a href="http://ko-japan.ko-company.com/" target="_blank">取り扱い店舗</a></strong></li>
+						<li> <strong>Q&amp;A</strong>
+							<ul>
+								<li><a href="https://ko-video.com/faq/">よくあるご質問</a></li>
+								<li><a href="https://ko-video.com/faq/?page_id=2">ご利用に関して</a></li>
+								<li><a href="https://ko-video.com/faq/?page_id=4">代金の支払い方法</a></li>
+								<li><a href="https://ko-video.com/faq/?page_id=5">配達・受け取りに関して</a></li>
+								<li><a href="https://ko-video.com/faq/?page_id=6">レビューについて</a></li>
+							</ul>
+						</li>
+						<li><strong><a href="https://ko-video.com/link/">リンク</a></strong></li>
+					</ul>
+				</td>
+				<td class="width_space"></td>
+				<td>
+					<ul>
+						<li><strong><a href="https://ko-video.com/abouts/kiyaku.php">ご利用規約</a></strong></li>
+						<li><strong><a href="https://ko-video.com/abouts/">特定商取引に関する法律に基づく表記</a></strong></li>
+						<li><strong><a href="http://www.ko-company.com/info/privacy.php" target="_blank">個人情報保護方針</a></strong></li>
+						<li><strong><a href="https://ko-video.com/abouts/company.php">会社概要</a></strong></li>
+						<li><strong><a href="https://ko-video.com/contact/">お問い合せ</a></strong></li>
+						<li><strong><a href="https://ko-video.com/mail/regist.php">メルマガ登録</a></strong></li>
+						<li class="twitter"><strong><a href="https://twitter.com/KO_VIDEO" target="_blank">オフィシャルX</a></strong></li>
+						<li class="blog"><strong><a href="https://kovideo.blog.2nt.com/" target="_blank">オフィシャルBLOG</a></strong></li>
+					</ul>
+				</td>
+			</tr>
+		</table>
+	</div>
+	<!--/footer_menu-->
+	<div class="copyright">
+		<p>&copy; 2000-2026 <a href="https://ko-video.com/">KO VIDEO</a> KO VIDEO OFFICIAL WEBSITE All rights reserved.</p>
+		<p>会社名：株式会社ケーオーカンパニー　代表者：片寄 猛　所在地：〒531-0072 大阪府大阪市北区豊崎 2-1-9-6階　会社法人番号：9011101052994</p>
+<p>BRACE GROVE UK LIMITED Mabledon Place, Hamilton House, Bloomsbury, London, WC1H 9BB United Kingdom</p>
+<p>T2ECOM EU EOOD Sredets region,19 Vitosha Blvd, 1st floor Sofia BULGARIA 1000</p>
+<p>Shimatomo ITALY S.R.L.S. VIA DEL LAURO 9 20121 MILANO MI ITALY</p>	</div>
+</div>
+<!--/footer-->
+
+</body><!-- ▲BODY部 エンド -->
+
+</html>

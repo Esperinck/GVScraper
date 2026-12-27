@@ -1,0 +1,599 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+
+
+<html lang="ja"><head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<title>CLUB CK ｜イケメンノンケ出演のゲイビデオ・DVDトップメーカー / MYページ(ログイン)</title>
+<meta http-equiv="Content-Script-Type" content="text/javascript" />
+<meta http-equiv="Content-Style-Type" content="text/css" />
+    <meta name="author" content="株式会社コートコーポレーション" />
+    <meta name="keywords" content="イケメン,ノンケ,ゲイ,ビデオ,DVD,コート,体育会,ジャニ系,リーマン,巨根,モデル,販売,制作,マッチョ,スジ筋,乱交,筋肉質,デカマラ,動画,同性愛,ボーイズラブ,COAT,KURATATSU" />
+<link rel="shortcut icon" href="/user_data/packages/bootstrap/img/common/favicon.ico" />
+<link rel="icon" type="image/vnd.microsoft.icon" href="/user_data/packages/bootstrap/img/common/favicon.ico" />
+<link rel="alternate" type="application/rss+xml" title="RSS" href="https://www.coat.co.jp/rss/" />
+
+
+
+<script type="text/javascript" src="/user_data/packages/bootstrap/js/jquery-1.11.1.min.js"></script>
+<script type="text/javascript" src="/js/eccube.js"></script>
+<!-- #2342 次期メジャーバージョン(2.14)にてeccube.legacy.jsは削除予定.モジュール、プラグインの互換性を考慮して2.13では残します. -->
+<script type="text/javascript" src="/js/eccube.legacy.js"></script>
+<script type="text/javascript" src="/js/jquery.colorbox/jquery.colorbox-min.js"></script>
+
+<!-- Latest compiled and minified CSS -->
+<link rel="stylesheet" href="/user_data/packages/bootstrap/bootstrap/3.3.4/css/bootstrap.min.css" />
+<link rel="stylesheet" href="/js/jquery.colorbox/colorbox.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/user_data/packages/bootstrap/css/import.css" type="text/css" media="all" />
+    <!-- HTML5 shim and Respond.js IE8 support of HTML5 elements and media queries -->
+    <!--[if lt IE 9]>
+      <script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>
+      <script src="https://oss.maxcdn.com/libs/respond.js/1.4.2/respond.min.js"></script>
+    <![endif]-->
+<script defer src="https://use.fontawesome.com/releases/v5.0.6/js/all.js"></script>
+<script src="/user_data/packages/bootstrap/bootstrap/3.3.4/js/bootstrap.min.js"></script>
+<script src="/user_data/packages/bootstrap/js/jquery.plugin.js"></script>
+
+<script type="text/javascript">//<![CDATA[
+    
+    $(function(){
+        
+        // off canvas button
+        $(document).on('click', '.toggle-offcanvas', function(){
+            $('.row-offcanvas').toggleClass('active');
+            return false;
+        });
+
+        // swipe event
+        $("#main_column, #rightcolumn").on("touchstart", TouchStart);
+        $("#main_column, #rightcolumn").on("touchmove" , TouchMove);
+
+        function Position(e){
+            var x = e.originalEvent.touches[0].pageX;
+            var y = e.originalEvent.touches[0].pageY;
+            x = Math.floor(x);
+            y = Math.floor(y);
+            var pos = {'x':x , 'y':y};
+            return pos;
+        }
+        function TouchStart( event ) {
+            var pos = Position(event);
+            $("#main_column").data("memory",pos.x);
+        }
+        function TouchMove( event ) {
+            var pos = Position(event); //X,Yを得る
+            var start = $("#main_column").data("memory");
+            var range = start - pos.x;
+            if( range > 50){
+                // 左に移動
+                $('.row-offcanvas').removeClass('active');
+            } else if (start < 30 && range < -10){
+                // 右に移動
+                $('.row-offcanvas').addClass('active');
+            }
+        }
+
+        // input clear
+        $(".input-clear").inputClear();
+        // tooltip
+        $('[data-toggle=tooltip]').tooltip();
+        // pagetop
+        var pageTop = function(){
+            $((navigator.userAgent.indexOf("Opera") != -1) ? document.compatMode == 'BackCompat' ? 'body' : 'html' :'html,body').animate({scrollTop:0}, 'slow');
+            return false;
+        };
+        var pageBottom = function(){
+            $((navigator.userAgent.indexOf("Opera") != -1) ? document.compatMode == 'BackCompat' ? 'body' : 'html' :'html,body').animate({scrollTop: $(document).height()-$(window).height()}, 'slow');
+            return false;
+        };
+        $("a[href^=#top]").click(pageTop);
+
+        // vimize
+        $().vimize({
+            homePagePath: '/',
+            searchBoxSelector: 'input#header-search',
+            selectors: {
+                0: '#category_area a',
+                1: '#product-list-wrap a, .navi a, #main_column a',
+            },
+            defaultSelectors: 1,
+            command: {
+                CAT: function(){
+                    window.location.href = 'https://www.google.co.jp/search?tbm=isch&q=cat';
+                }
+            },
+            commandError: function(e){
+                alert(e);
+            }
+        });
+    });
+//]]></script>
+
+
+
+
+
+
+<!--{*
+ * WpPost
+ * Copyright(c) 2000-2014 GIZMO CO.,LTD. All Rights Reserved.
+ * http://www.gizmo.co.jp/
+ *
+* This library is free software; you can redistribute it and/or
+* modify it under the terms of the GNU Lesser General Public
+* License as published by the Free Software Foundation; either
+* version 2.1 of the License, or (at your option) any later version.
+*
+* This library is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+* Lesser General Public License for more details.
+*
+* You should have received a copy of the GNU Lesser General Public
+* License along with this library; if not, write to the Free Software
+* Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+ *}-->
+<script type="text/javascript" src="/plugin/WpPost/media/plg_WpPost_common.js"></script><link rel="stylesheet" href="/plugin/WpPost/media/plg_WpPost_common.css" type="text/css" media="screen" /><link rel='stylesheet' type='text/css' href='/plugin/RssFeedBlock/style_pc.css' /><!--{*
+ * SliderAsYouLike
+ * Copyright(c) 2000-2012 SUNATMARK CO.,LTD. All Rights Reserved.
+ * http://www.sunatmark.co.jp/
+ *
+* This library is free software; you can redistribute it and/or
+* modify it under the terms of the GNU Lesser General Public
+* License as published by the Free Software Foundation; either
+* version 2.1 of the License, or (at your option) any later version.
+*
+* This library is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+* Lesser General Public License for more details.
+*
+* You should have received a copy of the GNU Lesser General Public
+* License along with this library; if not, write to the Free Software
+* Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+ *}-->
+<!--{*
+ * SliderAsYouLike
+ * Copyright(c) 2000-2012 SUNATMARK CO.,LTD. All Rights Reserved.
+ * http://www.sunatmark.co.jp/
+ *
+* This library is free software; you can redistribute it and/or
+* modify it under the terms of the GNU Lesser General Public
+* License as published by the Free Software Foundation; either
+* version 2.1 of the License, or (at your option) any later version.
+*
+* This library is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+* Lesser General Public License for more details.
+*
+* You should have received a copy of the GNU Lesser General Public
+* License along with this library; if not, write to the Free Software
+* Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+ *}-->
+<script type="text/javascript" src="/plugin/SliderAsYouLike/nivo_slider/jquery.nivo.slider.js"></script><link rel="stylesheet" href="/plugin/SliderAsYouLike/nivo_slider/nivo-slider.css" type="text/css" media="all" /><link rel="stylesheet" href="/plugin/SliderAsYouLike/nivo_slider/themes/default/default.css" type="text/css" media="all" /><link rel="stylesheet" href="/plugin/SliderAsYouLike/nivo_slider/themes/light/light.css" type="text/css" media="all" /><link rel="stylesheet" href="/plugin/SliderAsYouLike/nivo_slider/themes/dark/dark.css" type="text/css" media="all" /><link rel="stylesheet" href="/plugin/SliderAsYouLike/nivo_slider/themes/bar/bar.css" type="text/css" media="all" />
+</head><!-- ▼BODY部 スタート -->
+<body class="LC_Page_AbstractMypage"><noscript><p>JavaScript を有効にしてご利用下さい.</p></noscript><div class="frame_outer"><a name="top" id="top"></a><div id="headertopcolumn"><!-- ▼サイト説明文(h1要素) --><style>
+<!--
+h1 {
+font-size:0.6em;
+font-weight:normal;
+margin:0 auto;
+padding:0 auto;
+max-width:1130px;
+color:#FFF;
+text-shadow: 1px 1px 2px #000;
+position: absolute;
+top: -500px;
+}
+
+.header_h1{
+padding:10px 0 0;
+}
+
+-->
+</style>
+
+<div id="header_wrap" class="header_h1"><div class="container"><h1>20周年を超えたゲイビデオ・DVD制作販売会社「コートコーポレーション」公式サイト。イケメン、体育会、ジャニ系、リーマン、巨根などあらゆるタイプの極上ノンケモデル＆多彩なジャンルでお届けします。</h1></div></div><!-- ▲サイト説明文(h1要素) --></div>
+<script>
+  (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+  (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+  m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+  })(window,document,'script','//www.google-analytics.com/analytics.js','ga');
+
+  ga('create', 'UA-44747372-1', 'auto');
+  ga('send', 'pageview');
+
+</script>
+
+<script>
+$(function(){
+	 var headerHight = 0; //ヘッダの高さ 
+     var notList = 'a.dropdown-toggle,a.carousel-control,[data-toggle="tab"],[data-toggle="collapse"]';
+　　 $('a[href^=#]').not(notList).click(function() {
+　　　　　var speed = 500; 
+　　　　　var href= $(this).attr("href"); 
+　　　　　var target = $(href == "#" || href == "" ? 'html' : href); 
+　　　　　var position = target.offset().top-headerHight; //ヘッダの高さ分位置をずらす; 
+　　　　　$("html, body").animate({scrollTop:position}, speed, "swing"); 
+　　　　　return false; 
+　　　}); 
+});
+</script>
+
+
+
+
+<!--▼HEADER-->
+<div id="header_wrap" class="navbar navbar-default navbar-static-top" role="navigation"><div id="header" class="container"><div class="navbar-header"><button class="navbar-toggle" data-toggle="collapse" data-target="#header_navi"><span class="sr-only">navigation</span><span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span></button><a href="https://www.coat.co.jp/"><img src="/user_data/packages/bootstrap/img/title/club_ck_logos.png" alt="CLUB CK/MYページ(ログイン)" /></a></div><div id="header_utility"><div id="headerInternalColumn"></div><div id="header_navi" class="collapse navbar-collapse"><ul class="nav navbar-nav navbar-right"><div class="navbar-form navbar-left hidden-xs hidden-sm"><form role="search" name="search_form" id="header_search_form" method="get" action="/products/list.php"><input type="hidden" name="transactionid" value="92e3e3177ecae8c823a389146b26154f89f913d4" /><input type="hidden" name="mode" value="search" /><div class="input-group"><input type="text" id="header-search" class="form-control" name="name" maxlength="50" value="" placeholder="キーワードを入力"><span class="input-group-btn"><button type="submit" class="btn btn-default hidden-xs hidden-sm">検索</button></span></div></form></div><li class="mypage dropdown"><a href="#" class="dropdown-toggle" data-toggle="dropdown">こんにちは。ログイン<br /><span class="font-size-lg"><span class="glyphicon glyphicon-user"></span> アカウントサービス<span class="caret"></span></span></a><ul class="dropdown-menu"><li class="dropdown-header"><a href="https://www.coat.co.jp/mypage/login.php" class="btn btn-default">ログイン</a><span>はじめてのご利用ですか？<a href="/entry/kiyaku.php">新規登録はこちら</a></span></li><li class="divider"></li><li class="dropdown-header">アカウントサービス</li><li><a href="https://www.coat.co.jp/mypage/login.php"><span class="glyphicon glyphicon-user"></span> MYページ</a></li><li><a href="https://www.coat.co.jp/mypage/login.php"><span class="fa fa-history"></span> 購入履歴</a></li><li><a href="https://www.coat.co.jp/mypage/favorite.php"><span class="fa fa-star"></span> お気に入り</a></li><li class="divider"></li><li><a href="https://www.coat.co.jp/mypage/login.php"><span class="glyphicon glyphicon-log-in"></span> ログイン</a></li></ul></li><li class="hidden-xs"><a href="https://www.coat.co.jp/cart/"><br /><span class="font-size-lg"><span class="glyphicon glyphicon-shopping-cart"></span> カート</span></a></li><!--<li class="visible-xs"><a href="https://www.coat.co.jp/contact/">お問い合わせ</a></li><li class="visible-xs"><a href="/order/">特定商取引法に基づく表示</a></li><li class="visible-xs"><a href="/guide/privacy.php">プライバシーポリシー</a></li>--!></ul></div></div></div></div><!-- for small mobile --><section id="mobile-nav" class="hidden-md hidden-lg"><div class="container margin-bottom-lg"><form name="search_form" method="get" action="/products/list.php"><div class="input-group"><span class="input-group-addon"><span class="glyphicon glyphicon-search"></span></span><input type="hidden" name="transactionid" value="92e3e3177ecae8c823a389146b26154f89f913d4" /><input type="text" class="form-control input-clear" name="name" value="" placeholder="キーワードを入力" /><input type="hidden" name="mode" value="search" /></div></form></div><nav class="navbar navbar-default hidden-sm" role="navigation"><div class="container text-center"><ul class="nav navbar-nav"><li class="col-xs-3"><a href="#left_column" class="btn btn-link toggle-offcanvas"><span class="glyphicon glyphicon-list-alt fa-2x"></span><br /><small>MENU</small></a></li><li class="col-xs-3"><a href="https://www.coat.co.jp/mypage/login.php" class="btn btn-link"><span class="glyphicon glyphicon-user fa-2x"></span><br /><small>MYページ</small></a></li><li class="col-xs-3"><a href="https://www.coat.co.jp/mypage/favorite.php" class="btn btn-link"><span class="glyphicon glyphicon-star-empty fa-2x"></span><br /><small>お気に入り</small></a></li><li class="col-xs-3"><a href="https://www.coat.co.jp/cart/" class="btn btn-link"><span class="glyphicon glyphicon-shopping-cart fa-flip-horizontal fa-2x"></span><br /><small>カート</small><span class="cart-total-quantity badge bg-red" data-role="cart-total-quantity"></span></a></li></ul></div></nav></section><!-- for small mobile -->
+<!--▲HEADER--><div id="container" class="container"><div class="row row-offcanvas row-offcanvas-left"><div id="main_column" class="col-sm-8 col-md-9 col-sm-push-4 col-md-push-3 right colnum2"><!-- ▼メイン -->
+<style>
+<!--
+
+.btn {
+border-radius:0px;
+}
+
+p.smp_login_text{
+
+padding:20px 0;
+line-height:170%;
+}
+
+-->
+</style>
+
+<div id="undercolumn">
+    <h2 class="title">MYページ(ログイン)</h2>
+
+<script type="text/javascript"><!--
+if ((navigator.userAgent.indexOf('iPhone') > 0 && 
+     navigator.userAgent.indexOf('iPad') == -1) || 
+     navigator.userAgent.indexOf('iPod') > 0 || 
+     navigator.userAgent.indexOf('Android') > 0) {
+    /* スマホのみ*/
+    document.write('<div align="center"><h3>MEMBERS ONLY</h3><h4>このサイトは「CLUB CK 会員」専用サイトです。</h4><img src="/user_data/packages/bootstrap/img/common/confilm_sp.png" width="300" /></div><p class="smp_login_text">このサイトは性的表現が含まれているため18歳未満の方がアクセスすることはできません。<br />従って当サイトにて販売されている製品についても、18歳未満の方が購入することは出来ません。<br />掲載されている画像・言語表現・音声などは、当社(COAT CORPORATION)が保有する著作物となります。<br />すべての情報は、利用者が私的な用途での目的で閲覧する場合のみとします。<br />利用者による二次利用、雑誌・新聞などの出版物への掲載、または報道をする場合は 当社(COAT CORPORATION)による許可を必要とします。<br />購入された製品についても同様、当社が保有する著作物となり、 <br />無断で複製、P2Pの共有、およびレンタル等の業務目的に使用することは法律で禁止されています。</p>');
+}
+else {
+    /* パソコンのみ */
+    document.write('<div></div>');
+}
+//-->
+</script>
+
+
+
+    <div id="undercolumn_login">
+        <form class="form-signin" role="form" name="login_mypage" id="login_mypage" method="post" action="https://www.coat.co.jp/frontparts/login_check.php" onsubmit="return eccube.checkLoginFormInputted('login_mypage')">
+            <input type="hidden" name="transactionid" value="92e3e3177ecae8c823a389146b26154f89f913d4" />
+            <input type="hidden" name="mode" value="login" />
+            <input type="hidden" name="url" value="/mypage/login.php" />
+            <div class="row">
+                <div class="login_area col-md-6">
+                    <h3><span class="fa fa-arrow-circle-right"></span> アカウントをお持ちの方</h3>
+                    <p class="inputtext margin-bottom-lg">
+                        会員の方は、登録時に入力されたメールアドレスとパスワードでログインしてください。
+                    </p>
+                    <div class="jumbotron padding-md">
+                                                <input type="email"  class="box300 form-control" name="login_email" value="" maxlength="" style="; ime-mode: disabled;" required="" autofocus="" placeholder="メールアドレス" />
+
+                                                <input type="password" class="box300 form-control" name="login_pass" maxlength="" style="" required="" placeholder="パスワード" />
+                        <span class="attention"></span>
+                        <small>
+                            <a href="https://www.coat.co.jp/forgot/" onclick="eccube.openWindow('https://www.coat.co.jp/forgot/','forget','600','460',{scrollbars:'no',resizable:'no'}); return false;" target="_blank"><span class="fa fa-question-circle"></span>パスワードを忘れた方はこちら</a>
+                        </small>
+
+                                                <label class="checkbox margin-left-lg">
+                          <input type="checkbox" name="login_memory" value="1" id="login_memory" /> メールアドレスをコンピューターに記憶させる
+                        </label>
+                        <button class="btn btn-lg btn-primary btn-block" type="submit">ログイン</button>
+                    </div>
+                    <div class="alert alert-warning margin-bottom-xl">
+                        <p>
+                            ※メールアドレスを忘れた方は、お手数ですが、<a href="/contact/">お問い合わせページ</a>から<span style="color:#FF0000;">会員ID</span>をお書きの上、お問い合わせください。
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <h3><span class="fa fa-arrow-circle-right"></span> 新規会員登録はこちら</h3>
+                    <div class="inputtext margin-bottom-xl">
+                        <p>当サイトのご利用には、まず会員登録をしていただく必要がございます。会員登録には一切費用はかかりません。また年会費等もございません。（完全無料）</p>
+                    </div>
+                    <div class="jumbotron padding-md">
+                        <a href="/entry/kiyaku.php" class="btn btn-lg btn-danger btn-block">
+                            会員登録（無料）へ
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+<script type="text/javascript"><!--
+if ((navigator.userAgent.indexOf('iPhone') > 0 && 
+     navigator.userAgent.indexOf('iPad') == -1) || 
+     navigator.userAgent.indexOf('iPod') > 0 || 
+     navigator.userAgent.indexOf('Android') > 0) {
+    /* スマホのみ*/
+    document.write('<p class="smp_login_text">当サイトは、EU一般データ保護規則 (GDPR) の施行に伴うEEA域内 (欧州経済領域) からのアクセスに対して、同規則が求める適切な対応が出来ないため、当該地域からのサイト閲覧をお断りしています。<br />Please DO NOT access to this website IN ANY CASE from EEA (European Economic Area),due to GDPR (General Data Protection Regulation) in operation. <br />Because we CANNOT deal with any of your access in the appropriate way defined by GDPR. Thank you very much.</p>');
+}
+else {
+    /* パソコンのみ */
+    document.write('<div></div>');
+}
+//-->
+</script>
+
+
+</div><!-- ▲メイン --><!-- ▼WpPost記事一覧 --><style>
+<!--
+#news_area {
+margin:0 15px 15px 15px;
+}
+
+.between_rank {
+	border-bottom:2px #FFF solid;
+	clear:both;
+        margin:25px 5px 0px 5px;
+}
+-->
+</style>
+
+<hr class="between_rank"><a id="informartion_itiran"></a><div class="block_outer"><div id="news_area"><h2>お知らせ<div class="pull-right"><a href="/wppost/plg_WpPost_post.php" class="btn btn-xs btn-primary">全てを見る</a></div></h2><div class="block_body"><div class="panel-group" id="news-area-accordion"><div id="wppost_postlist" class="wppost_menu"><ul class="contents"><li><dl><dt>2026/12/25</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=3046">2027年1月発売新作DVD商品のご案内</a></dd></li><li><dl><dt>2026/12/21</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=3044"><予告>【販売価格50%OFFフェア】開催(12/23 PM5:00～)のお知らせ</a></dd></li><li><dl><dt>2026/12/01</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=3039">2026年12月発売新作の発送日のお知らせ</a></dd></li><li><dl><dt>2026/11/27</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=3033">【販売価格50%OFFフェア】開催(11/27 PM5:00～)のお知らせ</a></dd></li><li><dl><dt>2026/11/26</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=3031"><予告>【販売価格50%OFFフェア】開催(11/27 PM5:00～)のお知らせ</a></dd></li><li><dl><dt><b style="color:#C00">2025/12/22</b></dt><dd><a href="/wppost/plg_WpPost_post.php?postid=2430/"><b style="color:#C00">Yahooメール（@yahoo.co.jp）、Gmail(@gmail.com)のメールをお使いの方へ</b></a></dd></dl></li><li><dl><dt>2016/03/01</dt><dd><a href="/mypage/">【旧CLUB CK会員様へお願い!!】サイトリニューアルに伴い会員情報の確認をお願いいたします。</a></dd></dl></li></ul> <!-- .contents --></div></div></div></div></div><!-- ▲WpPost記事一覧 --><!-- ▼制作・映像編集スタッフ募集用横長バナー --><div id="recommend_area">
+<div class="block_body row clearfix" oncontextmenu="return false;">
+
+<div class="status_new_item col-lg-12 col-md-12 col-sm-12 col-xs-12">
+<a href="http://work.coat.co.jp/pd2/" target="_blank" class="thumbnail"><img src="/user_data/rectangle_bn_for_shop/products871x120.jpg" alt="キミにしかできない『エロい妄想』を解き放て!!COAT制作スタッフ募集" width="100%" /></a>
+</div><!--col-->
+
+</div><!--row-->
+</div><!-- ▲制作・映像編集スタッフ募集用横長バナー --></div><div id="leftcolumn" class="side_column sidebar-offcanvas col-xs-12 col-sm-4 col-sm-pull-8 col-md-3 col-md-pull-9"><!-- ▼MENU -->
+<style>
+<!--
+.blink{animation:BLINK 0.3s ease-in-out infinite alternate;}
+@keyframes BLINK {0%{opacity:1.0;}100% {opacity:0;}}
+.green { color:#b8d200;}
+-->
+</style>
+
+
+<div class="block_outer"><div id="category_area" class="panel panel-default"><div class="panel-heading"><h2 class="panel-title"><!--<span class="glyphicon glyphicon-list-alt"></span>--!>MENU</h2></div><div class="block_body panel-body"><ul class="nav nav-pills nav-stacked"><li class="level1"><a href="https://www.coat.co.jp/TOP</a></li><li class="level1"><a href="/wppost/plg_WpPost_post.php">お知らせ</a></li><li class="level1"><a href="/user_data/nextmonth"><small class="blink orange"><b>NEW!!</b></small> 1月発売新作予告</a></li><li class="level1"><a href="https://www.coat.co.jp/products/list.php?product_status_id=247">今月の新作</a></li><li class="level2"><a href="/products/list.php?product_status_id=249">先月の新作</a></li><li class="level2"><a href="/products/list.php?product_status_id=340">先々月の新作</a></li><li class="level1"><a href="/user_data/release_archives"><small class="blink green"><b>UP!!</b></small> サンプル動画集</a></li><li class="level1"><a href="/user_data/label">レーベル一覧</a></li><li class="level1"><a href="/user_data/model">モデル一覧</a></li><li class="level1"><a href="/user_data/ranking">ランキング</a></li><li class="level1"><a href="/user_data/review">新着レビュー</a></li><!--<li class="level1"><a href="/products/list.php?product_status_id=3">--><!--<small class="blink red"><b><i class="fas fa-exclamation-triangle"></i></b></small> --><!--8月30日販売終了商品</a></li>--></ul></div></div></div>
+
+<!-- ▲MENU --><!-- ▼絞り込み --> 
+ <style>
+<!--
+.blinks{animation:BLINK 0.8s ease-in-out infinite alternate;}
+@keyframes BLINK {0%{opacity:1.0;}100% {opacity:0;}}
+.orange { color:#f68b1f;}
+-->
+</style>
+ 
+ 
+ 
+
+<script type="text/javascript">//<![CDATA[
+    $(function(){
+        $('#category_area li.level1:last').css('border-bottom', 'none');
+    });
+//]]></script>
+
+<div class="block_outer"><div id="category_area" class="panel panel-default"><div class="panel-heading"><h2 class="panel-title"><!--<span class="glyphicon glyphicon-list-alt"></span>-->絞り込み</h2></div><div class="block_body panel-body"><ul class="nav nav-pills nav-stacked"><li class="level1"><a href="/products/list.php?product_status_id=253"><small class="blinks orange">NEW </small>セール商品<span class="badge pull-right">375</span></a></li><li class="level2"><a href="/products/list.php?product_status_id=1"><small class="blinks orange">NEW </small>今月の50%OFF FAIR<span class="badge pull-right">5</span></a></li><li class="level1"><a href="/products/list.php?product_status_id=254">ベスト版<span class="badge pull-right">488</span></a></li></ul></div></div></div><!-- ▲絞り込み --><!-- ▼ブログ用バナ- --><div class="bn_area">
+<a href="https://degustation.coat.co.jp/" target="_blank"><img src="/user_data/rectangle_bn_for_shop/degustation_coat_short.jpg" border="0" width="100%"></a>
+</div><!-- ▲ブログ用バナ- --><!-- ▼Twitter --><style>
+<!--
+#twitter_area{
+padding:30px 3% 50px;
+}
+
+a.customisable-highlight{
+font-size:120% !important;
+}
+
+.timeline-header.customisable-border{
+background-color:#e4e4e4 !important;
+}
+
+.timeline-Widget--edge, .timeline-Widget {
+border-radius:0px !important;
+}
+
+.timeline-Widget .timeline-Widget--edge {
+border-radius:0px !important;
+}
+-->
+</style>
+
+
+<div class="bn_area" id="twitter_area">
+<h3 class="blog_h3" style="text-align:center; color:#1da1f2;" ><i class="fab fa-twitter fa-2x"></i></h3>
+<a class="twitter-timeline" href="https://twitter.com/COAT_CO" data-widget-id="699796040807911424" data-chrome="nofooter noborders noheader">@COAT_COさんのツイート</a>
+<script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+"://platform.twitter.com/widgets.js";fjs.parentNode.insertBefore(js,fjs);}}(document,"script","twitter-wjs");</script>
+
+</div>
+
+<!-- ▲Twitter --><!-- ▼レクタングル広告(COATリクリート系) --><style>
+.bn_area {
+background:#e4e4e4;
+}
+
+.bn_area img {
+margin-bottom:6px;
+}
+-->
+</style>
+
+<div class="bn_area">
+<script language="JavaScript">
+<!--
+// ランダムに画像を表示する
+jmp = new Array();
+img = new Array();
+// ジャンプ先のアドレス(数字は画像と対応)
+jmp[0] = "https://ck-download.com/";
+jmp[1] = "https://www.coat.co.jp/user_data/recruit.php";
+jmp[2] = "https://ck-download.com/";
+// 画像のアドレス(数字はジャンプ先のアドレスと対応)
+img[0] = "/user_data/rectangle_bn_for_shop/300x250_version01.gif";
+img[1] = "/user_data/rectangle_bn_for_shop/recruit.jpg";
+img[2] = "/user_data/rectangle_bn_for_shop/300x250_version02.gif";
+n = Math.floor(Math.random()*jmp.length);
+document.write("<a href='"+jmp[n]+"' target='_blank'>");
+document.write("<img src='"+img[n]+"' border='0' width='100%'>");
+document.write("</a>");
+//-->
+</script>
+</div><!-- ▲レクタングル広告(COATリクリート系) --><!-- ▼利用ガイド -->
+<div class="block_outer"><div id="guide_area" class="block_body"><div class="list-group"><a href="/user_data/shoplist.php" class="list-group-item">取扱店舗一覧<span class="fa fa-angle-right pull-right"></span></a><a href="/entry/kiyaku.php" class="list-group-item">ご利用規約<span class="fa fa-angle-right pull-right"></span></a><a href="/order/" class="list-group-item">特定商取引法に基づく表記<span class="fa fa-angle-right pull-right"></span></a><a href="/guide/privacy.php" class="list-group-item">プライバシーポリシー<span class="fa fa-angle-right pull-right"></span></a><a href="https://www.coat.co.jp/user_data/contactus" class="list-group-item">お問い合わせ<span class="fa fa-angle-right pull-right"></span></a></div></div></div><!-- ▲利用ガイド --><!-- ▼レクタングル広告 (外部ショップ向けバナー) --><div class="bn_area">
+<script language="JavaScript">
+<!--
+// ランダムに画像を表示する
+jmp = new Array();
+img = new Array();
+// ジャンプ先のアドレス(数字は画像と対応)
+jmp[0] = "http://www.check-dvd.com/";
+jmp[1] = "http://www.coat-embrace.com/";
+jmp[2] = "https://freeman-online.net/";
+jmp[3] = "https://degustation.coat.co.jp/";
+// 画像のアドレス(数字はジャンプ先のアドレスと対応)
+img[0] = "/user_data/rectangle_bn_for_shop/check.gif";
+img[1] = " /user_data/rectangle_bn_for_shop/ckandem.jpg";
+img[2] = "/user_data/rectangle_bn_for_shop/freemanonline_bn.jpg";
+img[3] = "/user_data/rectangle_bn_for_shop/degustation_coat.jpg";
+n = Math.floor(Math.random()*jmp.length);
+document.write("<a href='"+jmp[n]+"' target='_blank'>");
+document.write("<img src='"+img[n]+"' border='0' width='100%'>");
+document.write("</a>");
+//-->
+</script>
+</div>
+<p align="right"><a href="http://www.coat.co.jp/user_data/link">リンク集はこちら</a></p><!-- ▲レクタングル広告 (外部ショップ向けバナー) --><p class="visible-xs"><button class="btn btn-default col-xs-4 toggle-offcanvas"><span class="glyphicon glyphicon-chevron-left"></span></button></p></div></div><!--offcanvas--></div><!--container-->
+
+<!--▼FOOTER-->
+
+<script type="text/javascript" src="/user_data/packages/bootstrap/js/jquery.equalheight.js"></script>
+<script>
+/*$(window).load(function(){
+  var height = $('#container').outerHeight();
+  height = height + 'px';
+  $('#leftcolumn').css('height',height);
+  $('#main_column').css('height',height);
+});*/
+
+
+$(document).ready(function () {
+    $('.footerbox').equalHeight();
+    $('.product_item').equalHeight();
+    $('.productContents>h3').equalHeight();
+});
+
+
+$(function() {
+	var topBtn = $('#page-top');	
+	topBtn.hide();
+	$(window).scroll(function () {
+		if ($(this).scrollTop() > 100) {
+			topBtn.fadeIn();
+		} else {
+			topBtn.fadeOut();
+		}
+	});
+	//スクロールしてトップ
+    topBtn.click(function () {
+		$('body,html').animate({
+			scrollTop: 0
+		}, 500);
+		return false;
+    });
+});
+</script>
+
+
+
+
+<style>
+<!--
+#footer_content div{
+padding:0 10px;
+}
+
+#footer_content ul{
+list-style-type:none;
+padding:0 0 0 10px;
+font-size:16px;
+}
+
+#footer_content li{
+padding:5px 0;
+}
+
+#footer_content h4{
+color:#999;
+font-size:150%;
+}
+
+#footer_content a{
+color:#e4e4e4;
+}
+
+/* page-top */
+#page-top {
+	position: fixed;
+	bottom: 20px;
+	right: 20px;
+	font-size: 77%;
+        z-index:999;
+}
+#page-top a {
+        background-color: rgba(102,102,102,0.5);
+	text-decoration: none;
+	color: #fff;
+	width: 80px;
+	padding: 20px 0;
+	text-align: center;
+	display: block;
+	border-radius: 5px;
+	-webkit-border-radius: 5px;
+	-moz-border-radius: 5px;
+}
+#page-top a:hover {
+	text-decoration: none;
+	background: #999;
+}
+
+/*==============================================*/
+/*● 画面の横幅が768pxから　=======================*/
+
+@media screen and (min-width: 768px) {
+
+#footer_content div{
+height:210px;
+}
+
+#footer_content ul{
+list-style-type:none;
+padding:0 0 0 10px;
+font-size:12px;
+}
+
+#footer_content li{
+padding:2px 0;
+}
+
+#footer_content h4{
+color:#999;
+font-size:120%;
+
+}
+
+-->
+</style>
+
+
+
+
+<p id="page-top"><a href="#header_wrap">PAGE TOP</a></p><div id="footer_wrap"><div id="footer" class="container"><div id="pagetop"><a href="#top">このページの先頭へ</a></div><!-- pagetop end --><div id="footer_content"class="row clearfix"><div class="col-lg-2 col-md-3 col-sm-4 col-xs-12" id="footerbox"><h4><a href="/">TOP</a></h4><h4><a href="/entry/kiyaku.php">新規会員登録</a></h4></div><div class="col-lg-2 col-md-3 col-sm-4 col-xs-12" id="footerbox"><h4>作品案内</h4><ul><li><a href="/products/list.php?product_status_id=247">今月の新作</a></li><li><a href="/products/list.php?product_status_id=249">先月の新作</a></li><li><a href="/products/list.php?product_status_id=340">先々月の新作</a></li><li><a href="/user_data/nextmonth">新作予告</a></li><li><a href="/user_data/release_archives">バックナンバー＆サンプル動画集</a></li></ul></div><div class="col-lg-2 col-md-3 col-sm-4 col-xs-12" id="footerbox"><h4>商品情報</h4><ul><li><a href="/user_data/label">レーベル一覧</a></li><li><a href="/user_data/model">モデル一覧</a></li><li><a href="/user_data/ranking">ランキング</a></li><li><a href="/products/list.php?product_status_id=253">セール商品</a></li><li><a href="/wppost/plg_WpPost_category.php?catid=3">販売終了商品</a></li></ul></div><div class="col-lg-2 col-md-3 col-sm-4 col-xs-12" id="footerbox"><h4>サポート</h4><ul><li><a href="/wppost/plg_WpPost_post.php">おしらせ</a></li><li><a href="/user_data/guide/">ご利用ガイド</a></li><li><a href="/user_data/faq.php">FAQ</a></li><li><a href="/user_data/contactus/">お問い合わせ</a></li><li><a href="/entry/kiyaku.php">利用規約</a></li></ul></div><div class="col-lg-2 col-md-3 col-sm-4 col-xs-12" id="footerbox"><h4>コミュニティ</h4><ul><li><a href="https://twitter.com/COAT_CO" target="_blank">Twitter</a></li><li><a href="http://blog.coat.co.jp" target="_blank">COAT OFFICIAL BLOG</a></li><li><a href="http://ameblo.jp/clubck/" target="_blank">コトブロ<br />（会員様限定ブログ）</a></li><li><a href="http://www.coat-embrace.com/"  target="_blank">COAT & EMBRACE <br /><small>　(COAT在籍モデルに逢える!!)</small></a></li><li><a href="https://degustation.coat.co.jp/"  target="_blank">Degustation <br /><small>　(アロマオイルマッサージサロン)</small></a></li></ul></div><div class="col-lg-2 col-md-3 col-sm-4 col-xs-12" id="footerbox"><h4>企業情報</h4><ul><li><a href="http://www.ck-download.com/"  target="_blank">CK DOWNLOAD<br />（ダウンロード販売サイト）</a></li><!--<li><a href="http://work.coat.co.jp/pd2/">【急募】撮影スタッフ</a></li>--><li><a href="/user_data/recruit.php">求人情報</a></li><li><a href="/user_data/shoplist.php">お取り扱い店舗</a></li><li><a href="/order/">特定商取引法に基づく表示</a></li><li><a href="/guide/privacy.php">プライバシーポリシー</a></li></ul></div></div>　<div id="copyright">Copyright ©&nbsp;1999-2026 CLUB CK&nbsp;&nbsp;COAT&nbsp;CORPORATION ltd. 無店舗性風俗特殊営業届出済み&nbsp;所轄：警視庁北沢警察署 受理番号：651号</div><!-- copyright end --></div><!-- footer end --></div><!-- footer_wrap end -->
+<!--▲FOOTER--></div></body><!-- ▲BODY部 エンド --></html>

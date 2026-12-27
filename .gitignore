@@ -1,0 +1,7 @@
+data/
+node_modules/
+tests/.tmp/
+.gvscraper-tray.json
+*.log
+.DS_Store
+Thumbs.db

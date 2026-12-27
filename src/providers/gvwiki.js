@@ -10,6 +10,9 @@ export const info = {
   description: "GV WiKi 在线作品资料库：按关键词查询，解析编号、发行日、公司、系列、简介、评分、演员、标签与封面剧照。",
   mode: "按需查询",
   hosts: ["www.gvwiki.com", "gvwiki.com"],
+  // GV WiKi 的搜索索引对连字符写法不稳定：KPP0998 用紧凑写法命中，
+  // KPP-0622 却需要带连字符。常规写法全部失败后再用官方连字符写法兜底。
+  hyphenFallback: true,
 };
 
 export class GwWikiError extends Error {

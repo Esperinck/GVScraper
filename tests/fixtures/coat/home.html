@@ -1,0 +1,1685 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+
+
+<html lang="ja"><head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<title>CLUB CK ｜イケメンノンケ出演のゲイビデオ・DVDトップメーカー</title>
+<meta http-equiv="Content-Script-Type" content="text/javascript" />
+<meta http-equiv="Content-Style-Type" content="text/css" />
+    <meta name="author" content="株式会社コートコーポレーション" />
+<link rel="shortcut icon" href="/user_data/packages/bootstrap/img/common/favicon.ico" />
+<link rel="icon" type="image/vnd.microsoft.icon" href="/user_data/packages/bootstrap/img/common/favicon.ico" />
+<link rel="alternate" type="application/rss+xml" title="RSS" href="https://www.coat.co.jp/rss/" />
+
+
+
+<script type="text/javascript" src="/user_data/packages/bootstrap/js/jquery-1.11.1.min.js"></script>
+<script type="text/javascript" src="/js/eccube.js"></script>
+<!-- #2342 次期メジャーバージョン(2.14)にてeccube.legacy.jsは削除予定.モジュール、プラグインの互換性を考慮して2.13では残します. -->
+<script type="text/javascript" src="/js/eccube.legacy.js"></script>
+<script type="text/javascript" src="/js/jquery.colorbox/jquery.colorbox-min.js"></script>
+
+<!-- Latest compiled and minified CSS -->
+<link rel="stylesheet" href="/user_data/packages/bootstrap/bootstrap/3.3.4/css/bootstrap.min.css" />
+<link rel="stylesheet" href="/js/jquery.colorbox/colorbox.css" type="text/css" media="all" />
+<link rel="stylesheet" href="/user_data/packages/bootstrap/css/import.css" type="text/css" media="all" />
+    <!-- HTML5 shim and Respond.js IE8 support of HTML5 elements and media queries -->
+    <!--[if lt IE 9]>
+      <script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>
+      <script src="https://oss.maxcdn.com/libs/respond.js/1.4.2/respond.min.js"></script>
+    <![endif]-->
+<script defer src="https://use.fontawesome.com/releases/v5.0.6/js/all.js"></script>
+<script src="/user_data/packages/bootstrap/bootstrap/3.3.4/js/bootstrap.min.js"></script>
+<script src="/user_data/packages/bootstrap/js/jquery.plugin.js"></script>
+
+<script type="text/javascript">//<![CDATA[
+    
+    $(function(){
+        
+        // off canvas button
+        $(document).on('click', '.toggle-offcanvas', function(){
+            $('.row-offcanvas').toggleClass('active');
+            return false;
+        });
+
+        // swipe event
+        $("#main_column, #rightcolumn").on("touchstart", TouchStart);
+        $("#main_column, #rightcolumn").on("touchmove" , TouchMove);
+
+        function Position(e){
+            var x = e.originalEvent.touches[0].pageX;
+            var y = e.originalEvent.touches[0].pageY;
+            x = Math.floor(x);
+            y = Math.floor(y);
+            var pos = {'x':x , 'y':y};
+            return pos;
+        }
+        function TouchStart( event ) {
+            var pos = Position(event);
+            $("#main_column").data("memory",pos.x);
+        }
+        function TouchMove( event ) {
+            var pos = Position(event); //X,Yを得る
+            var start = $("#main_column").data("memory");
+            var range = start - pos.x;
+            if( range > 50){
+                // 左に移動
+                $('.row-offcanvas').removeClass('active');
+            } else if (start < 30 && range < -10){
+                // 右に移動
+                $('.row-offcanvas').addClass('active');
+            }
+        }
+
+        // input clear
+        $(".input-clear").inputClear();
+        // tooltip
+        $('[data-toggle=tooltip]').tooltip();
+        // pagetop
+        var pageTop = function(){
+            $((navigator.userAgent.indexOf("Opera") != -1) ? document.compatMode == 'BackCompat' ? 'body' : 'html' :'html,body').animate({scrollTop:0}, 'slow');
+            return false;
+        };
+        var pageBottom = function(){
+            $((navigator.userAgent.indexOf("Opera") != -1) ? document.compatMode == 'BackCompat' ? 'body' : 'html' :'html,body').animate({scrollTop: $(document).height()-$(window).height()}, 'slow');
+            return false;
+        };
+        $("a[href^=#top]").click(pageTop);
+
+        // vimize
+        $().vimize({
+            homePagePath: '/',
+            searchBoxSelector: 'input#header-search',
+            selectors: {
+                0: '#category_area a',
+                1: '#product-list-wrap a, .navi a, #main_column a',
+            },
+            defaultSelectors: 1,
+            command: {
+                CAT: function(){
+                    window.location.href = 'https://www.google.co.jp/search?tbm=isch&q=cat';
+                }
+            },
+            commandError: function(e){
+                alert(e);
+            }
+        });
+    });
+//]]></script>
+
+
+
+
+
+
+<!--{*
+ * WpPost
+ * Copyright(c) 2000-2014 GIZMO CO.,LTD. All Rights Reserved.
+ * http://www.gizmo.co.jp/
+ *
+* This library is free software; you can redistribute it and/or
+* modify it under the terms of the GNU Lesser General Public
+* License as published by the Free Software Foundation; either
+* version 2.1 of the License, or (at your option) any later version.
+*
+* This library is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+* Lesser General Public License for more details.
+*
+* You should have received a copy of the GNU Lesser General Public
+* License along with this library; if not, write to the Free Software
+* Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+ *}-->
+<script type="text/javascript" src="/plugin/WpPost/media/plg_WpPost_common.js"></script><link rel="stylesheet" href="/plugin/WpPost/media/plg_WpPost_common.css" type="text/css" media="screen" /><link rel='stylesheet' type='text/css' href='/plugin/RssFeedBlock/style_pc.css' /><!--{*
+ * SliderAsYouLike
+ * Copyright(c) 2000-2012 SUNATMARK CO.,LTD. All Rights Reserved.
+ * http://www.sunatmark.co.jp/
+ *
+* This library is free software; you can redistribute it and/or
+* modify it under the terms of the GNU Lesser General Public
+* License as published by the Free Software Foundation; either
+* version 2.1 of the License, or (at your option) any later version.
+*
+* This library is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+* Lesser General Public License for more details.
+*
+* You should have received a copy of the GNU Lesser General Public
+* License along with this library; if not, write to the Free Software
+* Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+ *}-->
+<!--{*
+ * SliderAsYouLike
+ * Copyright(c) 2000-2012 SUNATMARK CO.,LTD. All Rights Reserved.
+ * http://www.sunatmark.co.jp/
+ *
+* This library is free software; you can redistribute it and/or
+* modify it under the terms of the GNU Lesser General Public
+* License as published by the Free Software Foundation; either
+* version 2.1 of the License, or (at your option) any later version.
+*
+* This library is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+* Lesser General Public License for more details.
+*
+* You should have received a copy of the GNU Lesser General Public
+* License along with this library; if not, write to the Free Software
+* Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+ *}-->
+<script type="text/javascript" src="/plugin/SliderAsYouLike/nivo_slider/jquery.nivo.slider.js"></script><link rel="stylesheet" href="/plugin/SliderAsYouLike/nivo_slider/nivo-slider.css" type="text/css" media="all" /><link rel="stylesheet" href="/plugin/SliderAsYouLike/nivo_slider/themes/default/default.css" type="text/css" media="all" /><link rel="stylesheet" href="/plugin/SliderAsYouLike/nivo_slider/themes/light/light.css" type="text/css" media="all" /><link rel="stylesheet" href="/plugin/SliderAsYouLike/nivo_slider/themes/dark/dark.css" type="text/css" media="all" /><link rel="stylesheet" href="/plugin/SliderAsYouLike/nivo_slider/themes/bar/bar.css" type="text/css" media="all" />
+</head><!-- ▼BODY部 スタート -->
+<body class="LC_Page_Index"><noscript><p>JavaScript を有効にしてご利用下さい.</p></noscript><div class="frame_outer"><a name="top" id="top"></a><div id="headertopcolumn"><!-- ▼サイト説明文(h1要素) --><style>
+<!--
+h1 {
+font-size:0.6em;
+font-weight:normal;
+margin:0 auto;
+padding:0 auto;
+max-width:1130px;
+color:#FFF;
+text-shadow: 1px 1px 2px #000;
+position: absolute;
+top: -500px;
+}
+
+.header_h1{
+padding:10px 0 0;
+}
+
+-->
+</style>
+
+<div id="header_wrap" class="header_h1"><div class="container"><h1>20周年を超えたゲイビデオ・DVD制作販売会社「コートコーポレーション」公式サイト。イケメン、体育会、ジャニ系、リーマン、巨根などあらゆるタイプの極上ノンケモデル＆多彩なジャンルでお届けします。</h1></div></div><!-- ▲サイト説明文(h1要素) --></div>
+<script>
+  (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+  (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+  m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+  })(window,document,'script','//www.google-analytics.com/analytics.js','ga');
+
+  ga('create', 'UA-44747372-1', 'auto');
+  ga('send', 'pageview');
+
+</script>
+
+<script>
+$(function(){
+	 var headerHight = 0; //ヘッダの高さ 
+     var notList = 'a.dropdown-toggle,a.carousel-control,[data-toggle="tab"],[data-toggle="collapse"]';
+　　 $('a[href^=#]').not(notList).click(function() {
+　　　　　var speed = 500; 
+　　　　　var href= $(this).attr("href"); 
+　　　　　var target = $(href == "#" || href == "" ? 'html' : href); 
+　　　　　var position = target.offset().top-headerHight; //ヘッダの高さ分位置をずらす; 
+　　　　　$("html, body").animate({scrollTop:position}, speed, "swing"); 
+　　　　　return false; 
+　　　}); 
+});
+</script>
+
+
+
+
+<!--▼HEADER-->
+<div id="header_wrap" class="navbar navbar-default navbar-static-top" role="navigation"><div id="header" class="container"><div class="navbar-header"><button class="navbar-toggle" data-toggle="collapse" data-target="#header_navi"><span class="sr-only">navigation</span><span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span></button><a href="https://www.coat.co.jp/"><img src="/user_data/packages/bootstrap/img/title/club_ck_logos.png" alt="CLUB CK/" /></a></div><div id="header_utility"><div id="headerInternalColumn"></div><div id="header_navi" class="collapse navbar-collapse"><ul class="nav navbar-nav navbar-right"><div class="navbar-form navbar-left hidden-xs hidden-sm"><form role="search" name="search_form" id="header_search_form" method="get" action="/products/list.php"><input type="hidden" name="transactionid" value="fd968f439f93b58ebc8662dd37209183b89f631b" /><input type="hidden" name="mode" value="search" /><div class="input-group"><input type="text" id="header-search" class="form-control" name="name" maxlength="50" value="" placeholder="キーワードを入力"><span class="input-group-btn"><button type="submit" class="btn btn-default hidden-xs hidden-sm">検索</button></span></div></form></div><li class="mypage dropdown"><a href="#" class="dropdown-toggle" data-toggle="dropdown">こんにちは。ログイン<br /><span class="font-size-lg"><span class="glyphicon glyphicon-user"></span> アカウントサービス<span class="caret"></span></span></a><ul class="dropdown-menu"><li class="dropdown-header"><a href="https://www.coat.co.jp/mypage/login.php" class="btn btn-default">ログイン</a><span>はじめてのご利用ですか？<a href="/entry/kiyaku.php">新規登録はこちら</a></span></li><li class="divider"></li><li class="dropdown-header">アカウントサービス</li><li><a href="https://www.coat.co.jp/mypage/login.php"><span class="glyphicon glyphicon-user"></span> MYページ</a></li><li><a href="https://www.coat.co.jp/mypage/login.php"><span class="fa fa-history"></span> 購入履歴</a></li><li><a href="https://www.coat.co.jp/mypage/favorite.php"><span class="fa fa-star"></span> お気に入り</a></li><li class="divider"></li><li><a href="https://www.coat.co.jp/mypage/login.php"><span class="glyphicon glyphicon-log-in"></span> ログイン</a></li></ul></li><li class="hidden-xs"><a href="https://www.coat.co.jp/cart/"><br /><span class="font-size-lg"><span class="glyphicon glyphicon-shopping-cart"></span> カート</span></a></li><!--<li class="visible-xs"><a href="https://www.coat.co.jp/contact/">お問い合わせ</a></li><li class="visible-xs"><a href="/order/">特定商取引法に基づく表示</a></li><li class="visible-xs"><a href="/guide/privacy.php">プライバシーポリシー</a></li>--!></ul></div></div></div></div><!-- for small mobile --><section id="mobile-nav" class="hidden-md hidden-lg"><div class="container margin-bottom-lg"><form name="search_form" method="get" action="/products/list.php"><div class="input-group"><span class="input-group-addon"><span class="glyphicon glyphicon-search"></span></span><input type="hidden" name="transactionid" value="fd968f439f93b58ebc8662dd37209183b89f631b" /><input type="text" class="form-control input-clear" name="name" value="" placeholder="キーワードを入力" /><input type="hidden" name="mode" value="search" /></div></form></div><nav class="navbar navbar-default hidden-sm" role="navigation"><div class="container text-center"><ul class="nav navbar-nav"><li class="col-xs-3"><a href="#left_column" class="btn btn-link toggle-offcanvas"><span class="glyphicon glyphicon-list-alt fa-2x"></span><br /><small>MENU</small></a></li><li class="col-xs-3"><a href="https://www.coat.co.jp/mypage/login.php" class="btn btn-link"><span class="glyphicon glyphicon-user fa-2x"></span><br /><small>MYページ</small></a></li><li class="col-xs-3"><a href="https://www.coat.co.jp/mypage/favorite.php" class="btn btn-link"><span class="glyphicon glyphicon-star-empty fa-2x"></span><br /><small>お気に入り</small></a></li><li class="col-xs-3"><a href="https://www.coat.co.jp/cart/" class="btn btn-link"><span class="glyphicon glyphicon-shopping-cart fa-flip-horizontal fa-2x"></span><br /><small>カート</small><span class="cart-total-quantity badge bg-red" data-role="cart-total-quantity"></span></a></li></ul></div></nav></section><!-- for small mobile -->
+<!--▲HEADER--><div id="container" class="container"><div class="row row-offcanvas row-offcanvas-left"><div id="main_column" class="col-sm-8 col-md-9 col-sm-push-4 col-md-push-3 right colnum2"><!-- ▼ログインしているかどうかの処理確認 --><!-- ▲ログインしているかどうかの処理確認 --><!-- ▼TopSlide02 --><script type="text/javascript">
+    $(window).load(function() {
+    var nivoObj = new Object();
+    nivoObj.effect = "random";
+    nivoObj.animSpeed = 500;
+    nivoObj.pauseTime = 3000;
+
+    $('#TopSlide02').nivoSlider(nivoObj);
+  });
+</script>
+<div class="slider-wrapper theme-default">
+    <div class="ribbon"></div>
+        <div id="TopSlide02" class="nivoSlider">
+<a href="https://www.coat.co.jp/products/detail.php?product_id=3288" target="_self">
+<img src="/upload/sayl_image/slide01_.jpg" alt="べっちょりムレムレ汗だくサウナ痴漢 vol.7" />
+</a>
+<a href="https://www.coat.co.jp/products/detail.php?product_id=3287" target="_self">
+<img src="/upload/sayl_image/slide02_.jpg" alt="ADULT 強" />
+</a>
+<a href="https://www.coat.co.jp/products/detail.php?product_id=3286" target="_self">
+<img src="/upload/sayl_image/slide03_.jpg" alt="解禁Special 中出し4SEX 雄星" />
+</a>
+<a href="https://www.coat.co.jp/products/detail.php?product_id=3285" target="_self">
+<img src="/upload/sayl_image/slide04_.jpg" alt="BLAZE 性処理中出し肉便器にされた若手イケメンCEO 央士" />
+</a>
+<a href="https://www.coat.co.jp/products/detail.php?product_id=3284" target="_self">
+<img src="/upload/sayl_image/slide05_.jpg" alt="覗き見 Men's サロン #04" />
+</a>
+<a href="https://www.coat.co.jp/products/detail.php?product_id=3283" target="_self">
+<img src="/upload/sayl_image/slide06_.jpg" alt="デカマラシンジ人類捕獲計画 1" />
+</a>
+<a href="https://www.coat.co.jp/products/detail.php?product_id=3282" target="_self">
+<img src="/upload/sayl_image/slide07_.jpg" alt="実録!! スカウトモデル陥落日誌!! 2" />
+</a>
+<a href="https://www.coat.co.jp/products/detail.php?product_id=3281" target="_self">
+<img src="/upload/sayl_image/slide08_.jpg" alt="NONKE CHANNEL 2" />
+</a>
+<a href="https://www.coat.co.jp/wppost/plg_WpPost_post.php?postid=2187" target="_self">
+<img src="/upload/sayl_image/goggle.jpg" alt="ゴーグルマン募集" />
+</a>
+<a href="https://www.coat.co.jp/products/list.php?product_status_id=1" target="_self">
+<img src="/upload/sayl_image/900x450_50off202612.jpg" alt="2026年12月期50%OFFFAIRのお知らせ" />
+</a>
+<a href="https://www.coat.co.jp/user_data/nextmonth/" target="_self">
+<img src="/upload/sayl_image/nextmonth202701.jpg" alt="2027年1月発売作品5タイトルのご案内" />
+</a>
+</div></div><!-- ▲TopSlide02 --><!-- ▼ティッカー --><script>
+$(function(){
+    $(window).load(function(){
+        var $setElm = $('.ticker');
+        var effectSpeed = 1000;
+        var switchDelay = 5000;
+        var easing = 'swing';
+ 
+        $setElm.each(function(){
+            var effectFilter = $(this).attr('rel'); // 'fade' or 'roll' or 'slide'
+ 
+            var $targetObj = $(this);
+            var $targetUl = $targetObj.children('ul');
+            var $targetLi = $targetObj.find('li');
+            var $setList = $targetObj.find('li:first');
+ 
+            var ulWidth = $targetUl.width();
+            var listHeight = $targetLi.height();
+            $targetObj.css({height:(listHeight)});
+            $targetLi.css({top:'0',left:'0',position:'absolute'});
+ 
+            var liCont = $targetLi.length;
+ 
+            if(effectFilter == 'fade') {
+                $setList.css({display:'block',opacity:'0',zIndex:'98'}).stop().animate({opacity:'1'},effectSpeed,easing).addClass('showlist');
+                if(liCont > 1) {
+                    setInterval(function(){
+                        var $activeShow = $targetObj.find('.showlist');
+                        $activeShow.animate({opacity:'0'},effectSpeed,easing,function(){
+                            $(this).next().css({display:'block',opacity:'0',zIndex:'99'}).animate({opacity:'1'},effectSpeed,easing).addClass('showlist').end().appendTo($targetUl).css({display:'none',zIndex:'98'}).removeClass('showlist');
+                        });
+                    },switchDelay);
+                }
+            } else if(effectFilter == 'roll') {
+                $setList.css({top:'3em',display:'block',opacity:'0',zIndex:'98'}).stop().animate({top:'0',opacity:'1'},effectSpeed,easing).addClass('showlist');
+                if(liCont > 1) {
+                    setInterval(function(){
+                        var $activeShow = $targetObj.find('.showlist');
+                        $activeShow.animate({top:'-3em',opacity:'0'},effectSpeed,easing).next().css({top:'3em',display:'block',opacity:'0',zIndex:'99'}).animate({top:'0',opacity:'1'},effectSpeed,easing).addClass('showlist').end().appendTo($targetUl).css({zIndex:'98'}).removeClass('showlist');
+                    },switchDelay);
+                }
+            } else if(effectFilter == 'slide') {
+                $setList.css({left:(ulWidth),display:'block',opacity:'0',zIndex:'98'}).stop().animate({left:'0',opacity:'1'},effectSpeed,easing).addClass('showlist');
+                if(liCont > 1) {
+                    setInterval(function(){
+                        var $activeShow = $targetObj.find('.showlist');
+                        $activeShow.animate({left:(-(ulWidth)),opacity:'0'},effectSpeed,easing).next().css({left:(ulWidth),display:'block',opacity:'0',zIndex:'99'}).animate({left:'0',opacity:'1'},effectSpeed,easing).addClass('showlist').end().appendTo($targetUl).css({zIndex:'98'}).removeClass('showlist');
+                    },switchDelay);
+                }
+            }
+        });
+    });
+});
+</script>
+
+
+<style>
+<!--
+/*ティッカーは外部CSSでは反映されない*/
+
+#topcolumn {
+   background:#f2f2f2;
+}
+
+#ticker_space {
+    max-width:100%;
+    margin:0 auto 10px;
+    padding:0 3%;
+}
+
+.ticker {
+    margin: 0 auto;
+    padding: 0 0 60px;
+    width:100%;
+    text-align: left;
+    position: relative;
+    overflow: hidden;
+}
+ 
+.ticker ul {
+    width: 100%;
+    position: relative;
+}
+ 
+.ticker ul li {
+    width: 100%;
+    display: none;
+}
+
+dl {
+    width:100%;
+}
+
+dt {
+    font-weight:normal;
+}
+
+dd {
+   margin-left:100px;
+}
+
+dl,dt,dd {
+    margin: 0;
+    padding: 0;
+}
+
+
+.topics {
+    padding:0px;
+    background:#2c4888;
+    color:#FFF;
+    float:left;
+    width:70px;
+    text-align:center;
+    border-radius:8px;
+    margin-bottom:5px;
+    font-size:0.9em;
+}
+
+
+.topics2 {
+    padding:0px;
+    background:#C00;
+    color:#FFF;
+    float:left;
+    width:120px;
+    text-align:center;
+    border-radius:8px;
+    margin-bottom:5px;
+    font-size:0.9em;
+}
+
+
+
+/*===============================================
+● 画面の横幅が992pxから
+===============================================*/
+@media screen and (min-width:992px){
+
+.ticker {
+     float:left;
+     width:85%;
+     margin-left:20px;
+     padding: 0;
+     height:21px;
+
+}
+
+.ticker2 {
+     float:left;
+     width:82% !important;
+     margin-left:20px;
+     padding: 0;
+     height:21px;
+}
+
+
+
+dt {
+    float:left;
+    margin-right:10px;
+}
+
+
+
+
+}
+
+-->
+</style>
+
+
+
+<div id="ticker_space"><a href="#informartion_itiran"><div class="topics">お知らせ</div></a><div class="ticker" rel="slide"><ul><li><dl><dt>2026/12/25</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=3046"> 2027年1月発売新作DVD商品のご案内</a></dd></dl></li><li><dl><dt>2026/12/21</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=3044"> <予告>【販売価格50%OFFフェア】開催(12/23 PM5:00～)のお知らせ</a></dd></dl></li><li><dl><dt>2026/12/01</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=3039"> 2026年12月発売新作の発送日のお知らせ</a></dd></dl></li><li><dl><dt>2026/11/27</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=3033"> 【販売価格50%OFFフェア】開催(11/27 PM5:00～)のお知らせ</a></dd></dl></li><li><dl><dt>2026/11/26</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=3031"> <予告>【販売価格50%OFFフェア】開催(11/27 PM5:00～)のお知らせ</a></dd></dl></li><li><dl><dt>【旧CLUB CK会員様へお願い!!】</dt><dd><a href="/mypage/">サイトリニューアルに伴い会員情報の確認をお願いいたします。</a></dd></dl></li></ul></div><!--/.ticker--><div style="clear:both;"></div><a href="#informartion_itiran"><div class="topics2">大切なお知らせ</div></a><div class="ticker ticker2" rel="slide"><ul><li><dl><dt>2025/12/22</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=2430/">Yahooメール（@yahoo.co.jp）、Gmail(@gmail.com)のメールをお使いの方へ</a></dd></dl></li><li><dl><dt>2024/02/21</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=2430/">クレジットカード決済中止（JCBを除く）のお知らせ</a></dd></dl></li></ul></div><!--/.ticker--><div style="clear:both;"></div></div><!-- ▲ティッカー --><!-- ▼新作バナー --><style>
+<!--
+
+.shinsaku_bn .thumbnail  {
+padding:0px;
+margin:0px;
+box-sizing: border-box;
+width:100%;
+}
+
+.shinsaku_bn_area {
+margin:0px 0px 0px 0px;
+}
+
+
+.shinsaku_bn {
+margin:0px;
+padding:0px;
+}
+
+.shinsaku_bn a{
+text-decoration:none;
+}
+
+-->
+</style>
+
+
+
+<div class="shinsaku_bn_area row" oncontextmenu="return false;">
+
+
+
+
+<div class="shinsaku_bn col-lg-4 col-md-4 col-sm-6 col-xs-6">
+<a href="/products/detail.php?product_id=3288" class="thumbnail"><img src="/user_data/pickup/sauna07/newbn.jpg" alt="べっちょりムレムレ汗だくサウナ痴漢 vol.7" width="100%" /></a>
+</div><!--col-->
+
+
+<div class="shinsaku_bn col-lg-4 col-md-4 col-sm-6 col-xs-6">
+<a href="/products/detail.php?product_id=3287" class="thumbnail"><img src="/user_data/pickup/adultTsuyoshi/newbn.jpg" alt="ADULT 強" width="100%" /></a>
+</div><!--col-->
+
+
+<div class="shinsaku_bn col-lg-4 col-md-4 col-sm-6 col-xs-6">
+<a href="/products/detail.php?product_id=3286" class="thumbnail"><img src="/user_data/pickup/kaikinYusei/newbn.jpg" alt="解禁Special 中出し4SEX 雄星" width="100%" /></a>
+</div><!--col-->
+
+
+<div class="shinsaku_bn col-lg-4 col-md-4 col-sm-6 col-xs-6">
+<a href="/products/detail.php?product_id=3285" class="thumbnail"><img src="/user_data/pickup/blazeOuji/newbn.jpg" alt="BLAZE 性処理中出し肉便器にされた若手イケメンCEO 央士" width="100%" /></a>
+</div><!--col-->
+
+
+<div class="shinsaku_bn col-lg-4 col-md-4 col-sm-6 col-xs-6">
+<a href="/products/detail.php?product_id=3284" class="thumbnail"><img src="/user_data/pickup/nozokimi04/newbn.jpg" alt="覗き見 Men's サロン #04" width="100%" /></a>
+</div><!--col-->
+
+
+<div class="shinsaku_bn col-lg-4 col-md-4 col-sm-6 col-xs-6">
+<a href="/products/detail.php?product_id=3283" class="thumbnail"><img src="/user_data/pickup/dekaShinji01/newbn.jpg" alt="デカマラシンジ人類捕獲計画 1" width="100%" /></a>
+</div><!--col-->
+
+
+
+<div class="shinsaku_bn col-lg-4 col-md-4 col-sm-6 col-xs-6">
+<a href="/products/detail.php?product_id=3282" class="thumbnail"><img src="/user_data/pickup/kanraku02/newbn.jpg" alt="実録!! スカウトモデル陥落日誌!! 2" width="100%" /></a>
+</div><!--col-->
+
+
+<div class="shinsaku_bn col-lg-4 col-md-4 col-sm-6 col-xs-6">
+<a href="/products/detail.php?product_id=3281" class="thumbnail"><img src="/user_data/pickup/nonkeCH02/newbn.jpg" alt="NONKE CHANNEL 2" width="100%" /></a>
+</div><!--col-->
+
+
+<div class="shinsaku_bn col-lg-4 col-md-4 col-sm-6 col-xs-6">
+<a href="/products/detail.php?product_id=3280" class="thumbnail"><img src="/user_data/pickup/priGoshi/lastbn.jpg" alt="PRISONER GOSHI" width="100%" /></a>
+</div><!--col-->
+
+
+
+
+
+
+
+</div><!--row--><!-- ▲新作バナー --><!-- ▼コンテンツバナー --><style>
+<!--
+
+.contents_bn .thumbnail  {
+padding:0px;
+margin:0px;
+box-sizing: border-box;
+width:100%;
+}
+
+.contents_bn_area {
+margin:0px 0px;
+}
+
+
+.contents_bn {
+margin:0px;
+padding:0px;
+max-width:300px;
+padding:35px 0px;
+background:#2c4888;
+text-align:center;
+color:#FFF;
+font-size:1em;
+}
+
+
+
+/*==============================================*/
+/*● 画面の横幅が480pxから　タブレット向け=======================*/
+
+@media screen and (min-width: 480px) {
+
+
+.contents_bn {
+padding:60px 0px;
+font-size:1.2em;
+}
+
+
+
+～以下、画面の横幅が992pxまでの場合のスタイル記入～
+}
+
+
+/*==============================================*/
+/*● 画面の横幅が768pxから　タブレット向け=======================*/
+
+@media screen and (min-width: 768px) {
+
+
+.contents_bn {
+padding:60px 0px;
+
+}
+
+
+
+～以下、画面の横幅が992pxまでの場合のスタイル記入～
+}
+
+
+
+
+
+
+/*==============================================*/
+/*● 画面の横幅が768pxから　タブレット向け=======================*/
+
+@media screen and (min-width: 992px) {
+
+
+.contents_bn {
+padding:45px 0px;
+}
+
+
+
+～以下、画面の横幅が992pxまでの場合のスタイル記入～
+}
+
+
+
+
+/*==============================================*/
+/*● 画面の横幅が1200pxから=======================*/
+
+@media screen and (min-width: 1200px) {
+
+
+.contents_bn {
+padding:55px 0px;
+}
+
+
+
+～以下、画面の横幅が768pxまでの場合のスタイル記入～
+}
+
+
+</style>
+
+<div class="contents_bn_area row">
+<div class="shinsaku_bn col-lg-2 col-md-2 col-sm-4 col-xs-4">
+<a href="/wppost/plg_WpPost_post.php" class="thumbnail"><div class="contents_bn">お知らせ</div></a>
+</div><!--col-->
+<div class="shinsaku_bn col-lg-2 col-md-2 col-sm-4 col-xs-4">
+<a href="/user_data/guide/"class="thumbnail"><div class="contents_bn">ご利用ガイド</div></a>
+</div><!--col-->
+<div class="shinsaku_bn col-lg-2 col-md-2 col-sm-4 col-xs-4">
+<a href="/user_data/faq.php"class="thumbnail"><div class="contents_bn">よくある質問</div></a>
+</div><!--col-->
+<div class="shinsaku_bn col-lg-2 col-md-2 col-sm-4 col-xs-4">
+<a href="/user_data/shoplist.php" class="thumbnail"><div class="contents_bn">取扱店舗一覧</div></a>
+</div><!--col-->
+<div class="shinsaku_bn col-lg-2 col-md-2 col-sm-4 col-xs-4">
+<a href="/user_data/recruit.php" class="thumbnail"><div class="contents_bn">求人情報</div></a>
+</div><!--col-->
+<div class="shinsaku_bn col-lg-2 col-md-2 col-sm-4 col-xs-4">
+<a href="/user_data/release_archives/" class="thumbnail"><div class="contents_bn">サンプル動画</div></a>
+</div><!--col-->
+</div><!--row--><!-- ▲コンテンツバナー --><!-- ▼ゴーグルマン募集 --><div id="recommend_area">
+<div class="block_body row clearfix" oncontextmenu="return false;">
+
+<div class="status_new_item col-lg-12 col-md-12 col-sm-12 col-xs-12">
+<a href="/wppost/plg_WpPost_post.php?postid=2187" target="_blank" class="thumbnail"><img src="/user_data/other_slides/871x120_goggle.jpg" alt="ゴーグルマン募集" width="100%" /></a>
+</div><!--col-->
+
+
+</div><!--row-->
+</div><!-- ▲ゴーグルマン募集 --><!-- ▼メイン -->
+
+<script type="text/javascript" src="js/jquery.cookie.js"></script>
+<script type="text/javascript" src="js/jquery.simplemodal-1.4.4.js"></script>
+<script type="text/javascript" src="js/jquery.bgswitcher.js"></script>
+<script type="text/javascript">
+
+if(!navigator.userAgent.match(/(iPhone|iPad|Android)/)){
+$(document).ready(function(){
+	var over18 = jQuery.cookie('over18');
+	if(over18 !== "Yes"){
+		confirm();
+	}
+	$('.remove_cookie').click(function(){
+		$.cookie('over18','',{ expires: 0 });
+		location.reload();
+	});
+});
+
+function confirm(){
+	jQuery('#modal').modal({
+		opacity:99,
+		overlayCss:{backgroundColor:"#000"},
+		containerId: 'confirm_modal',
+		position: ["5%",],
+		onShow: function(dialog){
+			var modal = this;
+			jQuery('.yes',dialog.data[0]).click(function(){
+				var clifetime = new Date();
+				clifetime.setTime(clifetime.getTime()+(2*60*60*1000));//2時間
+				jQuery.cookie('over18','Yes',{ expires: clifetime });
+				modal.close();
+			});
+		}
+	});
+}
+}
+
+$(document).ready(function(){
+$("div#modal2").bgswitcher({
+images: [
+	"/user_data/pickup/sauna07/enter.jpg",
+	"/user_data/pickup/adultTsuyoshi/enter.jpg",
+	"/user_data/pickup/kaikinYusei/enter.jpg",
+	"/user_data/pickup/blazeOuji/enter.jpg"
+],
+effect: "fade",
+easing: "swing",
+interval: 2250,
+Shuffle: true,
+loop: true
+});
+});
+</script>
+
+
+
+
+<link rel="stylesheet" href="/user_data/packages/bootstrap/css/age_style.css" type="text/css" media="all" />
+<style>
+<!--
+/*↓TOPページにだけ適用↓*/
+#topcolumn {
+background: -moz-linear-gradient(left, #2c4888, #f1f1f1);
+background: -webkit-gradient(linear, left center, right center, from(#2c4888), to(#f1f1f1));
+background: linear-gradient(to right, #2c4888, #f1f1f1);
+}
+
+#main_column {
+padding:0px;
+}
+
+.btn {
+border-radius:0px;
+}
+
+.gdpr {
+position: absolute;
+margin: 600px auto;
+}
+
+
+/*===============================================
+● 画面の横幅が992pxまで
+===============================================*/
+@media screen and (max-width:992px){
+#topcolumn {
+background:#f2f2f2 !important;
+}
+
+～以下、画面の横幅が992pxまでの場合のスタイル記入～
+}
+
+
+
+@media screen and (max-width:320px){
+#topcolumn {
+background:#f2f2f2 !important;
+}
+-->
+</style>
+
+
+
+
+<div id="modal"><div id="modal1"><div class="age_logo"><img src="/user_data/entrance/club_ck_logos2.png" alt="CLUB CK/" /></div><div class="text_area"><img src="/user_data/packages/bootstrap/img/common/confirm.png" width="70" height="70" alt="18歳未満の方のご利用はお断りしております" /><p>このサイトは性的表現が含まれているため18歳未満の方がアクセスすることはできません。<br>従って当サイトにて販売されている製品についても、18歳未満の方が購入することは出来ません。<br>掲載されている画像・言語表現・音声などは、当社(COAT CORPORATION)が保有する著作物となります。<br>すべての情報は、利用者が私的な用途での目的で閲覧する場合のみとします。<br>利用者による二次利用、雑誌・新聞などの出版物への掲載、または報道をする場合は 当社(COAT CORPORATION)による許可を必要とします。<br />購入された製品についても同様、当社が保有する著作物となり、<br>無断で複製、P2Pの共有、およびレンタル等の業務目的に使用することは法律で禁止されています。<br />上記の事項に同意される方のみ下のEnterボタンよりお進みください。</p></div><div class="button_area"><table border="0" cellspacing="0" cellpadding="0" class="ages"><tr><td><a class="yes"><img src="/user_data/packages/bootstrap/img/common/enter.png" alt="ENTER" border="0" /></a></td></tr><tr><td><a href="http://www.yahoo.co.jp/"><img src="/user_data/packages/bootstrap/img/common/leave.png" alt="EXIT" border="0"/></a></td></tr></table></div><p class="text2">Copyright © 1999-2026 CLUB CK  COAT CORPORATION ltd.<br>無店舗性風俗特殊営業届出済み 所轄：警視庁北沢警察署 受理番号：651号</p></div><div class="gdpr text2">当サイトは、EU一般データ保護規則 (GDPR) の施行に伴うEEA域内 (欧州経済領域) からのアクセスに対して、<br />同規則が求める適切な対応が出来ないため、当該地域からのサイト閲覧をお断りしています。<br />Please DO NOT access to this website IN ANY CASE from EEA (European Economic Area),due to GDPR (General Data Protection Regulation) in operation. <br />Because we CANNOT deal with any of your access in the appropriate way defined by GDPR.Thank you very much.</div><div id="modal2"></div></div>
+
+<!-- ▲メイン --><!-- ▼商品ステータス別新着商品(先月の新作) -->
+<!-- start NakwebBlocNewProductStatus -->
+<div class="block_outer clearfix"oncontextmenu="return false;">
+    <div id="recommend_area">
+        <h2>先月の新作　<small>2026年11月発売新作商品</small>
+<div class="pull-right"><a href="/products/list.php?product_status_id=249" class="btn btn-xs btn-primary">全てを見る</a></div></h2>
+        <div class="block_body row clearfix">
+                    <div class="status_new_item col-lg-3 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3280" class="thumbnail">
+            <div class="product_8items clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV751h.jpg" alt="PRISONER GOSHI" width="100%" />
+                </div>
+                <div class="productContents">
+                    <h3 style="padding-bottom:0px !important;">
+                        PRISONER GOSHI                    </h3>
+                                                            <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="price">8,850 円<span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                    </div></a>
+                    <div class="status_new_item col-lg-3 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3279" class="thumbnail">
+            <div class="product_8items clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/WEWEDV1609h.jpg" alt="Style One Title No.70 Soichiro" width="100%" />
+                </div>
+                <div class="productContents">
+                    <h3 style="padding-bottom:0px !important;">
+                        Style One Title No.70 Soi..                    </h3>
+                                                            <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="price">9,750 円<span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                            <div class="clear"></div>
+                    </div></a>
+                    <div class="status_new_item col-lg-3 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3278" class="thumbnail">
+            <div class="product_8items clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV1009h.jpg" alt="birth 莉央 -RIO-" width="100%" />
+                </div>
+                <div class="productContents">
+                    <h3 style="padding-bottom:0px !important;">
+                        birth 莉央 -RIO-                    </h3>
+                                                            <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="price">8,850 円<span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                    </div></a>
+                    <div class="status_new_item col-lg-3 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3277" class="thumbnail">
+            <div class="product_8items clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV376h.jpg" alt="悶活エクスタシーサロン 9" width="100%" />
+                </div>
+                <div class="productContents">
+                    <h3 style="padding-bottom:0px !important;">
+                        悶活エクスタシーサロン 9                    </h3>
+                                                            <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="price">8,850 円<span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                            <div class="clear"></div>
+                    </div></a>
+                    <div class="status_new_item col-lg-3 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3276" class="thumbnail">
+            <div class="product_8items clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV375h.jpg" alt="絶叫リーマン 旺輔 -OSUKE-" width="100%" />
+                </div>
+                <div class="productContents">
+                    <h3 style="padding-bottom:0px !important;">
+                        絶叫リーマン 旺輔 -OSUKE-                    </h3>
+                                                            <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="price">8,850 円<span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                    </div></a>
+                    <div class="status_new_item col-lg-3 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3275" class="thumbnail">
+            <div class="product_8items clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV921h.jpg" alt="LEGACY 日向" width="100%" />
+                </div>
+                <div class="productContents">
+                    <h3 style="padding-bottom:0px !important;">
+                        LEGACY 日向                    </h3>
+                                                            <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="price">7,500 円<span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                            <div class="clear"></div>
+                    </div></a>
+        
+
+
+        </div>
+    </div>
+</div>
+<!-- end   NakwebBlocNewProductStatus --><!-- ▲商品ステータス別新着商品(先月の新作) --><!-- ▼商品ステータス別新着商品(先々月の新作) -->
+<!-- start NakwebBlocNewProductStatus -->
+<div class="block_outer clearfix" oncontextmenu="return false;">
+    <div id="recommend_area">
+        <h2>先々月の新作　<small>2026年10月発売新作商品</small>
+<div class="pull-right"><a href="/products/list.php?product_status_id=340" class="btn btn-xs btn-primary">全てを見る</a></div></h2>
+        <div class="block_body row clearfix">
+                    <div class="status_new_item col-lg-3 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3274" class="thumbnail">
+              <div class="product_8items clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV567h.jpg" alt="解禁Special 中出し4SEX 慧都" width="100%" />
+                </div>
+                <div class="productContents">
+                    <h3 style="padding-bottom:0px !important;">
+                        解禁Special 中出し4SEX 慧都                    </h3>
+                                                            <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="price">8,850 円<span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                    </div></a>
+                    <div class="status_new_item col-lg-3 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3273" class="thumbnail">
+              <div class="product_8items clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV164h.jpg" alt="体育会制覇 「力斗 -RIKITO- 2」-中出し解禁-" width="100%" />
+                </div>
+                <div class="productContents">
+                    <h3 style="padding-bottom:0px !important;">
+                        体育会制覇 「力斗 -RIKITO- 2」-中出し..                    </h3>
+                                                            <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="price">9,750 円<span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                            <div class="clear"></div>
+                    </div></a>
+                    <div class="status_new_item col-lg-3 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3272" class="thumbnail">
+              <div class="product_8items clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV1008h.jpg" alt="Hello! 律" width="100%" />
+                </div>
+                <div class="productContents">
+                    <h3 style="padding-bottom:0px !important;">
+                        Hello! 律                    </h3>
+                                                            <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="price">8,850 円<span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                    </div></a>
+                    <div class="status_new_item col-lg-3 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3270" class="thumbnail">
+              <div class="product_8items clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/WEWEDV1712h.jpg" alt="生堕ち!! ナマ雄交尾解禁:010" width="100%" />
+                </div>
+                <div class="productContents">
+                    <h3 style="padding-bottom:0px !important;">
+                        生堕ち!! ナマ雄交尾解禁:010                    </h3>
+                                                            <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="price">8,850 円<span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                            <div class="clear"></div>
+                    </div></a>
+                    <div class="status_new_item col-lg-3 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3271" class="thumbnail">
+              <div class="product_8items clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV566h.jpg" alt="ANAL SL●VE 11" width="100%" />
+                </div>
+                <div class="productContents">
+                    <h3 style="padding-bottom:0px !important;">
+                        ANAL SL●VE 11                    </h3>
+                                                            <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="price">9,750 円<span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                    </div></a>
+        
+        </div>
+    </div>
+</div>
+<!-- end   NakwebBlocNewProductStatus --><!-- ▲商品ステータス別新着商品(先々月の新作) --><!-- ▼商品ステータス別新着商品(今月の50%OFF) -->
+<!-- start NakwebBlocNewProductStatus -->
+<div class="block_outer clearfix" oncontextmenu="return false;">
+    <div id="recommend_area">
+        <h2>今月の50%OFF FAIR追加商品!!　<small>2026年12月23日(水)午後5時頃に値下げいたしました。</small><div class="pull-right"><a href="/products/list.php?product_status_id=1" class="btn btn-xs btn-primary">全てを見る</a></div>
+  </h2>
+        <div class="block_body row clearfix">
+<a href="https://www.coat.co.jp/products/list.php?product_status_id=1" class="thumbnail"><img src="/user_data/other_slides/871x120_50off202612.jpg" alt="12月の50%OFF FAIRのお知らせ" width="100%" /></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3194" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV1004h.jpg" alt="Hello! 風磨 3rd Season -ぶっかけ中出し輪●-" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        Hello! 風磨 3rd Season -ぶっか..                    </h3>
+                                        
+
+
+                    
+                                      <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>11,000 円</s></span><br /><span class="price">5,500 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                                    </div>
+            </div>
+                    </div></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3192" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV239h.jpg" alt="体育会Jr. 大也 -daiya-" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        体育会Jr. 大也 -daiya-                    </h3>
+                                        
+
+
+                    
+                                      <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>11,000 円</s></span><br /><span class="price">5,500 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                                    </div>
+            </div>
+                            <div class="clear"></div>
+                    </div></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3188" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV1002h.jpg" alt="二階堂 義輝 -YOSHIKI NIKAIDO- 2 -中出し解禁-" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        二階堂 義輝 -YOSHIKI NIKAIDO- ..                    </h3>
+                                        
+
+
+                    
+                                      <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>11,000 円</s></span><br /><span class="price">5,500 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                                    </div>
+            </div>
+                    </div></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3160" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV543h.jpg" alt="べっちょりムレムレ汗だくサウナ痴● vol.3 -ナマ中出しに堕ちるメインモデル達-" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        べっちょりムレムレ汗だくサウナ痴● vol.3 -..                    </h3>
+                                        
+
+
+                    
+                                      <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>12,320 円</s></span><br /><span class="price">6,160 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                                    </div>
+            </div>
+                            <div class="clear"></div>
+                    </div></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3133" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/WEWEDV797h.jpg" alt="R-30 若林 2" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        R-30 若林 2                    </h3>
+                                        
+
+
+                    
+                                      <p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>12,320 円</s></span><br /><span class="price">6,160 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                                    </div>
+            </div>
+                    </div></a>
+              </div>
+    </div>
+</div>
+<!-- end   NakwebBlocNewProductStatus --><!-- ▲商品ステータス別新着商品(今月の50%OFF) --><!-- ▼商品ステータス別新着商品(50%OFF) -->
+<!-- start NakwebBlocNewProductStatus -->
+<div class="block_outer clearfix">
+    <div id="recommend_area">
+        <h2>お買い得商品 50%OFF!!　<small>定価の50%OFFで販売中の商品です</small><div class="pull-right"><a href="/products/list.php?product_status_id=253" class="btn btn-xs btn-primary">全てを見る</a></div>
+  </h2>
+        <div class="block_body row clearfix">
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3140" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV541h.jpg" alt="べっちょりムレムレ汗だくサウナ痴● vol.2" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        べっちょりムレムレ汗だくサウナ痴● vol.2                    </h3>
+                                                          
+<p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>11,000 円</s></span><br /><span class="price">5,500 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                    </div></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3006" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV354h.jpg" alt="hidden REAL 〜MINATO〜" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        hidden REAL 〜MINATO〜                    </h3>
+                                                          
+<p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>11,000 円</s></span><br /><span class="price">5,500 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                            <div class="clear"></div>
+                    </div></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=2877" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV908h.jpg" alt="RE:BORN RYO 2" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        RE:BORN RYO 2                    </h3>
+                                                          
+<p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>12,320 円</s></span><br /><span class="price">6,160 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                    </div></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3099" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV158h.jpg" alt="体育会制覇「蒼真 -SOMA- 2」-中出し解禁-" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        体育会制覇「蒼真 -SOMA- 2」-中出し解禁-                    </h3>
+                                                          
+<p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>11,000 円</s></span><br /><span class="price">5,500 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                            <div class="clear"></div>
+                    </div></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=2913" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV342h.jpg" alt="巨根男子　聖哉" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        巨根男子　聖哉                    </h3>
+                                                          
+<p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>11,000 円</s></span><br /><span class="price">5,500 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                    </div></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3111" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV739h.jpg" alt="PRISONER TAIKI 2" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        PRISONER TAIKI 2                    </h3>
+                                                          
+<p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>12,320 円</s></span><br /><span class="price">6,160 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                            <div class="clear"></div>
+                    </div></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=2947" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV734h.jpg" alt="PRISONER GEN" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        PRISONER GEN                    </h3>
+                                                          
+<p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>11,000 円</s></span><br /><span class="price">5,500 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                    </div></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=2962" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/WEWEDV966h.jpg" alt="LEGACY EISHIN" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        LEGACY EISHIN                    </h3>
+                                                          
+<p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>12,320 円</s></span><br /><span class="price">6,160 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                            <div class="clear"></div>
+                    </div></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=2860" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/WEMVDV021h.jpg" alt="MVP ♯021 「GAF -GOLDEN ATHLETE FESTIVAL-」" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        MVP ♯021 「GAF -GOLDEN ATH..                    </h3>
+                                                          
+<p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>14,410 円</s></span><br /><span class="price">7,200 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                    </div></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=2926" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/WEWEDV774h.jpg" alt="生堕ち!! ナマ雄交尾解禁:001" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        生堕ち!! ナマ雄交尾解禁:001                    </h3>
+                                                          
+<p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>11,000 円</s></span><br /><span class="price">5,500 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                            <div class="clear"></div>
+                    </div></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=3020" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COCODV080h.jpg" alt="Hello! 日向" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        Hello! 日向                    </h3>
+                                                          
+<p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>12,320 円</s></span><br /><span class="price">6,160 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                    </div></a>
+                    <div class="status_new_item col-lg-2 col-md-3 col-sm-4 col-xs-4">
+            <a href="/products/detail.php?product_id=2908" class="thumbnail">
+            <div class="product_item clearfix">
+                <div class="productImage">
+                    <img src="/upload/save_image/COPGBSD3Eh.jpg" alt="POWER GRIP BEST SHOT EEE" width="100%" />
+                </div>
+                <div class="productContents">
+                     <h3 style="padding-bottom:0px !important;">
+                        POWER GRIP BEST SHOT EEE                    </h3>
+                                                          
+<p class="sale_price" style="margin-top:5px !important;">
+                        <span class="label label-warning" style="padding: 0px 0.3em; background:#FFF; border:1px solid #FF9933; color:#FF9933; margin-bottom:0px !important; font-size:0.8em;">SALE!!</span>  <span style="color:#999; font-size:0.8em;"><s>9,460 円</s></span><br /><span class="price">4,730 円 <span style="font-size:0.5em;" >(税込)</span></span>
+                    </p>
+                </div>
+            </div>
+                            <div class="clear"></div>
+                    </div></a>
+              </div>
+    </div>
+</div>
+<!-- end   NakwebBlocNewProductStatus --><!-- ▲商品ステータス別新着商品(50%OFF) --><!-- ▼レビューブロック追加プラグイン --><style>
+<!--
+/* ユーティリティ */
+.clear {
+    clear: both;
+}
+
+.product_item2 {
+padding:0px;
+}
+
+.nopadding {
+padding:10px 0px 0px 10px;
+}
+
+.user_review {
+background:#FFF;
+padding:5px;
+margin:5px;
+}
+
+.level {
+font-size:0.85em;
+}
+
+.recommend_level {
+font-size:1.45em;
+}
+
+h3.review_h3 {
+font-size:1.0em;
+}
+
+.voicecomment {
+    max-height: 204px;
+font-size:0.85em;
+}
+
+.reviewer_name {
+font-size:1.1em;
+font-weight:bold;
+}
+
+.voicetitle {
+font-size:1em;
+font-weight:bold;
+}
+
+.blink{animation:BLINK 0.3s ease-in-out infinite alternate;}
+@keyframes BLINK {0%{opacity:1.0;}100% {opacity:0;}}
+
+
+@media screen and (min-width: 480px) {
+.recommend_level {
+font-size:2em;
+line-height: 1em;
+}
+
+
+@media screen and (min-width: 992px) {
+  .user_review {
+height:330px;
+}
+
+}
+
+
+-->
+</style>
+
+
+
+<!--お客様の声--><div class="block_outer clearfix"><div id="recommend_area"><h2>お客様のレビュー　<small>作品への貴重なご意見、いつもありがとうございます。</small><div class="pull-right"><a href="/user_data/review" class="btn btn-xs btn-primary">全てを見る</a></div></h2><div class="block_body row clearfix"><div class="product_item2 col-lg-6 col-md-6 col-sm-12 col-xs-12 clearfix"><div class="user_review row"><div class="productImage col-xs-4 nopadding"><a href="/products/detail.php?product_id=3006"><img src="/upload/save_image/COCODV354h.jpg" width="100%" alt="hidden REAL 〜MINATO〜" /></a><p class="level">おすすめ度： <br /><span class="recommend_level">★★★★</span></p><p class="level voicename">投稿者：<br /><span class="reviewer_name">KEN</span> 様<br />投稿日：2023/07/09</p></div><div class="productContents col-xs-8"><!--▼NEWアイコン自動表示--><!--▲NEWアイコン自動表示--><h3 class="review_h3"><a href="/products/detail.php?product_id=3006">hidden REAL 〜MINATO〜</a></h3><p class="voicetitle">マイナスの理由</p><p class="voicecomment">MINATO君は最高にいい。綺麗な顔してえっろい。<br />
+夏葵君を思い出した。<br />
+買ってよかった。<br />
+おすすめ。<br />
+<br />
+ただ、航也君はどうにかならないものか…<br />
+どの作品でもメインモデルより声がデカくて、マジで台無し。<br />
+今回もMINATO君の声がかき消されてしまって、どうなん?って感じで<br />
+いやほんと萎えるんだよね、物理的に…<br />
+好きな人もいるかもだけど、個人的にはもう出てたら買わないってレベル。<br />
+航也君には申し訳ないけど。ただ、メインを立てることを覚えてほしい。<br />
+この作品はMINATO君のものじゃないのかな?<br />
+演出でそうしてるんだったら、航也君には悪いけど。<br />
+<br />
+MINATO君は最高にいい。<br />
+でも航也君の声でマイナス★</p></div></div></div><div class="product_item2 col-lg-6 col-md-6 col-sm-12 col-xs-12 clearfix"><div class="user_review row"><div class="productImage col-xs-4 nopadding"><a href="/products/detail.php?product_id=2731"><img src="/upload/save_image/WEWEDV664h.jpg" width="100%" alt="Style One Title No. 36 Shuya 2" /></a><p class="level">おすすめ度： <br /><span class="recommend_level">★★★★★</span></p><p class="level voicename">投稿者：<br /><span class="reviewer_name">Shuyalover</span> 様<br />投稿日：2020/07/25</p></div><div class="productContents col-xs-8"><!--▼NEWアイコン自動表示--><!--▲NEWアイコン自動表示--><h3 class="review_h3"><a href="/products/detail.php?product_id=2731">Style One Title No. 36 Shuya 2</a></h3><p class="voicetitle">Sugoiiiiii!!!!!</p><p class="voicecomment">SHUYA is amazing! More films to come! Hoping for more. so sexy!</p></div></div></div><div class="product_item2 col-lg-6 col-md-6 col-sm-12 col-xs-12 clearfix"><div class="user_review row"><div class="productImage col-xs-4 nopadding"><a href="/products/detail.php?product_id=3206"><img src="/upload/save_image/COCODV551h.jpg" width="100%" alt="解禁Special 中出し5SEX 夏葵" /></a><p class="level">おすすめ度： <br /><span class="recommend_level">★★★★★</span></p><p class="level voicename">投稿者：<br /><span class="reviewer_name">wipeswet</span> 様<br />投稿日：2025/12/16</p></div><div class="productContents col-xs-8"><!--▼NEWアイコン自動表示--><!--▲NEWアイコン自動表示--><h3 class="review_h3"><a href="/products/detail.php?product_id=3206">解禁Special 中出し5SEX 夏葵</a></h3><p class="voicetitle">ポルノ男の欲望</p><p class="voicecomment">ぜひ新作を出して欲しいです,彼は本当に淫らでポルノっぽい,素晴らしいパフォーマンス。復活は、男性に対する私の内なる性的欲求に完全に火をつけました。全部エロいです。次に復活してほしいのは以下のモデルです: R30 松田, 皇。</p></div></div></div><div class="product_item2 col-lg-6 col-md-6 col-sm-12 col-xs-12 clearfix"><div class="user_review row"><div class="productImage col-xs-4 nopadding"><a href="/products/detail.php?product_id=2872"><img src="/upload/save_image/COPGDV213h.jpg" width="100%" alt="POWER GRIP 213 オトナの時間 45　「MEGAMARA TOP DANDY 〜激震エクスタシー!!〜」" /></a><p class="level">おすすめ度： <br /><span class="recommend_level">★★★★</span></p><p class="level voicename">投稿者：<br /><span class="reviewer_name">吉田</span> 様<br />投稿日：2023/01/21</p></div><div class="productContents col-xs-8"><!--▼NEWアイコン自動表示--><!--▲NEWアイコン自動表示--><h3 class="review_h3"><a href="/products/detail.php?product_id=2872">POWER GRIP 213 オトナの時間 45　「MEGA...</a></h3><p class="voicetitle">パート6のタチ役の子</p><p class="voicecomment">パート6のタチ役の子がかわいい。でもどれに出てるかわからないから他に出てるのが知りたい</p></div></div></div><div class="product_item2 col-lg-6 col-md-6 col-sm-12 col-xs-12 clearfix"><div class="user_review row"><div class="productImage col-xs-4 nopadding"><a href="/products/detail.php?product_id=2410"><img src="/upload/save_image/COPGDV192h.jpg" width="100%" alt="POWER GRIP 192 オトナの時間 37 「超絶ADULTIC MUSCLE 〜筋肉淫猥躯域〜」" /></a><p class="level">おすすめ度： <br /><span class="recommend_level">★★★★★</span></p><p class="level voicename">投稿者：<br /><span class="reviewer_name">かずき</span> 様<br />投稿日：2017/08/09</p></div><div class="productContents col-xs-8"><!--▼NEWアイコン自動表示--><!--▲NEWアイコン自動表示--><h3 class="review_h3"><a href="/products/detail.php?product_id=2410">POWER GRIP 192 オトナの時間 37 「超絶AD...</a></h3><p class="voicetitle">友達同士は最高</p><p class="voicecomment">昔のCOATはこういうノンケのおふざけが盛りだくさんだったけど、最近はかなり減りましたね。　復活期待してます。</p></div></div></div><div class="product_item2 col-lg-6 col-md-6 col-sm-12 col-xs-12 clearfix"><div class="user_review row"><div class="productImage col-xs-4 nopadding"><a href="/products/detail.php?product_id=2369"><img src="/upload/save_image/COAVDV082h.jpg" width="100%" alt="ANOTHER VERSION 82 「GING! GING! ハチャエロU-19」" /></a><p class="level">おすすめ度： <br /><span class="recommend_level">★★★★★</span></p><p class="level voicename">投稿者：<br /><span class="reviewer_name">幸司</span> 様<br />投稿日：2017/03/27</p></div><div class="productContents col-xs-8"><!--▼NEWアイコン自動表示--><!--▲NEWアイコン自動表示--><h3 class="review_h3"><a href="/products/detail.php?product_id=2369">ANOTHER VERSION 82 「GING! GING...</a></h3><p class="voicetitle">イケメンバレー19才最高</p><p class="voicecomment">イケメンバレー19才君がとても良かったです!lこんなに可愛いコを単体でデビューさせないのが惜しい!4月はFineにも登場するそうなので、期待しています。3度目はいよいよ単体ものデビューを希望します!その中のパートにはショートストーリーものも組み込んで欲しいです。検討お願いします!</p></div></div></div></div></div></div><!--お客様の声ここまで--><!-- ▲レビューブロック追加プラグイン --><!-- ▼よく一緒に購入されている商品 --><!-- BuyTogether -->
+<style type="text/css">
+#BuyTogether h2 {
+ padding: 5px 0 8px 10px;
+ margin-bottom:10px;
+ border-style: solid;
+ border-color: #f90 #ccc #ccc;
+ border-width: 1px 1px 0;
+ background: url('/user_data/packages/bootstrap/img/background/bg_btn_bloc_02.jpg') repeat-x left bottom #fef3d8;
+}
+#BuyTogether{margin-bottom:10px;}
+#BuyTogether ul li {float:left; width:127px;}
+#BuyTogether ul li p.item_image{ text-align:center;}
+#BuyTogether ul li p.price{ font-size:90%;}
+#BuyTogether ul li p.price em{ color:#FF0000;}
+</style>
+<!-- ▲よく一緒に購入されている商品 --><!-- ▼Degustation_TOPページコンテンツ内バナー(871x120) --><div id="recommend_area">
+<div class="block_body row clearfix" oncontextmenu="return false;">
+
+<div class="status_new_item col-lg-12 col-md-12 col-sm-12 col-xs-12">
+<a href="https://degustation.coat.co.jp/" target="_blank" class="thumbnail"><img src="/user_data/other_slides/871x120_degustation.gif" alt="【Degustation】大阪でCOAT在籍モデルに逢える" width="100%" /></a>
+</div><!--col-->
+
+</div><!--row-->
+</div><!-- ▲Degustation_TOPページコンテンツ内バナー(871x120) --><!-- ▼最近チェックした商品 -->
+
+
+<!-- ▲最近チェックした商品 --><!-- ▼WpPost記事一覧 --><style>
+<!--
+#news_area {
+margin:0 15px 15px 15px;
+}
+
+.between_rank {
+	border-bottom:2px #FFF solid;
+	clear:both;
+        margin:25px 5px 0px 5px;
+}
+-->
+</style>
+
+<hr class="between_rank"><a id="informartion_itiran"></a><div class="block_outer"><div id="news_area"><h2>お知らせ<div class="pull-right"><a href="/wppost/plg_WpPost_post.php" class="btn btn-xs btn-primary">全てを見る</a></div></h2><div class="block_body"><div class="panel-group" id="news-area-accordion"><div id="wppost_postlist" class="wppost_menu"><ul class="contents"><li><dl><dt>2026/12/25</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=3046">2027年1月発売新作DVD商品のご案内</a></dd></li><li><dl><dt>2026/12/21</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=3044"><予告>【販売価格50%OFFフェア】開催(12/23 PM5:00～)のお知らせ</a></dd></li><li><dl><dt>2026/12/01</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=3039">2026年12月発売新作の発送日のお知らせ</a></dd></li><li><dl><dt>2026/11/27</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=3033">【販売価格50%OFFフェア】開催(11/27 PM5:00～)のお知らせ</a></dd></li><li><dl><dt>2026/11/26</dt><dd><a href="/wppost/plg_WpPost_post.php?postid=3031"><予告>【販売価格50%OFFフェア】開催(11/27 PM5:00～)のお知らせ</a></dd></li><li><dl><dt><b style="color:#C00">2025/12/22</b></dt><dd><a href="/wppost/plg_WpPost_post.php?postid=2430/"><b style="color:#C00">Yahooメール（@yahoo.co.jp）、Gmail(@gmail.com)のメールをお使いの方へ</b></a></dd></dl></li><li><dl><dt>2016/03/01</dt><dd><a href="/mypage/">【旧CLUB CK会員様へお願い!!】サイトリニューアルに伴い会員情報の確認をお願いいたします。</a></dd></dl></li></ul> <!-- .contents --></div></div></div></div></div><!-- ▲WpPost記事一覧 --></div><div id="leftcolumn" class="side_column sidebar-offcanvas col-xs-12 col-sm-4 col-sm-pull-8 col-md-3 col-md-pull-9"><!-- ▼MENU -->
+<style>
+<!--
+.blink{animation:BLINK 0.3s ease-in-out infinite alternate;}
+@keyframes BLINK {0%{opacity:1.0;}100% {opacity:0;}}
+.green { color:#b8d200;}
+-->
+</style>
+
+
+<div class="block_outer"><div id="category_area" class="panel panel-default"><div class="panel-heading"><h2 class="panel-title"><!--<span class="glyphicon glyphicon-list-alt"></span>--!>MENU</h2></div><div class="block_body panel-body"><ul class="nav nav-pills nav-stacked"><li class="level1"><a href="https://www.coat.co.jp/TOP</a></li><li class="level1"><a href="/wppost/plg_WpPost_post.php">お知らせ</a></li><li class="level1"><a href="/user_data/nextmonth"><small class="blink orange"><b>NEW!!</b></small> 1月発売新作予告</a></li><li class="level1"><a href="https://www.coat.co.jp/products/list.php?product_status_id=247">今月の新作</a></li><li class="level2"><a href="/products/list.php?product_status_id=249">先月の新作</a></li><li class="level2"><a href="/products/list.php?product_status_id=340">先々月の新作</a></li><li class="level1"><a href="/user_data/release_archives"><small class="blink green"><b>UP!!</b></small> サンプル動画集</a></li><li class="level1"><a href="/user_data/label">レーベル一覧</a></li><li class="level1"><a href="/user_data/model">モデル一覧</a></li><li class="level1"><a href="/user_data/ranking">ランキング</a></li><li class="level1"><a href="/user_data/review">新着レビュー</a></li><!--<li class="level1"><a href="/products/list.php?product_status_id=3">--><!--<small class="blink red"><b><i class="fas fa-exclamation-triangle"></i></b></small> --><!--8月30日販売終了商品</a></li>--></ul></div></div></div>
+
+<!-- ▲MENU --><!-- ▼絞り込み --> 
+ <style>
+<!--
+.blinks{animation:BLINK 0.8s ease-in-out infinite alternate;}
+@keyframes BLINK {0%{opacity:1.0;}100% {opacity:0;}}
+.orange { color:#f68b1f;}
+-->
+</style>
+ 
+ 
+ 
+
+<script type="text/javascript">//<![CDATA[
+    $(function(){
+        $('#category_area li.level1:last').css('border-bottom', 'none');
+    });
+//]]></script>
+
+<div class="block_outer"><div id="category_area" class="panel panel-default"><div class="panel-heading"><h2 class="panel-title"><!--<span class="glyphicon glyphicon-list-alt"></span>-->絞り込み</h2></div><div class="block_body panel-body"><ul class="nav nav-pills nav-stacked"><li class="level1"><a href="/products/list.php?product_status_id=253"><small class="blinks orange">NEW </small>セール商品<span class="badge pull-right">375</span></a></li><li class="level2"><a href="/products/list.php?product_status_id=1"><small class="blinks orange">NEW </small>今月の50%OFF FAIR<span class="badge pull-right">5</span></a></li><li class="level1"><a href="/products/list.php?product_status_id=254">ベスト版<span class="badge pull-right">488</span></a></li></ul></div></div></div><!-- ▲絞り込み --><!-- ▼ブログ用バナ- --><div class="bn_area">
+<a href="https://degustation.coat.co.jp/" target="_blank"><img src="/user_data/rectangle_bn_for_shop/degustation_coat_short.jpg" border="0" width="100%"></a>
+</div><!-- ▲ブログ用バナ- --><!-- ▼Twitter --><style>
+<!--
+#twitter_area{
+padding:30px 3% 50px;
+}
+
+a.customisable-highlight{
+font-size:120% !important;
+}
+
+.timeline-header.customisable-border{
+background-color:#e4e4e4 !important;
+}
+
+.timeline-Widget--edge, .timeline-Widget {
+border-radius:0px !important;
+}
+
+.timeline-Widget .timeline-Widget--edge {
+border-radius:0px !important;
+}
+-->
+</style>
+
+
+<div class="bn_area" id="twitter_area">
+<h3 class="blog_h3" style="text-align:center; color:#1da1f2;" ><i class="fab fa-twitter fa-2x"></i></h3>
+<a class="twitter-timeline" href="https://twitter.com/COAT_CO" data-widget-id="699796040807911424" data-chrome="nofooter noborders noheader">@COAT_COさんのツイート</a>
+<script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+"://platform.twitter.com/widgets.js";fjs.parentNode.insertBefore(js,fjs);}}(document,"script","twitter-wjs");</script>
+
+</div>
+
+<!-- ▲Twitter --><!-- ▼TOPページ用レクタングル広告 (COAT&EMBRACE以外) --><div class="bn_area">
+<script language="JavaScript">
+<!--
+// ランダムに画像を表示する
+jmp = new Array();
+img = new Array();
+// ジャンプ先のアドレス(数字は画像と対応)
+jmp[0] = "http://www.check-dvd.com/";
+jmp[1] = "http://recolleweb.com/";
+jmp[2] = "https://ck-download.com/";
+jmp[3] = "http://work.coat.co.jp/pd2";
+jmp[4] = "https://www.coat.co.jp/user_data/recruit.php";
+jmp[5] = "https://ck-download.com/";
+jmp[6] = "https://freeman-online.net/";
+// 画像のアドレス(数字はジャンプ先のアドレスと対応)
+img[0] = "/user_data/rectangle_bn_for_shop/check.gif";
+img[1] = "/user_data/rectangle_bn_for_shop/osaka_recolle.jpg";
+img[2] = "/user_data/rectangle_bn_for_shop/300x250_version01.gif";
+img[3] = "/user_data/rectangle_bn_for_shop/products300x250.jpg";
+img[4] = "/user_data/rectangle_bn_for_shop/recruit.jpg";
+img[5] = "/user_data/rectangle_bn_for_shop/300x250_version02.gif";
+img[6] = "/user_data/rectangle_bn_for_shop/freemanonline_bn.jpg";
+n = Math.floor(Math.random()*jmp.length);
+document.write("<a href='"+jmp[n]+"' target='_blank' rel='noopener noreferrer'>");
+document.write("<img src='"+img[n]+"' border='0' width='100%'>");
+document.write("</a>");
+//-->
+</script>
+</div><!-- ▲TOPページ用レクタングル広告 (COAT&EMBRACE以外) --><!-- ▼TOPページ用レクタングル広告 (COAT&EMBRACE) --><style>
+.bn_area {
+background:#e4e4e4;
+}
+
+.bn_area img {
+margin-bottom:6px;
+}
+-->
+</style>
+
+<div class="bn_area">
+<script language="JavaScript">
+<!--
+// ランダムに画像を表示する
+jmp = new Array();
+img = new Array();
+// ジャンプ先のアドレス(数字は画像と対応)
+jmp[0] = "http://www.coat-embrace.com/";
+// 画像のアドレス(数字はジャンプ先のアドレスと対応)
+img[0] = "/user_data/rectangle_bn_for_shop/ckandem.jpg";
+n = Math.floor(Math.random()*jmp.length);
+document.write("<a href='"+jmp[n]+"' target='_blank'　rel='noopener noreferrer'>");
+document.write("<img src='"+img[n]+"' border='0' width='100%'>");
+document.write("</a>");
+//-->
+</script>
+</div><!-- ▲TOPページ用レクタングル広告 (COAT&EMBRACE) --><!-- ▼TOPページ用レクタングル広告 (degustation) --><style>
+.bn_area {
+background:#e4e4e4;
+}
+
+.bn_area img {
+margin-bottom:6px;
+}
+-->
+</style>
+
+<div class="bn_area">
+<script language="JavaScript">
+<!--
+// ランダムに画像を表示する
+jmp = new Array();
+img = new Array();
+// ジャンプ先のアドレス(数字は画像と対応)
+jmp[0] = "https://degustation.coat.co.jp/";
+// 画像のアドレス(数字はジャンプ先のアドレスと対応)
+img[0] = "/user_data/rectangle_bn_for_shop/degustation_coat.gif";
+n = Math.floor(Math.random()*jmp.length);
+document.write("<a href='"+jmp[n]+"' target='_blank'>");
+document.write("<img src='"+img[n]+"' border='0' width='100%'>");
+document.write("</a>");
+//-->
+</script>
+</div>
+<p align="right"><a href="http://www.coat.co.jp/user_data/link">リンク集はこちら</a></p><!-- ▲TOPページ用レクタングル広告 (degustation) --><!-- ▼利用ガイド -->
+<div class="block_outer"><div id="guide_area" class="block_body"><div class="list-group"><a href="/user_data/shoplist.php" class="list-group-item">取扱店舗一覧<span class="fa fa-angle-right pull-right"></span></a><a href="/entry/kiyaku.php" class="list-group-item">ご利用規約<span class="fa fa-angle-right pull-right"></span></a><a href="/order/" class="list-group-item">特定商取引法に基づく表記<span class="fa fa-angle-right pull-right"></span></a><a href="/guide/privacy.php" class="list-group-item">プライバシーポリシー<span class="fa fa-angle-right pull-right"></span></a><a href="https://www.coat.co.jp/user_data/contactus" class="list-group-item">お問い合わせ<span class="fa fa-angle-right pull-right"></span></a></div></div></div><!-- ▲利用ガイド --><p class="visible-xs"><button class="btn btn-default col-xs-4 toggle-offcanvas"><span class="glyphicon glyphicon-chevron-left"></span></button></p></div></div><!--offcanvas--></div><!--container-->
+
+<!--▼FOOTER-->
+
+<script type="text/javascript" src="/user_data/packages/bootstrap/js/jquery.equalheight.js"></script>
+<script>
+/*$(window).load(function(){
+  var height = $('#container').outerHeight();
+  height = height + 'px';
+  $('#leftcolumn').css('height',height);
+  $('#main_column').css('height',height);
+});*/
+
+
+$(document).ready(function () {
+    $('.footerbox').equalHeight();
+    $('.product_item').equalHeight();
+    $('.productContents>h3').equalHeight();
+});
+
+
+$(function() {
+	var topBtn = $('#page-top');	
+	topBtn.hide();
+	$(window).scroll(function () {
+		if ($(this).scrollTop() > 100) {
+			topBtn.fadeIn();
+		} else {
+			topBtn.fadeOut();
+		}
+	});
+	//スクロールしてトップ
+    topBtn.click(function () {
+		$('body,html').animate({
+			scrollTop: 0
+		}, 500);
+		return false;
+    });
+});
+</script>
+
+
+
+
+<style>
+<!--
+#footer_content div{
+padding:0 10px;
+}
+
+#footer_content ul{
+list-style-type:none;
+padding:0 0 0 10px;
+font-size:16px;
+}
+
+#footer_content li{
+padding:5px 0;
+}
+
+#footer_content h4{
+color:#999;
+font-size:150%;
+}
+
+#footer_content a{
+color:#e4e4e4;
+}
+
+/* page-top */
+#page-top {
+	position: fixed;
+	bottom: 20px;
+	right: 20px;
+	font-size: 77%;
+        z-index:999;
+}
+#page-top a {
+        background-color: rgba(102,102,102,0.5);
+	text-decoration: none;
+	color: #fff;
+	width: 80px;
+	padding: 20px 0;
+	text-align: center;
+	display: block;
+	border-radius: 5px;
+	-webkit-border-radius: 5px;
+	-moz-border-radius: 5px;
+}
+#page-top a:hover {
+	text-decoration: none;
+	background: #999;
+}
+
+/*==============================================*/
+/*● 画面の横幅が768pxから　=======================*/
+
+@media screen and (min-width: 768px) {
+
+#footer_content div{
+height:210px;
+}
+
+#footer_content ul{
+list-style-type:none;
+padding:0 0 0 10px;
+font-size:12px;
+}
+
+#footer_content li{
+padding:2px 0;
+}
+
+#footer_content h4{
+color:#999;
+font-size:120%;
+
+}
+
+-->
+</style>
+
+
+
+
+<p id="page-top"><a href="#header_wrap">PAGE TOP</a></p><div id="footer_wrap"><div id="footer" class="container"><div id="pagetop"><a href="#top">このページの先頭へ</a></div><!-- pagetop end --><div id="footer_content"class="row clearfix"><div class="col-lg-2 col-md-3 col-sm-4 col-xs-12" id="footerbox"><h4><a href="/">TOP</a></h4><h4><a href="/entry/kiyaku.php">新規会員登録</a></h4></div><div class="col-lg-2 col-md-3 col-sm-4 col-xs-12" id="footerbox"><h4>作品案内</h4><ul><li><a href="/products/list.php?product_status_id=247">今月の新作</a></li><li><a href="/products/list.php?product_status_id=249">先月の新作</a></li><li><a href="/products/list.php?product_status_id=340">先々月の新作</a></li><li><a href="/user_data/nextmonth">新作予告</a></li><li><a href="/user_data/release_archives">バックナンバー＆サンプル動画集</a></li></ul></div><div class="col-lg-2 col-md-3 col-sm-4 col-xs-12" id="footerbox"><h4>商品情報</h4><ul><li><a href="/user_data/label">レーベル一覧</a></li><li><a href="/user_data/model">モデル一覧</a></li><li><a href="/user_data/ranking">ランキング</a></li><li><a href="/products/list.php?product_status_id=253">セール商品</a></li><li><a href="/wppost/plg_WpPost_category.php?catid=3">販売終了商品</a></li></ul></div><div class="col-lg-2 col-md-3 col-sm-4 col-xs-12" id="footerbox"><h4>サポート</h4><ul><li><a href="/wppost/plg_WpPost_post.php">おしらせ</a></li><li><a href="/user_data/guide/">ご利用ガイド</a></li><li><a href="/user_data/faq.php">FAQ</a></li><li><a href="/user_data/contactus/">お問い合わせ</a></li><li><a href="/entry/kiyaku.php">利用規約</a></li></ul></div><div class="col-lg-2 col-md-3 col-sm-4 col-xs-12" id="footerbox"><h4>コミュニティ</h4><ul><li><a href="https://twitter.com/COAT_CO" target="_blank">Twitter</a></li><li><a href="http://blog.coat.co.jp" target="_blank">COAT OFFICIAL BLOG</a></li><li><a href="http://ameblo.jp/clubck/" target="_blank">コトブロ<br />（会員様限定ブログ）</a></li><li><a href="http://www.coat-embrace.com/"  target="_blank">COAT & EMBRACE <br /><small>　(COAT在籍モデルに逢える!!)</small></a></li><li><a href="https://degustation.coat.co.jp/"  target="_blank">Degustation <br /><small>　(アロマオイルマッサージサロン)</small></a></li></ul></div><div class="col-lg-2 col-md-3 col-sm-4 col-xs-12" id="footerbox"><h4>企業情報</h4><ul><li><a href="http://www.ck-download.com/"  target="_blank">CK DOWNLOAD<br />（ダウンロード販売サイト）</a></li><!--<li><a href="http://work.coat.co.jp/pd2/">【急募】撮影スタッフ</a></li>--><li><a href="/user_data/recruit.php">求人情報</a></li><li><a href="/user_data/shoplist.php">お取り扱い店舗</a></li><li><a href="/order/">特定商取引法に基づく表示</a></li><li><a href="/guide/privacy.php">プライバシーポリシー</a></li></ul></div></div>　<div id="copyright">Copyright ©&nbsp;1999-2026 CLUB CK&nbsp;&nbsp;COAT&nbsp;CORPORATION ltd. 無店舗性風俗特殊営業届出済み&nbsp;所轄：警視庁北沢警察署 受理番号：651号</div><!-- copyright end --></div><!-- footer end --></div><!-- footer_wrap end -->
+<!--▲FOOTER--></div></body><!-- ▲BODY部 エンド --></html>

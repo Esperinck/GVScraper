@@ -20,6 +20,7 @@ const STATIC_FILES = {
   "/favicon.svg": { file: "favicon.svg", type: "image/svg+xml" },
   "/favicon-32.png": { file: "favicon-32.png", type: "image/png" },
   "/apple-touch-icon.png": { file: "apple-touch-icon.png", type: "image/png" },
+  "/easter-egg.mp4": { file: "easter-egg.mp4", type: "video/mp4" },
 };
 
 const MIME_BY_EXT = {
@@ -351,9 +352,10 @@ export function createApp({ dataDir } = {}) {
         res,
         200,
         service.listFiles({
-          status: params.get("status") || "all",
-          q: params.get("q") || "",
-          rootId: params.get("rootId"),
+        status: params.get("status") || "all",
+        q: params.get("q") || "",
+        rootId: params.get("rootId"),
+        cover: params.get("cover") || "",
           limit: params.get("limit") || 50,
           offset: params.get("offset") || 0,
         }),
@@ -460,9 +462,9 @@ export function createApp({ dataDir } = {}) {
           baseHeaders(res, {
             "Content-Type": entry.type,
             "Content-Length": data.length,
-            "Cache-Control": "no-cache",
-            "Content-Security-Policy":
-              "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+          "Cache-Control": "no-cache",
+          "Content-Security-Policy":
+            "default-src 'self'; img-src 'self' data: blob:; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
           });
           res.writeHead(200);
           res.end(method === "HEAD" ? undefined : data);

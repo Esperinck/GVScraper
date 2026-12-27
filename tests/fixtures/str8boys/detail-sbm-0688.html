@@ -1,0 +1,3585 @@
+
+
+<!doctype html>
+<html lang="ja">
+<head prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# article: http://ogp.me/ns/article#">
+		
+	<!-- Google tag (gtag.js) -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-GCHV3RPP0H');
+</script>
+	
+	
+	
+
+	<link rel="icon" href="/Store/img/favicon.ico">
+	<link rel="apple-touch-icon" size="152x152" href="/Store/img/apple-touch-icon.png">
+
+	<meta charset="UTF-8">
+
+	
+	
+						
+						
+					
+	<title>STR8 BOYS公式動画配信サイト｜【THE FIRST TAKE-街ナンパ編-】【2発連続射精】東急ハンズ前でガチナンパ!!エロトークして裸にさせたらまさかのフルボッキだったスジ筋韓流系好青年26歳GET!! - </title>
+
+	
+	
+							
+			<meta name="description" content="ノンケ好きによるノンケ好きのためのノンケ専門映像配信メーカーSTR8 BOYSの公式動画配信サイト" />
+	
+	
+	<meta name="keywords" content="" />
+
+	
+	<meta property="og:url" content="https://***/" />
+	<meta property="og:type" content="article" />
+	<meta property="og:title" content="sitename" />
+	<meta property="og:description" content="" />
+	<meta property="og:site_name" content="Sitename" />
+	<meta property="og:image" content="https://***/Store/img/sitename_OGP.jpg" />
+	<meta name="twitter:card" content="summary_large_image"/>
+
+	<script src="/Store/js/jquery-1.12.4.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/js/bootstrap.min.js"></script>
+
+	<script>
+		$(function(){
+			// 任意のクラスをtoggle付与するjs
+			/* 例
+				<div class="js-toggle-class" data-toggle-class="hoge" data-target-id="fuga">たにんを変える</div>
+				<div id="fuga">ぼくにhogeクラスがついたり消えたりする</div>
+				<div class="js-toggle-class" data-toggle-class="hoge">自分にhogeクラスがついたり消えたりする</div>
+			*/
+			// class="js-toggle-class" 発火トリガー
+			// data-toggle-class="show" 付与を切り替えるクラス名
+			// data-target-id="targetId" 付与対象の要素のIDセレクタ 省略されている場合自身
+			$('.js-toggle-class').on('click', function(){
+				const data = $(this).data();
+				let toggleClass = data['toggleClass'];
+				let target;
+				// 対象が指定されている場合
+				if(data['targetId']){
+					target = $('#'+ data['targetId']);
+				}else{
+					target = $(this);
+				}
+				if($(target).hasClass(toggleClass)){
+					$(target).removeClass(toggleClass);
+				}else{
+					$(target).addClass(toggleClass);
+				}
+			});
+			// 任意のクラスを切り替えるjs
+			// タブ切替で使用
+			$(function(){
+				$('.js-switch-class').on('click', function(){
+					const data = $(this).data();
+					const target = $('#'+ data['target']);
+					const regexp = new RegExp(data['group'] + '.*', 'g');
+					const addClass = data['group'] + '-' + data['class'];
+					//groupから始まるclassを外す
+					$(target).removeClass(function(index, className) {
+						return (className.match(regexp) || []).join(' ');
+					});
+					// classを付与
+					$(target).addClass(addClass);
+				});
+			});
+		});
+		
+	</script>
+
+	
+	<script src="/Store/js/main.js"></script>
+	
+	
+	
+	
+	
+	
+			
+		<meta name="description" content="{$contentsData.meta_lead|escape:'html'}">
+		<meta name="keywords" content="{$meta_keywords|escape:'html'}">
+		<script>
+			function sendSampleRequest(contents_id,userid,category_id,file){
+				$.get("send.php", {cid: contents_id, uid: userid, ca_id: category_id, file: file, sample: 1});
+			}
+			// ダウンロードリクエスト数記録用Js
+			function sendDlRequest(contents_id,userid,category_id,file,link){
+				$.get("send.php", {cid: contents_id, uid: userid, ca_id: category_id, file: file});
+				location.href = link;
+			}
+			// ストリーミング再生要求数記録用Js
+			function sendStRequest(contents_id,userid,category_id,file){
+					$.get("send.php", {cid: contents_id, uid: userid, ca_id: category_id, file: file});
+			}
+			function addCart(id){
+				var id = id;
+				var delivery_type = null;
+				var delivery_type_button = document.getElementsByName( "delivery_type" ) ;
+				delivery_type_button = Array.from( delivery_type_button ) ;
+				delivery_type_button.forEach(function(radio) {
+					if(radio.checked) {
+						delivery_type = radio.value;
+					}
+				});
+				$.ajax({
+					url: 'ajax_edit_cart.php',
+					type:'POST',
+					dataType: 'json',
+					data: {
+						op: "add",
+						contents_id: id,
+						delivery_type: delivery_type,
+					},
+				}).done(function(data){
+					document.getElementsByClassName("cartpoint")[0].textContent = data["item_count"];
+				}).fail(function(msg, XMLHttpRequest, textStatus, errorThrown){
+					alert('エラーが発生しました');
+				});
+			}
+
+			function addFavorite(contents_id,series_id){
+				var contents_id = contents_id;
+				var series_id = series_id;
+				$.ajax({
+					url: 'ajax_edit_favorite.php',
+					type:'POST',
+					dataType: 'json',
+					data: {
+						op: "add",
+						contents_id: contents_id,
+						series_id: series_id,
+					},
+				}).done(function(data){
+					if(data["favorited"]){
+						//お気に入り登録済みの表示
+						var target = document.querySelector('.detail-price-checkbox .favorite');
+						target.classList.add("on");
+						var target = document.querySelector('.detail-price-checkbox .favorite > *');
+						target.innerHTML = "お気に入りに登録済";
+
+						//お気に入り登録数の表示
+						document.getElementsByClassName("favorite-count")[0].textContent = "お気に入り登録数 " + data["favoriteCount"];
+					}
+				}).fail(function(msg, XMLHttpRequest, textStatus, errorThrown){
+					alert('エラーが発生しました');
+				});
+			}
+			// レビューの削除
+			function deleteReview(){
+				$('form[name="form_review"] > input[name="op"]').val("delete_review");
+				$('form[name="form_review"]').submit();
+			}
+		</script>
+		<script src="../../../Store/js/pick_jtyunc.js"></script>
+
+<style>
+	/*20230502修正*/
+	#Contents_main.edit .page-detail #detail .detailblock01 .detailleft .detailblockinner .innerleft {
+    width: 260px;
+}
+	.thumsP001{
+		width: 180px;
+		max-height: 103px;
+		    margin: 0 5px 10px 5px;
+		overflow: hidden;
+	}
+	/*20230510 ホバーとスワイプ*/
+	#Contents_main.edit .common-contents-list .id-contents-wrap > .id-wrap > a.id-image {    
+    width: 230px;
+    height: calc(230px * 9/16);
+    overflow: hidden;
+		display: block;
+}
+	#Contents_main.edit .common-contents-list .id-contents-wrap > .id-wrap > .id-image > img {
+    margin: 0 auto;
+    width: 230px;
+    height: calc(230px * 9/16);
+    min-width: auto;
+    min-height: auto;
+    /* max-height: 100px; */
+}
+	/*20230510 ホバーとスワイプ*/
+	#Contents_main.edit .page-detail #detail .detailblock01 .detailleft .detailblockinner .innerleft .photoblock {
+        width: 240px;
+    max-width: 240px;
+    height: calc(240px * 9/16);
+		overflow: hidden;
+}
+	/*
+	#Contents_main.edit .page-detail #detail .detailblock01 .detailleft .detailblockinner .innerleft .photoblock img {
+        width: 240px;
+    max-width: 240px;
+    height: calc(240px * 9/16);
+}
+	*/
+	
+	.innerleft {
+    width: 100%;
+}
+	
+	#Body_all .common-contents-list .id-contents-wrap > .id-wrap > .id-image > img {
+		    width: 230px !important;
+    height: calc(230px * 9/16) !important;
+}
+	
+	
+		#Contents_main.edit .common-contents-list .slick-slide {
+    width: 230px !important;
+}
+	
+	
+	
+		#detail .thumbsblock .thumboxgrid img {
+    width: 185px;
+    height: 105px;
+}
+	
+	/*20230510 ホバーとスワイプ*/
+	#list_thum_main .thumbox .photoblock img.ListThumImg01{
+	display: block;
+	
+	}
+	#detail .detailblock01 .detailleft .detailblockinner .innerleft .photoblock  > a.popup-img > img.ListThumImg01 {
+	display: block;
+	}
+	#detail .detailblock01 .detailleft .detailblockinner .innerleft .photoblock > a.popup-img:hover > img.ListThumImg01 {
+	display: none;
+	}
+#Contents_main.edit .common-contents-list .id-contents-wrap > .id-wrap > a.id-image:hover > img.ListThumImg01{
+	display: none;
+	
+	}
+#Contents_main.edit .common-contents-list .id-contents-wrap > .id-wrap > a.id-image > img.ListThumImg02{
+	
+	}
+	/*20230510 ホバーとスワイプ*/
+	
+	
+	@media only screen and (max-width: 599px) {
+	.thumsP001{
+		width: 47%;
+		height: 88px;
+		margin: 0 5px 10px 5px;
+		overflow: hidden;
+	}
+		#detail .thumbsblock .thumboxgrid img {
+    width: 100%;
+    max-width: initial;
+    height: auto;
+}
+		
+		#Contents_main.edit .page-detail #detail .detailblock01 .detailleft .detailblockinner {
+    flex-direction: column;
+}
+		.innerleft {
+			    width: 100% !important;
+    padding-right: 0 !important;
+}
+	#Contents_main.edit .page-detail #detail .detailblock01 .detailleft .detailblockinner .innerleft .photoblock {
+    width: 100%;
+		max-width: 100%;
+    height: calc(100vw * 9/16 - 18px);
+		overflow: hidden;
+}
+		/*
+	#Contents_main.edit .page-detail #detail .detailblock01 .detailleft .detailblockinner .innerleft .photoblock img {
+    width: 100%;
+		max-width: 100%;
+    height: calc(100vw * 9/16 - 32px);
+}
+		*/
+	#Body_all .common-contents-list .id-contents-wrap > .id-wrap > .id-image > img {
+    margin: 0 auto;
+    width: auto;
+    height: auto;
+    min-width: auto;
+    min-height: auto;
+    max-width: 100%;
+    width: 95px;
+    height: calc(95px * 9/16);
+}
+		#Body_all .common-contents-list .id-contents-wrap > .id-wrap > .id-image > img {
+    margin: 0 auto;
+    width: auto;
+    height: auto;
+    min-width: auto;
+    min-height: auto;
+    max-width: 100%;
+    width: 100%;
+    height: calc(95px * 9/16);
+}
+	}
+	/*20230502修正*/
+	
+		
+	#Contents_main.edit .page-list .thumbox .photoblock {
+		    width: 100%;
+    height: calc(230px * 9/16);
+}
+		
+#Contents_main.edit .common-contents-list .id-contents-wrap > .id-wrap > a.id-image img {
+    width: 100% !important;
+    height: calc(230px * 9/16);
+}
+		
+</style>
+	
+
+	
+	
+	<script>
+		$(document).on("click", ".drawer-toggle", function() {
+  $('html, body').toggleClass('Hmfixed');
+});
+	</script>
+	<style>
+		.Hmfixed {
+    overflow: auto;
+    height: 100%;
+}
+	</style>
+</head>
+
+<!-- リンクの遷移先URLと絞り込み用のパラメータ -->
+
+<!-- 購入したコンテンツを対象とする場合 -->
+
+<body id="Body_all" class="drawer drawer--left ">
+	<!-- Google Tag Manager (noscript) -->
+	<noscript><iframe src="https://www.googletagmanager.com/gtag/js?id=G-GCHV3RPP0H"
+	height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+	<!-- End Google Tag Manager (noscript) -->
+	<div id="Contents_all">
+		<header class="base-header">
+			<div class="id-menu-box">
+				<div class="id-left">
+					
+					<div class="id-menu sp-hid" role="banner">
+						<button type="button" class="drawer-toggle drawer-hamburger">
+							<span class="sr-only">toggle navigation</span>
+							<span class="drawer-hamburger-icon"></span>
+						</button>
+						<nav class="drawer-nav" role="navigation">
+							<div class="drawer-menu">
+								
+								
+
+
+
+
+
+
+<div class="common-search-link-list  sp-hid">
+								
+	
+	<ul>
+								
+		<li class="id-list drawer-dropdown">
+						<a class="drawer-menu-item id-headline cat" href="/index.php?cid=1">
+							TOP
+						</a>
+					</li>
+								
+		<li class="id-list drawer-dropdown">
+						<a class="drawer-menu-item id-headline cat" href="/Store/list.php?cid=1">
+							ALL<br>作品一覧
+						</a>
+					</li>
+								
+		<li class="id-list drawer-dropdown">
+						<a class="drawer-menu-item id-headline cat" href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=6">
+							SERIES<br>シリーズ一覧
+						</a>
+					</li>
+								
+		<li class="id-list drawer-dropdown">
+						<a class="drawer-menu-item id-headline cat" href="/Store/guide.php">
+							GUIDE<br>ご利用方法
+						</a>
+					</li>
+								
+		<li class="id-list drawer-dropdown">
+						<a class="drawer-menu-item id-headline cat" href="/Store/faq.php">
+							FAQ<br>よくある質問
+						</a>
+					</li>
+						
+		
+		
+					
+		
+																			
+		
+																			
+		
+															<li class="id-ranking drawer-dropdown">
+							<a class="drawer-menu-item id-headline" href="" data-toggle="dropdown">
+								RANKINGから探す
+							</a>
+							<ul class="drawer-dropdown-menu id-link-list">
+								<li>
+									<a href="/Store/ranking.php?op=condition&page=1&cid=1&period=3">
+										作品ランキング
+									</a>
+								</li>
+							</ul>
+						</li>
+															
+		
+																			
+		
+																			
+		
+		
+				
+					
+								<li class="id-genre drawer-dropdown">
+					<a class="drawer-menu-item id-headline" href="" data-toggle="dropdown">
+						PLAY LISTから探す
+					</a>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=1&keywords=">
+									手コキ・フェラ(712)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=2&keywords=">
+									男女SEX(126)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=4&keywords=">
+									オナニー(95)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=3&keywords=">
+									カラミ(90)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=9&keywords=">
+									目隠し/SM(45)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=131&keywords=">
+									独占配信(36)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=5&keywords=">
+									SEX(35)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=8&keywords=">
+									潮吹き(34)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=10&keywords=">
+									総集編/未公開(32)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=7&keywords=">
+									マッサージ(28)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=12&keywords=">
+									その他(18)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=6&keywords=">
+									盗撮(17)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=11&keywords=">
+									複数(7)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=129&keywords=">
+									限定配信(3)
+								</a>
+							</li>
+												<li class="id-list-link">
+							<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=1">
+								PLAY LIST一覧へ
+							</a>
+						</li>
+					</ul>
+				</li>
+						
+					
+	
+					
+	
+	
+	
+					
+								<li class="id-list drawer-dropdown">
+					<a class="drawer-menu-item id-headline" href="" data-toggle="dropdown">
+						MODEL TYPEから探す
+					</a>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=31&keywords=">
+									ジャニ系(648)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=39&keywords=">
+									巨根(470)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=43&keywords=">
+									スジ筋(341)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=37&keywords=">
+									少年(339)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=45&keywords=">
+									童顔(335)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=33&keywords=">
+									体育会系(323)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=38&keywords=">
+									好青年(299)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=42&keywords=">
+									素朴系(237)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=32&keywords=">
+									マッチョ(227)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=54&keywords=">
+									顔出しNG(203)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=46&keywords=">
+									韓流(186)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=40&keywords=">
+									細身(185)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=44&keywords=">
+									イモ系(117)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=34&keywords=">
+									ヤンチャ系(101)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=35&keywords=">
+									スポユニ(81)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=36&keywords=">
+									競泳パンツ(62)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=41&keywords=">
+									スーツ(24)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=47&keywords=">
+									その他(17)
+								</a>
+							</li>
+												<li class="id-list-link">
+							<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=2">
+								MODEL TYPE一覧へ
+							</a>
+						</li>
+					</ul>
+				</li>
+						
+					
+	
+					
+	
+	
+	
+					
+								<li class=" drawer-dropdown">
+					<a class="drawer-menu-item id-headline" href="" data-toggle="dropdown">
+						MAKERから探す
+					</a>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=130&keywords=">
+									STR8 BOYS(633)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=75&keywords=">
+									GOKUMEN(172)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=123&keywords=">
+									LazySLiMe(79)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=72&keywords=">
+									JIM PROJECT(10)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=110&keywords=">
+									StudioVoltage(7)
+								</a>
+							</li>
+												<li class="id-list-link">
+							<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=4">
+								MAKER一覧へ
+							</a>
+						</li>
+					</ul>
+				</li>
+						
+					
+	
+					
+	
+	
+	
+					
+					
+						
+		<li class="id-list drawer-dropdown">
+			<a class="drawer-menu-item id-headline" href="" data-toggle="dropdown">
+				STATUSから探す
+			</a>
+			<ul class="drawer-dropdown-menu id-link-list">
+				<li>
+					<a href="/Store/list.php?cid=1&sort_type=1">
+						新着
+					</a>
+				</li>
+				<li>
+					<a href="/Store/list.php?cid=1&sort_type=7">
+						最新作
+					</a>
+				</li>
+				
+				
+								<li>
+					<a href="/Store/list.php?cid=1&sort_type=8">
+						開催中のセール
+					</a>
+				</li>
+								<li class="id-list-link">
+					<a href="/Store/list.php?cid=1">
+						作品一覧へ
+					</a>
+				</li>
+			</ul>
+		</li>
+	
+				<li class="id-actor drawer-dropdown">
+					
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=6" class="id-headline cat">SERIESから探す<span>></span></a>
+
+				</li>
+						
+	
+					
+	
+	
+	
+					
+					
+					
+	
+								<li class="id-actor drawer-dropdown">
+					
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=5" class="id-headline cat">MODEL NAMEから探す<span>></span></a>
+
+				</li>
+						
+	
+	
+	
+							
+		
+	</ul>
+</div>
+
+
+<div class="common-search-link-list  pc-hid">
+	<ul>
+									<li class="id-genre">
+					<h3 class="id-headline">
+						PLAY LISTから探す
+					</h3>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=1&keywords=">
+									手コキ・フェラ(712)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=2&keywords=">
+									男女SEX(126)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=4&keywords=">
+									オナニー(95)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=3&keywords=">
+									カラミ(90)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=9&keywords=">
+									目隠し/SM(45)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=131&keywords=">
+									独占配信(36)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=5&keywords=">
+									SEX(35)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=8&keywords=">
+									潮吹き(34)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=10&keywords=">
+									総集編/未公開(32)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=7&keywords=">
+									マッサージ(28)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=12&keywords=">
+									その他(18)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=6&keywords=">
+									盗撮(17)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=11&keywords=">
+									複数(7)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=129&keywords=">
+									限定配信(3)
+								</a>
+							</li>
+											</ul>
+					<div class="id-list-link alllist">
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=1">
+							PLAY LIST一覧へ
+						</a>
+					</div>
+				</li>
+							<li class="id-list">
+					<h3 class="id-headline">
+						MODEL TYPEから探す
+					</h3>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=31&keywords=">
+									ジャニ系(648)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=39&keywords=">
+									巨根(470)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=43&keywords=">
+									スジ筋(341)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=37&keywords=">
+									少年(339)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=45&keywords=">
+									童顔(335)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=33&keywords=">
+									体育会系(323)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=38&keywords=">
+									好青年(299)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=42&keywords=">
+									素朴系(237)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=32&keywords=">
+									マッチョ(227)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=54&keywords=">
+									顔出しNG(203)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=46&keywords=">
+									韓流(186)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=40&keywords=">
+									細身(185)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=44&keywords=">
+									イモ系(117)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=34&keywords=">
+									ヤンチャ系(101)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=35&keywords=">
+									スポユニ(81)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=36&keywords=">
+									競泳パンツ(62)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=41&keywords=">
+									スーツ(24)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=47&keywords=">
+									その他(17)
+								</a>
+							</li>
+											</ul>
+					<div class="id-list-link alllist">
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=2">
+							MODEL TYPE一覧へ
+						</a>
+					</div>
+				</li>
+							<li class="">
+					<h3 class="id-headline">
+						MAKERから探す
+					</h3>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=130&keywords=">
+									STR8 BOYS(633)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=75&keywords=">
+									GOKUMEN(172)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=123&keywords=">
+									LazySLiMe(79)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=72&keywords=">
+									JIM PROJECT(10)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=110&keywords=">
+									StudioVoltage(7)
+								</a>
+							</li>
+											</ul>
+					<div class="id-list-link alllist">
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=4">
+							MAKER一覧へ
+						</a>
+					</div>
+				</li>
+							<li class="id-actor">
+					<h3 class="id-headline">
+						SERIESから探す
+					</h3>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=13&keywords=">
+									THE FIRST TAKE(275)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=14&keywords=">
+									欲情〜ノンケの本性〜(99)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=15&keywords=">
+									ATHLETE(34)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=17&keywords=">
+									B-SIDE COLLECTION(22)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=138&keywords=">
+									BACK TRACK BOYS(22)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=128&keywords=">
+									THEノンケ喰い!(19)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=18&keywords=">
+									oil Ero Massage(17)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=16&keywords=">
+									巨根マニア(13)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=113&keywords=">
+									BEST OF STR8 BOYS(4)
+								</a>
+							</li>
+											</ul>
+					<div class="id-list-link alllist">
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=6">
+							SERIES一覧へ
+						</a>
+					</div>
+				</li>
+							<li class="id-actor">
+					<h3 class="id-headline">
+						MODEL NAMEから探す
+					</h3>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=63&keywords=">
+									JIM(13)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=59&keywords=">
+									STR8 BOYS3(10)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=21&keywords=">
+									奏多-KANATA-(9)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=55&keywords=">
+									STR8 BOYS1(9)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=48&keywords=">
+									SYUTO(8)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=56&keywords=">
+									STR8 BOYS2(8)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=65&keywords=">
+									翔琉-KAKERU-(8)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=107&keywords=">
+									瑠衣-RUI-(8)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=108&keywords=">
+									KAI(8)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=115&keywords=">
+									直輝-NAOKI-(8)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=25&keywords=">
+									MINATO(7)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=28&keywords=">
+									大輔-DAISUKE-(7)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=77&keywords=">
+									STR8 BOYS5(7)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=133&keywords=">
+									巨根1(7)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=23&keywords=">
+									HAYATO(6)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=51&keywords=">
+									JIN(6)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=62&keywords=">
+									陵介-RYOSUKE-(6)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=120&keywords=">
+									RYUGA(6)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=26&keywords=">
+									碧人-AOTO-(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=30&keywords=">
+									太賀-TAIGA-(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=60&keywords=">
+									ゆうあ-YUA-(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=106&keywords=">
+									蒼真-SOMA-(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=125&keywords=">
+									春馬-HARUMA-(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=126&keywords=">
+									涼真-RYOMA-(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=139&keywords=">
+									SHOTA(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=142&keywords=">
+									STR8 BOYS17(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=143&keywords=">
+									YUMA(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=71&keywords=">
+									樹-ITSUKI-(4)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=101&keywords=">
+									健太郎-KENTARO-(4)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=121&keywords=">
+									STR8BOYS9(4)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=134&keywords=">
+									TSUKASA(4)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=140&keywords=">
+									STR8 BOYS15(4)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=151&keywords=">
+									LEO(4)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=150&keywords=">
+									STR8 BOYS21(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=24&keywords=">
+									AKITO(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=29&keywords=">
+									RYOSUKE(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=61&keywords=">
+									SYUN(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=66&keywords=">
+									将騎-MASAKI-(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=118&keywords=">
+									STR8BOYS7(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=124&keywords=">
+									STR8BOYS8(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=127&keywords=">
+									STR8 BOYS 10(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=132&keywords=">
+									STR8 BOYS11(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=144&keywords=">
+									YAMATO(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=148&keywords=">
+									STR8 BOYS19(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=152&keywords=">
+									STR8 BOYS22(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=135&keywords=">
+									STR8 BOYS12(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=22&keywords=">
+									REN(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=53&keywords=">
+									Reiya(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=69&keywords=">
+									STR8 BOYS4(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=76&keywords=">
+									陸-RIKU-(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=141&keywords=">
+									STR8 BOYS16(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=145&keywords=">
+									HARUTO(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=146&keywords=">
+									STR8 BOYS20(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=147&keywords=">
+									STR8 BOYS18(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=153&keywords=">
+									STR8 BOYS23(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=154&keywords=">
+									STR8 BOYS24(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=136&keywords=">
+									STR8 BOYS13(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=137&keywords=">
+									STR8 BOYS14(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=27&keywords=">
+									海-UMI-(1)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=52&keywords=">
+									陳光(1)
+								</a>
+							</li>
+											</ul>
+					<div class="id-list-link alllist">
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=5">
+							MODEL NAME一覧へ
+						</a>
+					</div>
+				</li>
+							<li class="id-list id-status">
+			<h3 class="id-headline">
+				STATUSから探す
+			</h3>
+			<ul class="id-link-list">
+				<li>
+					<a href="/Store/list.php?cid=1&sort_type=1">
+						新着
+					</a>
+				</li>
+				<li>
+					<a href="/Store/list.php?cid=1&sort_type=7">
+						最新作
+					</a>
+				</li>
+				
+				
+								<li>
+					<a href="/Store/list.php?cid=1&sort_type=8">
+						開催中のセール
+					</a>
+				</li>
+							</ul>
+				<div class="id-list-link alllist">
+					<a href="/Store/list.php?cid=1">
+						作品一覧へ
+					</a>
+				</div>
+		</li>
+									
+		
+		
+		
+	<li>
+	<div class="TWtimeline">
+	<a class="twitter-timeline" href="https://twitter.com/str8boys2021?ref_src=twsrc%5Etfw" data-height="500">Tweets by TwitterJP</a> <script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
+</div>
+		</li>
+		<li>
+	<div class="QRcontainer">
+	<a href="#"><img src="/Store/img/common/side_qr.svg"></a>
+</div>
+		</li>
+	</ul>
+</div>
+							</div>
+						</nav>
+					</div>
+					
+					<!--
+					<div class="id-logo-sq pc-hid">
+						<a href="/"><img src="/Store/img/common/main_logo_sq.svg?20261214102706" alt="" width="100"/>
+						</a>
+					</div>
+					-->
+					<div class="id-logo">
+						<a href="/"><img src="/Store/img/common/logo.svg?20261214102706" alt="" width="100" height="25"/>
+						</a>
+						
+					</div>
+				</div>
+				<ul class="id-right">
+					
+					<li class="base-header-menu-search id-search">
+						
+						<div class="id-pc pc-hid">
+							<form id="search_pop" class="id-pc-form common-form" action="/Store/list.php">
+								<div class="common-search-box">
+									<input id="sbox_pop" class="id-textarea" type="text" name="keywords" placeholder="キーワードから探す">
+									<input id="sbtn_pop" class="id-button-main" type="submit" value="" />
+								</div>
+								<input type="hidden" name="cid" value="1">
+								<input type="hidden" name="scid" value="">
+								<input type="hidden" name="avid" value="">
+								<input type="hidden" name="purchased_contents" value="" />
+							</form>
+						</div>
+						
+						<div class="id-sp sp-hid">
+							<div class="base-header-menu-icon id-search serchbtn">
+								<a href="#searchContainer" class="id-wrap popup-search">
+									<span class="id-label">検索</span>
+								</a>
+							</div>
+							<div id="searchContainer" class="mfp-hide">
+								<div class="base-header-search-popup-wrap">
+									<form id="search_pop" class="id-sp-form common-form" action="/Store/list.php">
+										<div class="common-search-box">
+											<input id="sbox_pop" class="id-textarea" type="text" name="keywords" placeholder="キーワードから探す">
+											<input id="sbtn_pop" class="id-button-main" type="submit" value="" />
+										</div>
+										<!--
+										<div class="id-redio">
+																							<label>
+													<input type="radio" name="cid" value="1" checked>
+													<span> 作品一覧</span>
+												</label>
+																					</div>
+										-->
+										<input type="hidden" name="scid" value="">
+										<input type="hidden" name="avid" value="">
+										<input type="hidden" name="purchased_contents" value="" />
+									</form>
+								</div>
+							</div>
+						</div>
+					</li>
+					
+					<li class="base-header-menu-icon id-favorite pc-hid">
+						<a class="id-wrap" href="/Store/favorite.php">
+							<span class="id-label">お気に入り一覧</span>
+						</a>
+					</li>
+					
+										
+					<li class="base-header-menu-icon id-cart">
+						<a class="id-wrap" href="/Store/cart.php?it=2">
+							<span class="id-badge cartpoint">
+															</span>
+							<span class="id-label">カート</span>
+						</a>
+					</li>
+					
+											<li class="base-header-menu-icon id-login">
+							<a class="id-wrap" href="/Store/login.php">
+								<span class="id-label">ログイン</span>
+							</a>
+						</li>
+						<li class="base-header-menu-icon id-req">
+							<a class="id-wrap" href="/Store/member_request.php">
+								<span class="id-label">新規会員登録<span class="pc-hid">NEW MEMBER</span></span>
+							</a>
+						</li>
+									</ul>
+			</div>
+			
+			
+			<!-- 月額 -->
+													
+			
+			
+													
+			
+
+			<ul class="base-header-link-list pc-hid">
+									<li>
+						<a href="/index.php?cid=1">
+							ホーム<br>HOME
+						</a>
+					</li>
+									<li>
+						<a href="/Store/list.php?cid=1">
+							作品一覧<br>MOVIE
+						</a>
+					</li>
+									<li>
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=6">
+							シリーズ一覧<br>SERIES
+						</a>
+					</li>
+									<li>
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=4">
+							メーカー一覧<br>MAKER
+						</a>
+					</li>
+									<li>
+						<a href="/Store/guide.php">
+							ご利用方法<br>GUIDE
+						</a>
+					</li>
+									<li>
+						<a href="/Store/faq.php">
+							よくある質問<br>FAQ
+						</a>
+					</li>
+							</ul>
+			
+					</header>
+
+		
+		<div id="Contents_right">
+			<div id="Contents_right_wrap">
+
+
+<!-- コンテンツ -->
+<div id="Contents_main" class="edit">
+	
+	<!--パンクズ-->  
+<div class="breadcrumb01">
+   <!-- リンクの遷移先URL -->
+            
+   <!-- 購入したコンテンツのみの場合 -->
+      
+   <ul class="breadcrumbs">
+      <li><a href="/">Home</a></li>
+                   <li><a href="/index.php?cid=1">作品一覧</a></li>
+                        </ul>
+</div>
+
+
+
+	<div id="top" class="common-contents-wrap page-detail">
+		<div id="detail">
+			<div class="detailblock01">
+				<div class="detailleft">
+					<h1>
+						【THE FIRST TAKE-街ナンパ編-】【2発連続射精】東急ハンズ前でガチナンパ!!エロトークして裸にさせたらまさかのフルボッキだったスジ筋韓流系好青年26歳GET!!
+					</h1>
+							<div class="MainPhotoblock pc-hid">
+								<a href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/0.jpg" class="popup-img">
+						
+							<!--20230502修正 ロールオーバー時の画像指定を正しくする必要あり-->									
+					<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/0s.jpg?20261214102706" alt="" class="ListThumImg01"/>
+						
+							<!--20230502修正-->
+								</a>
+							</div>
+					
+					
+					
+					
+					
+							
+							
+							
+							<div class="MainPhotoblock pc-hid">
+						
+							<!--20230502修正 ロールオーバー時の画像指定を正しくする必要あり-->									
+					
+							
+							
+							
+							<!--20230502修正-->
+														<div class="sampleblock popup-sample-mov pc-hid" style="opacity: .5; width: 100%; background: url(https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/1s.jpg); background-size: cover; background-repeat-x: no-repeat; background-position: center center;">
+								<img src="img/common/icon_sample_play.svg?20261214102706" alt="" class="id-icon">
+										<!-- span>無料サンプル動画を見る</span -->
+							</div>
+							
+							</div>
+												
+					
+					
+					
+					
+					<div class="detailblockinner">
+							<!--20230502修正-->
+						<span class="sp-hid">
+						<div class="innerleft">
+								
+							<!--20230502修正-->
+							<div class="photoblock">
+								<a href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/1s.jpg" class="popup-img">
+						
+							<!--20230502修正 ロールオーバー時の画像指定を正しくする必要あり-->									
+					<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/0s.jpg?20261214102706" alt="" class="ListThumImg01"/>
+					<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/1s.jpg" alt="" class="ListThumImg02"/>
+						
+							<!--20230502修正-->
+								</a>
+							</div>
+							
+							
+							
+							
+							
+							<div class="MainPhotoblock sp-hid">
+						
+							<!--20230502修正 ロールオーバー時の画像指定を正しくする必要あり-->	
+							<!--20230502修正-->
+														<div class="sampleblock popup-sample-mov sp-hid" style="opacity: .5; width: 100%; background: url(https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/1s.jpg); background-size: cover; background-repeat-x: no-repeat; background-position: center center;">
+								<img src="img/common/icon_sample_play.svg?20261214102706" alt="" class="id-icon">
+										<!-- span>無料サンプル動画を見る</span -->
+							</div>
+							
+							</div>
+														<div class="clear"></div>
+							
+						</div>
+						</span>
+						<div id="sample001" class="samplevideoblock mfp-hide">
+							<video id="sample_video" class="video-js vjs-default-skin" controls poster="" data-setup="{}">
+								<source src="https://d13f29uuqlgz89.cloudfront.net/movies/SBM-0688/sample.mp4" type="video/mp4" style="width: 100%; height: auto; position: absolute;">
+								</source>
+							</video>
+						</div>	
+					
+						
+						<div class="innerright innerright0">
+														
+							
+							<div class="DetailInfContSmpl">
+								
+							<div class="DICleft">
+
+							<div class="favorite-count pc-hid">
+								お気に入り登録数 25
+							</div>
+								
+							<ul class="detail-table-list">
+																	<li class="pc-hid">
+										<dl>
+											<dt>品番</dt>
+											<dd>SBM-0688</dd>
+										</dl>
+									</li>
+																									<li class="pc-hid">
+										<dl>
+											<dt>SERIES</dt>
+											<dd>
+																									<a href="list.php?cid=1&avid=13">THE FIRST TAKE</a>
+																							</dd>
+										</dl>
+									</li>
+																									<li class="pc-hid">
+										<dl>
+											<dt>PLAY LIST</dt>
+											<dd>
+																									<a href="list.php?cid=1&avid=1">手コキ・フェラ</a>
+																									 ,&nbsp; <a href="list.php?cid=1&avid=4">オナニー</a>
+																							</dd>
+										</dl>
+									</li>
+																									<li class="pc-hid">
+										<dl>
+											<dt>MODEL TYPE</dt>
+											<dd>
+																									<a href="list.php?cid=1&avid=38">好青年</a>
+																									 ,&nbsp; <a href="list.php?cid=1&avid=42">素朴系</a>
+																									 ,&nbsp; <a href="list.php?cid=1&avid=43">スジ筋</a>
+																									 ,&nbsp; <a href="list.php?cid=1&avid=46">韓流</a>
+																							</dd>
+										</dl>
+									</li>
+																																	<li class="pc-hid">
+										<dl>
+											<dt>レーベル</dt>
+											<dd>
+																									<a href="list.php?cid=1&avid=130">STR8 BOYS</a>
+																							</dd>
+										</dl>
+									</li>
+																																																	<li class="pc-hid">
+										<dl>
+											<dt>公開日</dt>
+																							<dd>2026/10/18</dd>
+																					</dl>
+									</li>
+																																									<li class="pc-hid">
+										<dl>
+											<dt>TIME</dt>
+											<dd>21分</dd>
+										</dl>
+									</li>
+																
+														
+								
+								
+							</ul>
+								</div>
+
+							<div class="detailtextblock pc-hid">
+								<div class="text">
+									<div class="cp_container">
+										<div class="id-title">
+											説明文
+										</div>
+										<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN" "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html><body><p>175cm65kg26&#27507;/&#26481;&#24613;&#12495;&#12531;&#12474;&#12395;&#20632;&#12434;&#36023;&#12356;&#12395;&#26469;&#12390;&#12356;&#12383;&#12356;&#12363;&#12395;&#12418;&#28165;&#26970;&#12391;&#33853;&#12385;&#30528;&#12356;&#12383;&#38640;&#22258;&#27671;&#12398;&#29245;&#12420;&#12363;&#22909;&#38738;&#24180;&#12434;&#28171;&#35895;&#12391;GET!!&#32076;&#39443;&#20154;&#25968;30&#20154;&#36229;&#12360;&#12398;&#12516;&#12522;&#12481;&#12531;&#12367;&#12435;!!&#12414;&#12373;&#12363;10&#26085;&#38291;&#12418;&#25244;&#12356;&#12390;&#12394;&#12356;&#12425;&#12375;&#12356;!!&#30456;&#24403;&#12512;&#12521;&#12512;&#12521;&#12375;&#12390;&#12356;&#12427;&#12398;&#12363;&#12414;&#12373;&#12363;&#12398;&#36523;&#20307;&#12481;&#12455;&#12483;&#12463;&#12391;&#26381;&#12434;&#33073;&#12356;&#12391;&#12418;&#12425;&#12358;&#12392;&#26082;&#12395;&#33288;&#22894;&#12375;&#20999;&#12387;&#12383;&#12499;&#12531;&#12499;&#12531;&#12398;&#12481;&#12531;&#12467;&#12364;&#38706;&#12431;&#12395;!&#12474;&#12523;&#21093;&#12369;&#12398;&#19978;&#21453;&#12426;&#32905;&#26834;!! &#12473;&#12479;&#12483;&#12501;&#12398;&#22519;&#25303;&#12394;&#25915;&#12417;&#12395;&#20309;&#24230;&#12418;&#12300;&#12354;&#12353;&hellip;&#12420;&#12400;&#12356;&hellip;&#12356;&#12387;&#12385;&#12419;&#12356;&#12381;&#12358;&hellip;&#12301;&#12301;&#12458;&#12490;&#12507;&#25915;&#12417;&#12395;&#12300;&#12354;&#12353;&hellip;&#12371;&#12428;&#12420;&#12400;&#12356;&hellip;&#12417;&#12387;&#12385;&#12419;&#27671;&#25345;&#12385;&#12356;&#12356;!!&#12301;&#12392;&#20170;&#12395;&#12418;&#23556;&#31934;&#23544;&#21069;&#12398;&#24444;&#12434;&#12354;&#12360;&#12390;&#28966;&#12425;&#12375;...&#12473;&#12479;&#12483;&#12501;&#12392;&#12398;&#12461;&#12473;&#12395;&#12418;&#23244;&#12293;&#12394;&#12364;&#12425;&#12418;&#21463;&#12369;&#20837;&#12428;&#12390;&#12375;&#12414;&#12358;&#12473;&#12472;&#31563;&#38738;&#24180;...&#12381;&#12398;&#24460;&#26356;&#12394;&#12427;&#25915;&#12417;&#12395;&#25105;&#24930;&#12375;&#12365;&#12428;&#12378;1&#30330;&#12434;10&#26085;&#12406;&#12426;&#12398;&#28611;&#21402;&#12470;&#12540;&#12513;&#12531;&#25918;&#20986;&#65281;&#12381;&#12398;&#24460;&#12458;&#12490;&#12491;&#12540;&#12391;&#12471;&#12467;&#12471;&#12467;&#65281;2&#30330;&#30446;&#12418;&#20313;&#35029;&#12391;&#12486;&#12540;&#12502;&#12523;&#12395;&#12406;&#12385;&#12414;&#12369;&#12427;&#65281;</p></body></html>
+
+									</div>
+								</div>
+							</div>
+							
+				</div>
+
+							<div class="favorite-count sp-hid">
+								お気に入り(25)
+							</div>
+
+						</div>
+						<div class="clear"></div>
+					</div>
+
+					
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				<div class="thumbsblock common-contents-list id-oneline">
+						<div class="common-headline-wrap pc-hid">
+							<h2>サンプル画像</h2>
+						</div>
+						
+							<!--20230502修正-->
+						<div class="id-list cate_slider" style="padding: 0;">
+							<div class="Thumbsslider detailRcslide">
+								<ul class="thumboxgrid popup-container" style="display: flex; flex-wrap: wrap;">
+																															<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/1s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/1s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																																									<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/2s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/2s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																																									<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/3s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/3s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																																									<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/4s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/4s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																																									<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/5s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/5s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																																									<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/6s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/6s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																																									<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/7s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/7s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																																									<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/8s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/8s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																																									<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/9s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/9s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																																									<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/10s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/10s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																																									<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/11s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/11s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																																									<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/12s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/12s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																																									<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/13s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/13s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																																									<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/14s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/14s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																																									<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/15s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/15s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																																									<div class="id-wrap thumsP001">
+														<a class="id-image" href="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/16s.jpg">
+															<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0688/16s.jpg" alt="" class="imgThumb">
+														</a>
+													</div>
+																											</ul>
+							</div>
+						</div>
+							<!--20230502修正-->
+						
+						
+						<div class="atteintion">
+							画像はイメージです。実際の商品画像とは異なる場合がございます。
+						</div>
+					</div>
+
+					
+					
+				</div>
+
+				<div class="detailright">
+					<div class="SelectContainer">
+						<form action="cart.php" method="post" name="formsp">
+							<input type="hidden" name="op" value="add">
+							<input type="hidden" name="did" value="904">
+							<input type="hidden" name="addid" value="904">
+							<div class="Title">ご購入・再生はこちらから</div>
+							
+							
+							
+															
+								
+
+								
+								
+																	<label>
+										<div class="PriceContainer detail-price-checkbox">
+											<input name="delivery_type" type="radio" value="3" empty checked>
+											
+											
+											
+											<div class="Price">
+												
+																								2,280ポイント
+											</div>
+										</div>
+									</label>
+																																	
+															 
+							
+
+							
+							
+														
+																	
+																			<div class="BtnBox">
+											<a href="javascript:formsp.submit()" class="btn-orange1">
+												<img src="img/common/icon_btn_cart.svg?20261214102706" width="25" alt="">
+												<span> 今すぐ購入する </span>
+											</a>
+										</div>
+										<div class="BtnBox">
+											<a onClick="addCart(904);" class="btn-orange1">
+												<img src="img/common/icon_btn_cart.svg?20261214102706" width="25" alt="">
+												<span> カートに入れる </span>
+											</a>
+										</div>
+																															
+							
+														
+						</form>
+
+						
+												
+						<div class="detail-Alt">
+							<p class="mds">ダウンロード再生</p>
+							<p class="txt">一度ダウンロードすれば、オフラインでも再生可能(PCのみ)となります。</p>
+							<p class="mds">最適化ストリーミング</p>
+							<p class="txt">ご視聴環境に応じて最適なファイルを選択肢し、再生されます。</p>
+							<p class="mds">商品をご購入の前に</p>
+							<p class="txt">お客様のご視聴環境で再生できるか「<a href="/Store/detail.php?did=246&cid=1" target="_blank">動作確認用MOVIE</a>」をご購入(無料)頂き、
+再生が可能であることを事前にご確認ください。</p>
+						</div>
+					</div>
+
+					
+					
+						
+					<div class="sp-hid">
+						<div class="detailtextblock">
+							<div class="text">
+								<div class="cp_container">
+									<div class="id-title">
+										説明文
+									</div>
+									<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN" "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html><body><p>175cm65kg26&#27507;/&#26481;&#24613;&#12495;&#12531;&#12474;&#12395;&#20632;&#12434;&#36023;&#12356;&#12395;&#26469;&#12390;&#12356;&#12383;&#12356;&#12363;&#12395;&#12418;&#28165;&#26970;&#12391;&#33853;&#12385;&#30528;&#12356;&#12383;&#38640;&#22258;&#27671;&#12398;&#29245;&#12420;&#12363;&#22909;&#38738;&#24180;&#12434;&#28171;&#35895;&#12391;GET!!&#32076;&#39443;&#20154;&#25968;30&#20154;&#36229;&#12360;&#12398;&#12516;&#12522;&#12481;&#12531;&#12367;&#12435;!!&#12414;&#12373;&#12363;10&#26085;&#38291;&#12418;&#25244;&#12356;&#12390;&#12394;&#12356;&#12425;&#12375;&#12356;!!&#30456;&#24403;&#12512;&#12521;&#12512;&#12521;&#12375;&#12390;&#12356;&#12427;&#12398;&#12363;&#12414;&#12373;&#12363;&#12398;&#36523;&#20307;&#12481;&#12455;&#12483;&#12463;&#12391;&#26381;&#12434;&#33073;&#12356;&#12391;&#12418;&#12425;&#12358;&#12392;&#26082;&#12395;&#33288;&#22894;&#12375;&#20999;&#12387;&#12383;&#12499;&#12531;&#12499;&#12531;&#12398;&#12481;&#12531;&#12467;&#12364;&#38706;&#12431;&#12395;!&#12474;&#12523;&#21093;&#12369;&#12398;&#19978;&#21453;&#12426;&#32905;&#26834;!! &#12473;&#12479;&#12483;&#12501;&#12398;&#22519;&#25303;&#12394;&#25915;&#12417;&#12395;&#20309;&#24230;&#12418;&#12300;&#12354;&#12353;&hellip;&#12420;&#12400;&#12356;&hellip;&#12356;&#12387;&#12385;&#12419;&#12356;&#12381;&#12358;&hellip;&#12301;&#12301;&#12458;&#12490;&#12507;&#25915;&#12417;&#12395;&#12300;&#12354;&#12353;&hellip;&#12371;&#12428;&#12420;&#12400;&#12356;&hellip;&#12417;&#12387;&#12385;&#12419;&#27671;&#25345;&#12385;&#12356;&#12356;!!&#12301;&#12392;&#20170;&#12395;&#12418;&#23556;&#31934;&#23544;&#21069;&#12398;&#24444;&#12434;&#12354;&#12360;&#12390;&#28966;&#12425;&#12375;...&#12473;&#12479;&#12483;&#12501;&#12392;&#12398;&#12461;&#12473;&#12395;&#12418;&#23244;&#12293;&#12394;&#12364;&#12425;&#12418;&#21463;&#12369;&#20837;&#12428;&#12390;&#12375;&#12414;&#12358;&#12473;&#12472;&#31563;&#38738;&#24180;...&#12381;&#12398;&#24460;&#26356;&#12394;&#12427;&#25915;&#12417;&#12395;&#25105;&#24930;&#12375;&#12365;&#12428;&#12378;1&#30330;&#12434;10&#26085;&#12406;&#12426;&#12398;&#28611;&#21402;&#12470;&#12540;&#12513;&#12531;&#25918;&#20986;&#65281;&#12381;&#12398;&#24460;&#12458;&#12490;&#12491;&#12540;&#12391;&#12471;&#12467;&#12471;&#12467;&#65281;2&#30330;&#30446;&#12418;&#20313;&#35029;&#12391;&#12486;&#12540;&#12502;&#12523;&#12395;&#12406;&#12385;&#12414;&#12369;&#12427;&#65281;</p></body></html>
+
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<ul class="detail-table-list sp-hid">
+
+
+													<li>
+                                <dl>
+                                    <dt>品番</dt>
+                                    <dd>SBM-0688</dd>
+                                </dl>
+							</li>
+												
+						
+												
+							<li>
+                                <dl>
+                                    <dt>SERIES</dt>
+                                    <dd>
+                                                                                    <a href="list.php?cid=1&avid=13">THE FIRST TAKE</a>
+                                                                            </dd>
+                                </dl>
+                                
+                                
+							</li>
+																			<li>
+                                <dl>
+                                    <dt>PLAY LIST</dt>
+                                    <dd>
+                                                                                    <a href="list.php?cid=1&avid=1">手コキ・フェラ</a>
+                                                                                     ,&nbsp; <a href="list.php?cid=1&avid=4">オナニー</a>
+                                                                            </dd>
+                                </dl>
+                                
+														
+																	<li>
+										<dl>
+											<dt>MODEL TYPE</dt>
+											<dd>
+																									<a href="list.php?cid=1&avid=38">好青年</a>
+																									 ,&nbsp; <a href="list.php?cid=1&avid=42">素朴系</a>
+																									 ,&nbsp; <a href="list.php?cid=1&avid=43">スジ筋</a>
+																									 ,&nbsp; <a href="list.php?cid=1&avid=46">韓流</a>
+																							</dd>
+										</dl>
+									</li>
+														
+						
+						
+																		
+							</li>
+																															<li>
+								<dl>
+									<dt>公開日</dt>
+																			<dd>2026/10/18</dd>
+																	</dl>
+							</li>
+																															<li>
+                                <dl>
+                                    <dt>タイム</dt>
+                                    <dd>21分</dd>
+                                </dl>
+							</li>
+												
+											</ul>
+				</div>
+				<div class="clear"></div>
+			</div>
+			<div class="clear"></div>
+		</div>
+
+					<div class="common-contents-list id-oneline">
+				<div class="common-headline-wrap">
+					<h2>この商品を買った人はこんな商品も買っています</h2>
+				</div>
+				<div class="id-list cate_slider">
+					<div class="Thumbsslider detailRcslide">
+						<ul class="sliderTh">
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+												
+												<a class="id-image" href="detail.php?did=949">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBN-0686/0s.jpg?20261214102706" width="150" height="215" alt="">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																									</div>
+												<a class="id-title" href="detail.php?did=949">
+													&#12304;B-SIDE COLLECTION&#12305;&#36229;&#12362;&#24471;&#12394;THE FIRST TA...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+												
+												<a class="id-image" href="detail.php?did=948">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBI-0706/0s.jpg?20261214102706" width="150" height="215" alt="">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																									</div>
+												<a class="id-title" href="detail.php?did=948">
+													&#12304;&#22823;&#37327;&#28526;&#21561;&#12365;&#12305;&#12473;&#12472;&#31563;&#12469;&#12483;&#12459;&#12540;&#22823;&#23398;&#29983;22&#27507;&#12364;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																									<a href="/Store/list.php?cid=1&avid=152">STR8 BOYS22</a>
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+												
+												<a class="id-image" href="detail.php?did=947">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0713/0s.jpg?20261214102706" width="150" height="215" alt="">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																											<span class="ic03">オススメ!!</span>
+																									</div>
+												<a class="id-title" href="detail.php?did=947">
+													&#12304;STAFF&#25512;&#22888;&#20316;&#21697;&#12305;&#12304;THE FIRST TAKE-&#34903;&#12490;&#12531;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+												
+												<a class="id-image" href="detail.php?did=944">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBK-0710/0s.jpg?20261214102706" width="150" height="215" alt="">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																									</div>
+												<a class="id-title" href="detail.php?did=944">
+													&#12304;&#12494;&#12531;&#12465;&times;&#12494;&#12531;&#12465;G&#12305;&#12304;&#25836;&#20284;&#28961;&#12375;&#12460;&#12481;&#12495;&#12513;&#35226;&#37266;S...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																									<a href="/Store/list.php?cid=1&avid=148">STR8 BOYS19</a>
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+												
+												<a class="id-image" href="detail.php?did=943">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBC-0707/0s.jpg?20261214102706" width="150" height="215" alt="">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																											<span class="ic03">オススメ!!</span>
+																									</div>
+												<a class="id-title" href="detail.php?did=943">
+													&#12304;STAFF&#25512;&#22888;&#20316;&#21697;&#12305;&#12304;&#27442;&#24773;&#12316;&#12494;&#12531;&#12465;&#12398;&#26412;&#24615;&#12316;&#12305;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																									<a href="/Store/list.php?cid=1&avid=154">STR8 BOYS24</a>
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+												
+												<a class="id-image" href="detail.php?did=940">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBI-0711/0s.jpg?20261214102706" width="150" height="215" alt="">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																									</div>
+												<a class="id-title" href="detail.php?did=940">
+													&#12304;1m&#12406;&#12387;&#12392;&#12403;&#39131;&#27819;&#12305;&#12304;&#24863;&#24230;&#25244;&#32676;&#12305;&#31168;&#25165;&#30495;&#38754;&#30446;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																									<a href="/Store/list.php?cid=1&avid=153">STR8 BOYS23</a>
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+												
+												<a class="id-image" href="detail.php?did=939">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0709D/0s.jpg?20261214102706" width="150" height="215" alt="">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																											<span class="ic03">オススメ!!</span>
+																									</div>
+												<a class="id-title" href="detail.php?did=939">
+													&#12304;THE FIRST TAKE-&#34903;&#12490;&#12531;&#12497;&#32232;-&#12305;&#12304;&#24179;&#37326;&#9675;&#32768;&#20284;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+												
+												<a class="id-image" href="detail.php?did=938">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBK-0700/0s.jpg?20261214102706" width="150" height="215" alt="">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																									</div>
+												<a class="id-title" href="detail.php?did=938">
+													&#12304;&#29190;&#12452;&#12465;&#30007;&#23376;LEO&#12305;&#12304;&#22823;&#37327;&#12470;&#12540;&#12513;&#12531;&#38996;&#23556;&amp;&#12362;&#25475;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																									<a href="/Store/list.php?cid=1&avid=151">LEO</a>
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+												
+												<a class="id-image" href="detail.php?did=937">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/GM-0098/0s.jpg?20261214102706" width="150" height="215" alt="">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																									</div>
+												<a class="id-title" href="detail.php?did=937">
+													&#12302;GOKUMEN&#22823;&#20154;&#27671;&#12473;&#12479;&#12483;&#12501;!&#12371;&#12428;&#12364;&#12471;&#12531;&#12384;!&#12303; ...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+												
+												<a class="id-image" href="detail.php?did=936">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/GM-0281/0s.jpg?20261214102706" width="150" height="215" alt="">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																									</div>
+												<a class="id-title" href="detail.php?did=936">
+													19&#27507;&#12373;&#12431;&#12420;&#12363;&#12510;&#12483;&#12481;&#12519;&#12364;&#36930;&#12395;&#12479;&#12486;&#12502;&#12452;&#12487;&#12499;&#12517;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+													</ul>
+					</div>
+				</div>
+			</div>
+		
+					<div class="common-contents-list id-oneline">
+				<div class="common-headline-wrap">
+					<h2>あなたへおすすめの動画</h2>
+				</div>
+				<div class="id-list cate_slider">
+					<div class="Thumbsslider detailRcslide">
+						<ul class="sliderTh">
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+																								<a class="id-image" href="/Store/detail.php?cid=1&did=939">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0709D/0s.jpg?20261214102706" width="150" height="215" alt="" class="ListThumImg01">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0709D/1s.jpg" width="150" height="215" alt="" class="ListThumImg02">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																											<span class="ic03">オススメ!!</span>
+																									</div>
+												<a class="id-title" href="/Store/detail.php?cid=1&did=939">
+													&#12304;THE FIRST TAKE-&#34903;&#12490;&#12531;&#12497;&#32232;-&#12305;&#12304;&#24179;&#37326;&#9675;&#32768;&#20284;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+																								<a class="id-image" href="/Store/detail.php?cid=1&did=944">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBK-0710/0s.jpg?20261214102706" width="150" height="215" alt="" class="ListThumImg01">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBK-0710/1s.jpg" width="150" height="215" alt="" class="ListThumImg02">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																									</div>
+												<a class="id-title" href="/Store/detail.php?cid=1&did=944">
+													&#12304;&#12494;&#12531;&#12465;&times;&#12494;&#12531;&#12465;G&#12305;&#12304;&#25836;&#20284;&#28961;&#12375;&#12460;&#12481;&#12495;&#12513;&#35226;&#37266;S...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																									<a href="/Store/list.php?cid=1&avid=148">STR8 BOYS19</a>
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+																								<a class="id-image" href="/Store/detail.php?cid=1&did=938">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBK-0700/0s.jpg?20261214102706" width="150" height="215" alt="" class="ListThumImg01">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBK-0700/1s.jpg" width="150" height="215" alt="" class="ListThumImg02">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																									</div>
+												<a class="id-title" href="/Store/detail.php?cid=1&did=938">
+													&#12304;&#29190;&#12452;&#12465;&#30007;&#23376;LEO&#12305;&#12304;&#22823;&#37327;&#12470;&#12540;&#12513;&#12531;&#38996;&#23556;&amp;&#12362;&#25475;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																									<a href="/Store/list.php?cid=1&avid=151">LEO</a>
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+																								<a class="id-image" href="/Store/detail.php?cid=1&did=940">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBI-0711/0s.jpg?20261214102706" width="150" height="215" alt="" class="ListThumImg01">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBI-0711/1s.jpg" width="150" height="215" alt="" class="ListThumImg02">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																									</div>
+												<a class="id-title" href="/Store/detail.php?cid=1&did=940">
+													&#12304;1m&#12406;&#12387;&#12392;&#12403;&#39131;&#27819;&#12305;&#12304;&#24863;&#24230;&#25244;&#32676;&#12305;&#31168;&#25165;&#30495;&#38754;&#30446;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																									<a href="/Store/list.php?cid=1&avid=153">STR8 BOYS23</a>
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+																								<a class="id-image" href="/Store/detail.php?cid=1&did=947">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0713/0s.jpg?20261214102706" width="150" height="215" alt="" class="ListThumImg01">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0713/1s.jpg" width="150" height="215" alt="" class="ListThumImg02">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																											<span class="ic03">オススメ!!</span>
+																									</div>
+												<a class="id-title" href="/Store/detail.php?cid=1&did=947">
+													&#12304;STAFF&#25512;&#22888;&#20316;&#21697;&#12305;&#12304;THE FIRST TAKE-&#34903;&#12490;&#12531;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+																								<a class="id-image" href="/Store/detail.php?cid=1&did=931">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0705/0s.jpg?20261214102706" width="150" height="215" alt="" class="ListThumImg01">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0705/1s.jpg" width="150" height="215" alt="" class="ListThumImg02">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																											<span class="ic03">オススメ!!</span>
+																									</div>
+												<a class="id-title" href="/Store/detail.php?cid=1&did=931">
+													&#12304;THE FIRST TAKE-&#38754;&#25509;&#32232;-&#12305;&#24444;&#22899;&#25345;&#12385;&#29245;&#12420;&#12363;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																									<a href="/Store/list.php?cid=1&avid=154">STR8 BOYS24</a>
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+																								<a class="id-image" href="/Store/detail.php?cid=1&did=930">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBA-0704/0s.jpg?20261214102706" width="150" height="215" alt="" class="ListThumImg01">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBA-0704/1s.jpg" width="150" height="215" alt="" class="ListThumImg02">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																									</div>
+												<a class="id-title" href="/Store/detail.php?cid=1&did=930">
+													&#12304;&#21021;&#30331;&#22580;!!&#12305;&#12304;SNS&#12473;&#12459;&#12454;&#12488;&#32232;&#12305;&#12304;&#27442;&#24773;&#12316;&#12494;&#12531;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+																								<a class="id-image" href="/Store/detail.php?cid=1&did=935">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0708/0s.jpg?20261214102706" width="150" height="215" alt="" class="ListThumImg01">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBM-0708/1s.jpg" width="150" height="215" alt="" class="ListThumImg02">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																									</div>
+												<a class="id-title" href="/Store/detail.php?cid=1&did=935">
+													&#12304;THE FIRST TAKE-&#34903;&#12490;&#12531;&#12497;&#32232;-&#12305;&#35504;&#12418;&#12364;&#22909;&#24863;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+																								<a class="id-image" href="/Store/detail.php?cid=1&did=933">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/GM-0280/0s.jpg?20261214102706" width="150" height="215" alt="" class="ListThumImg01">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/GM-0280/1s.jpg" width="150" height="215" alt="" class="ListThumImg02">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic01">新作</span>
+																									</div>
+												<a class="id-title" href="/Store/detail.php?cid=1&did=933">
+													&#12302;&#12371;&#12435;&#12394;&#12392;&#12371;&#12429;&#12391;&#12420;&#12387;&#12385;&#12419;&#12356;&#12414;&#12375;&#12383;&#65281;&#12303;in&#37117;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+															<div>
+									<div class="slide-contents-wrap">
+										<div class="id-contents-wrap">
+											<div class="id-wrap">
+																								<a class="id-image" href="/Store/detail.php?cid=1&did=925">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBA-0698/0s.jpg?20261214102706" width="150" height="215" alt="" class="ListThumImg01">
+													<img src="https://d13f29uuqlgz89.cloudfront.net/images/SBA-0698/1s.jpg" width="150" height="215" alt="" class="ListThumImg02">
+												</a>
+																																																	<div class="id-tag ">
+																											<span class="ic03">オススメ!!</span>
+																									</div>
+												<a class="id-title" href="/Store/detail.php?cid=1&did=925">
+													&#12304;&#27442;&#24773;&#12316;&#12494;&#12531;&#12465;&#12398;&#26412;&#24615;&#12316;&#12305;&#12304;LEO&#12305;&#34909;&#25731;!!&#39514;&#30064;...
+												</a>
+											</div>
+											
+											<div class="id-sub-text id-actor-list common-display-pc">
+																									<a href="/Store/list.php?cid=1&avid=151">LEO</a>
+																							</div>
+											
+											
+																					</div>
+									</div>
+								</div>
+													</ul>
+					</div>
+				</div>
+			</div>
+			<!--
+
+								</div>
+			</div>
+		</div>
+*}
+-->
+		
+		
+		
+	</div>
+	</div>
+	</div>
+	</div>
+
+	<!-- 左メニュー -->
+	
+	<div id="sidemenu">
+	
+
+
+
+
+
+
+<div class="common-search-link-list  sp-hid">
+								
+	
+	<ul>
+								
+		<li class="id-list drawer-dropdown">
+						<a class="drawer-menu-item id-headline cat" href="/index.php?cid=1">
+							TOP
+						</a>
+					</li>
+								
+		<li class="id-list drawer-dropdown">
+						<a class="drawer-menu-item id-headline cat" href="/Store/list.php?cid=1">
+							ALL<br>作品一覧
+						</a>
+					</li>
+								
+		<li class="id-list drawer-dropdown">
+						<a class="drawer-menu-item id-headline cat" href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=6">
+							SERIES<br>シリーズ一覧
+						</a>
+					</li>
+								
+		<li class="id-list drawer-dropdown">
+						<a class="drawer-menu-item id-headline cat" href="/Store/guide.php">
+							GUIDE<br>ご利用方法
+						</a>
+					</li>
+								
+		<li class="id-list drawer-dropdown">
+						<a class="drawer-menu-item id-headline cat" href="/Store/faq.php">
+							FAQ<br>よくある質問
+						</a>
+					</li>
+						
+		
+		
+					
+		
+																			
+		
+																			
+		
+															<li class="id-ranking drawer-dropdown">
+							<a class="drawer-menu-item id-headline" href="" data-toggle="dropdown">
+								RANKINGから探す
+							</a>
+							<ul class="drawer-dropdown-menu id-link-list">
+								<li>
+									<a href="/Store/ranking.php?op=condition&page=1&cid=1&period=3">
+										作品ランキング
+									</a>
+								</li>
+							</ul>
+						</li>
+															
+		
+																			
+		
+																			
+		
+		
+				
+					
+								<li class="id-genre drawer-dropdown">
+					<a class="drawer-menu-item id-headline" href="" data-toggle="dropdown">
+						PLAY LISTから探す
+					</a>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=1&keywords=">
+									手コキ・フェラ(712)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=2&keywords=">
+									男女SEX(126)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=4&keywords=">
+									オナニー(95)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=3&keywords=">
+									カラミ(90)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=9&keywords=">
+									目隠し/SM(45)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=131&keywords=">
+									独占配信(36)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=5&keywords=">
+									SEX(35)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=8&keywords=">
+									潮吹き(34)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=10&keywords=">
+									総集編/未公開(32)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=7&keywords=">
+									マッサージ(28)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=12&keywords=">
+									その他(18)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=6&keywords=">
+									盗撮(17)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=11&keywords=">
+									複数(7)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=129&keywords=">
+									限定配信(3)
+								</a>
+							</li>
+												<li class="id-list-link">
+							<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=1">
+								PLAY LIST一覧へ
+							</a>
+						</li>
+					</ul>
+				</li>
+						
+					
+	
+					
+	
+	
+	
+					
+								<li class="id-list drawer-dropdown">
+					<a class="drawer-menu-item id-headline" href="" data-toggle="dropdown">
+						MODEL TYPEから探す
+					</a>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=31&keywords=">
+									ジャニ系(648)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=39&keywords=">
+									巨根(470)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=43&keywords=">
+									スジ筋(341)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=37&keywords=">
+									少年(339)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=45&keywords=">
+									童顔(335)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=33&keywords=">
+									体育会系(323)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=38&keywords=">
+									好青年(299)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=42&keywords=">
+									素朴系(237)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=32&keywords=">
+									マッチョ(227)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=54&keywords=">
+									顔出しNG(203)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=46&keywords=">
+									韓流(186)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=40&keywords=">
+									細身(185)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=44&keywords=">
+									イモ系(117)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=34&keywords=">
+									ヤンチャ系(101)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=35&keywords=">
+									スポユニ(81)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=36&keywords=">
+									競泳パンツ(62)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=41&keywords=">
+									スーツ(24)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=47&keywords=">
+									その他(17)
+								</a>
+							</li>
+												<li class="id-list-link">
+							<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=2">
+								MODEL TYPE一覧へ
+							</a>
+						</li>
+					</ul>
+				</li>
+						
+					
+	
+					
+	
+	
+	
+					
+								<li class=" drawer-dropdown">
+					<a class="drawer-menu-item id-headline" href="" data-toggle="dropdown">
+						MAKERから探す
+					</a>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=130&keywords=">
+									STR8 BOYS(633)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=75&keywords=">
+									GOKUMEN(172)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=123&keywords=">
+									LazySLiMe(79)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=72&keywords=">
+									JIM PROJECT(10)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=110&keywords=">
+									StudioVoltage(7)
+								</a>
+							</li>
+												<li class="id-list-link">
+							<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=4">
+								MAKER一覧へ
+							</a>
+						</li>
+					</ul>
+				</li>
+						
+					
+	
+					
+	
+	
+	
+					
+					
+						
+		<li class="id-list drawer-dropdown">
+			<a class="drawer-menu-item id-headline" href="" data-toggle="dropdown">
+				STATUSから探す
+			</a>
+			<ul class="drawer-dropdown-menu id-link-list">
+				<li>
+					<a href="/Store/list.php?cid=1&sort_type=1">
+						新着
+					</a>
+				</li>
+				<li>
+					<a href="/Store/list.php?cid=1&sort_type=7">
+						最新作
+					</a>
+				</li>
+				
+				
+								<li>
+					<a href="/Store/list.php?cid=1&sort_type=8">
+						開催中のセール
+					</a>
+				</li>
+								<li class="id-list-link">
+					<a href="/Store/list.php?cid=1">
+						作品一覧へ
+					</a>
+				</li>
+			</ul>
+		</li>
+	
+				<li class="id-actor drawer-dropdown">
+					
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=6" class="id-headline cat">SERIESから探す<span>></span></a>
+
+				</li>
+						
+	
+					
+	
+	
+	
+					
+					
+					
+	
+								<li class="id-actor drawer-dropdown">
+					
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=5" class="id-headline cat">MODEL NAMEから探す<span>></span></a>
+
+				</li>
+						
+	
+	
+	
+							
+		
+	</ul>
+</div>
+
+
+<div class="common-search-link-list  pc-hid">
+	<ul>
+									<li class="id-genre">
+					<h3 class="id-headline">
+						PLAY LISTから探す
+					</h3>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=1&keywords=">
+									手コキ・フェラ(712)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=2&keywords=">
+									男女SEX(126)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=4&keywords=">
+									オナニー(95)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=3&keywords=">
+									カラミ(90)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=9&keywords=">
+									目隠し/SM(45)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=131&keywords=">
+									独占配信(36)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=5&keywords=">
+									SEX(35)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=8&keywords=">
+									潮吹き(34)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=10&keywords=">
+									総集編/未公開(32)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=7&keywords=">
+									マッサージ(28)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=12&keywords=">
+									その他(18)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=6&keywords=">
+									盗撮(17)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=11&keywords=">
+									複数(7)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=129&keywords=">
+									限定配信(3)
+								</a>
+							</li>
+											</ul>
+					<div class="id-list-link alllist">
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=1">
+							PLAY LIST一覧へ
+						</a>
+					</div>
+				</li>
+							<li class="id-list">
+					<h3 class="id-headline">
+						MODEL TYPEから探す
+					</h3>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=31&keywords=">
+									ジャニ系(648)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=39&keywords=">
+									巨根(470)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=43&keywords=">
+									スジ筋(341)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=37&keywords=">
+									少年(339)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=45&keywords=">
+									童顔(335)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=33&keywords=">
+									体育会系(323)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=38&keywords=">
+									好青年(299)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=42&keywords=">
+									素朴系(237)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=32&keywords=">
+									マッチョ(227)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=54&keywords=">
+									顔出しNG(203)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=46&keywords=">
+									韓流(186)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=40&keywords=">
+									細身(185)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=44&keywords=">
+									イモ系(117)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=34&keywords=">
+									ヤンチャ系(101)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=35&keywords=">
+									スポユニ(81)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=36&keywords=">
+									競泳パンツ(62)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=41&keywords=">
+									スーツ(24)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=47&keywords=">
+									その他(17)
+								</a>
+							</li>
+											</ul>
+					<div class="id-list-link alllist">
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=2">
+							MODEL TYPE一覧へ
+						</a>
+					</div>
+				</li>
+							<li class="">
+					<h3 class="id-headline">
+						MAKERから探す
+					</h3>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=130&keywords=">
+									STR8 BOYS(633)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=75&keywords=">
+									GOKUMEN(172)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=123&keywords=">
+									LazySLiMe(79)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=72&keywords=">
+									JIM PROJECT(10)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=110&keywords=">
+									StudioVoltage(7)
+								</a>
+							</li>
+											</ul>
+					<div class="id-list-link alllist">
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=4">
+							MAKER一覧へ
+						</a>
+					</div>
+				</li>
+							<li class="id-actor">
+					<h3 class="id-headline">
+						SERIESから探す
+					</h3>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=13&keywords=">
+									THE FIRST TAKE(275)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=14&keywords=">
+									欲情〜ノンケの本性〜(99)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=15&keywords=">
+									ATHLETE(34)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=17&keywords=">
+									B-SIDE COLLECTION(22)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=138&keywords=">
+									BACK TRACK BOYS(22)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=128&keywords=">
+									THEノンケ喰い!(19)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=18&keywords=">
+									oil Ero Massage(17)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=16&keywords=">
+									巨根マニア(13)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=113&keywords=">
+									BEST OF STR8 BOYS(4)
+								</a>
+							</li>
+											</ul>
+					<div class="id-list-link alllist">
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=6">
+							SERIES一覧へ
+						</a>
+					</div>
+				</li>
+							<li class="id-actor">
+					<h3 class="id-headline">
+						MODEL NAMEから探す
+					</h3>
+					<ul class="drawer-dropdown-menu id-link-list">
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=63&keywords=">
+									JIM(13)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=59&keywords=">
+									STR8 BOYS3(10)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=21&keywords=">
+									奏多-KANATA-(9)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=55&keywords=">
+									STR8 BOYS1(9)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=48&keywords=">
+									SYUTO(8)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=56&keywords=">
+									STR8 BOYS2(8)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=65&keywords=">
+									翔琉-KAKERU-(8)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=107&keywords=">
+									瑠衣-RUI-(8)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=108&keywords=">
+									KAI(8)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=115&keywords=">
+									直輝-NAOKI-(8)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=25&keywords=">
+									MINATO(7)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=28&keywords=">
+									大輔-DAISUKE-(7)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=77&keywords=">
+									STR8 BOYS5(7)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=133&keywords=">
+									巨根1(7)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=23&keywords=">
+									HAYATO(6)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=51&keywords=">
+									JIN(6)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=62&keywords=">
+									陵介-RYOSUKE-(6)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=120&keywords=">
+									RYUGA(6)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=26&keywords=">
+									碧人-AOTO-(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=30&keywords=">
+									太賀-TAIGA-(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=60&keywords=">
+									ゆうあ-YUA-(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=106&keywords=">
+									蒼真-SOMA-(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=125&keywords=">
+									春馬-HARUMA-(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=126&keywords=">
+									涼真-RYOMA-(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=139&keywords=">
+									SHOTA(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=142&keywords=">
+									STR8 BOYS17(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=143&keywords=">
+									YUMA(5)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=71&keywords=">
+									樹-ITSUKI-(4)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=101&keywords=">
+									健太郎-KENTARO-(4)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=121&keywords=">
+									STR8BOYS9(4)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=134&keywords=">
+									TSUKASA(4)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=140&keywords=">
+									STR8 BOYS15(4)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=151&keywords=">
+									LEO(4)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=150&keywords=">
+									STR8 BOYS21(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=24&keywords=">
+									AKITO(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=29&keywords=">
+									RYOSUKE(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=61&keywords=">
+									SYUN(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=66&keywords=">
+									将騎-MASAKI-(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=118&keywords=">
+									STR8BOYS7(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=124&keywords=">
+									STR8BOYS8(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=127&keywords=">
+									STR8 BOYS 10(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=132&keywords=">
+									STR8 BOYS11(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=144&keywords=">
+									YAMATO(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=148&keywords=">
+									STR8 BOYS19(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=152&keywords=">
+									STR8 BOYS22(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=135&keywords=">
+									STR8 BOYS12(3)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=22&keywords=">
+									REN(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=53&keywords=">
+									Reiya(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=69&keywords=">
+									STR8 BOYS4(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=76&keywords=">
+									陸-RIKU-(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=141&keywords=">
+									STR8 BOYS16(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=145&keywords=">
+									HARUTO(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=146&keywords=">
+									STR8 BOYS20(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=147&keywords=">
+									STR8 BOYS18(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=153&keywords=">
+									STR8 BOYS23(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=154&keywords=">
+									STR8 BOYS24(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=136&keywords=">
+									STR8 BOYS13(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=137&keywords=">
+									STR8 BOYS14(2)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=27&keywords=">
+									海-UMI-(1)
+								</a>
+							</li>
+													<li >
+								<a href="/Store/list.php?cid=1&scid=&sc2id=&avid=52&keywords=">
+									陳光(1)
+								</a>
+							</li>
+											</ul>
+					<div class="id-list-link alllist">
+						<a href="/Store/attribute_list.php?cid=1&scid=&sc2id=&atid=5">
+							MODEL NAME一覧へ
+						</a>
+					</div>
+				</li>
+							<li class="id-list id-status">
+			<h3 class="id-headline">
+				STATUSから探す
+			</h3>
+			<ul class="id-link-list">
+				<li>
+					<a href="/Store/list.php?cid=1&sort_type=1">
+						新着
+					</a>
+				</li>
+				<li>
+					<a href="/Store/list.php?cid=1&sort_type=7">
+						最新作
+					</a>
+				</li>
+				
+				
+								<li>
+					<a href="/Store/list.php?cid=1&sort_type=8">
+						開催中のセール
+					</a>
+				</li>
+							</ul>
+				<div class="id-list-link alllist">
+					<a href="/Store/list.php?cid=1">
+						作品一覧へ
+					</a>
+				</div>
+		</li>
+									
+		
+		
+		
+	<li>
+	<div class="TWtimeline">
+	<a class="twitter-timeline" href="https://twitter.com/str8boys2021?ref_src=twsrc%5Etfw" data-height="500">Tweets by TwitterJP</a> <script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
+</div>
+		</li>
+		<li>
+	<div class="QRcontainer">
+	<a href="#"><img src="/Store/img/common/side_qr.svg"></a>
+</div>
+		</li>
+	</ul>
+</div>
+</div>
+	<div class="clear"></div>
+
+	<div id="page_top">
+		<a href="#"></a>
+	</div>
+
+	<!--フッター-->
+			<footer>
+			<div id="footer" class="base-footer">
+				
+								<div class="footer-link-list-wrap">
+											<ul class="id-basic">
+															<li>
+									<a href="/Store/news.php">お知らせ</a>
+								</li>
+															<li>
+									<a href="/Store/contact.php">お問い合わせ</a>
+								</li>
+															<li>
+									<a href="/Store/page/law.html">特定商取引法に基づく表示</a>
+								</li>
+															<li>
+									<a href="/Store/page/terms.html">会員規約</a>
+								</li>
+															<li>
+									<a href="/Store/page/recruite.html">求人情報</a>
+								</li>
+															<li>
+									<a href="/Store/page/privacy.html">個人情報保護に関して</a>
+								</li>
+													</ul>
+									</div>
+				<div class="footer-bottom">
+						
+					<div id="Copyright">
+						<div class="copy">Copyright &copy; 2023 COCOROE, Inc. All Rights Reserved</div>
+					</div>
+				</div>
+			</div>
+		</footer>
+	</div>
+</body>
+</html>		
+</div>
+</div>
+
+
+<script>
+    $(function(){
+		$('.detail-table-list a[href^="#"]').on("click", function() {
+		var speed = 600;
+		var header_height = $(".base-header").height();
+		var href= $(this).attr("href");
+		var target = $(href == "#" || href == "" ? 'html' : href);
+		var position = target.offset().top - header_height;
+		$('body,html').animate({scrollTop:position}, speed, 'swing');
+		return false;
+		});
+	});
+</script>
+

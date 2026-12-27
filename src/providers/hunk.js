@@ -2,6 +2,8 @@
 // 实测路由：搜索 GET /search.php?s=<关键词>&fromSearch=on；详情 GET /movie_detail.php?code=<番号>。
 // 站点为 UTF-8 服务端渲染页面，公开搜索/详情无需年龄确认 cookie 或登录。
 
+import { GV_SERIES_PREFIXES } from "../codes.js";
+
 export const info = Object.freeze({
   id: "hunk_channel",
   name: "HUNK CHANNEL",
@@ -14,29 +16,12 @@ export const info = Object.freeze({
   // 路由按压缩后的字母前缀匹配（如 GV-AI0104 → GVAI、GV-OAV1392 → GVOAV）。
   // 该站同时代销多家厂牌；这里只列实测的 HUNK 自营/G@MES 系前缀，以及对接方要求覆盖的 GMS/HUNK。
   codePrefixes: Object.freeze([
-    "GVAI",
-    "GVOAV",
-    "GVOGP",
-    "GVOGC",
-    "GVOND",
+    ...GV_SERIES_PREFIXES,
     "OND",
     "OAV",
     "XIK",
     "FRZ",
     "COB",
-    "GVNGM",
-    "GVDSK",
-    "GVRML",
-    "GVCOBL",
-    "GVHTP",
-    "GVVRS",
-    "GVGOK",
-    "GVRMN",
-    "GVVRD",
-    "GVOGVN",
-    "GVTHT",
-    "GVFRZ",
-    "GVDT",
     "GV",
     "GAD",
     "GMS",
@@ -184,10 +169,13 @@ function normalizeSearchKeyword(keyword) {
   if (/^GVOAV\d{2,6}$/.test(compact)) return `GV-OAV${compact.slice(5)}`;
   const oav = /^OAV(\d{2,6})$/.exec(compact);
   if (oav) return `GV-OAV${oav[1]}`;
-  const gvSeries = /^GV(XIK|FRZ|COB)(\d{2,6})$/.exec(compact);
-  if (gvSeries) return `GV-${gvSeries[1]}${gvSeries[2]}`;
-  const series = /^(XIK|FRZ|COB)(\d{2,6})$/.exec(compact);
-  if (series) return `GV-${series[1]}${series[2]}`;
+  // 新 G@MES 系列统一由 codes.js 的 GV 系列表归类；这里按 GV 前缀通用归一。
+  const gvSeries = /^GV([A-Z]{2,})(\d{2,6})([A-Z]*)$/.exec(compact);
+  if (gvSeries) return `GV-${gvSeries[1]}${gvSeries[2]}${gvSeries[3]}`;
+  const bareSeries = /^([A-Z]{2,})(\d{2,6})([A-Z]*)$/.exec(compact);
+  if (bareSeries && GV_SERIES_PREFIXES.includes(`GV${bareSeries[1]}`)) {
+    return `GV-${bareSeries[1]}${bareSeries[2]}${bareSeries[3]}`;
+  }
   // HUNK 的 STR8 BOYS 商品页使用 SB-M0578 这类「SB-系列字母+数字」写法；
   // 文件名常见 SBM-0578 / SBM0578，搜索前统一成站点写法。
   const match = /^SB([A-Z])(\d{2,5})([A-Z]*)$/.exec(compact);

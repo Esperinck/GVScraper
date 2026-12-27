@@ -1,0 +1,93 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html LANG="ja">
+
+<head>
+<meta HTTP-EQUIV="content-type" CONTENT="text/html;charset=Shift_JIS">
+<title>SAMSON VIDEO</title>
+<link HREF="../common/basic.css" REL="stylesheet" type="text/css" MEDIA="screen">
+<csactions>
+<csaction NAME="9922831" CLASS="Close Window" TYPE="onevent"></csaction>
+</csactions>
+<csscriptdict>
+<script TYPE="text/javascript"><!--
+function CSClickReturn () {
+	var bAgent = window.navigator.userAgent; 
+	var bAppName = window.navigator.appName;
+	if ((bAppName.indexOf("Explorer") >= 0) && (bAgent.indexOf("Mozilla/3") >= 0) && (bAgent.indexOf("Mac") >= 0))
+		return true; // dont follow link
+	else return false; // dont follow link
+}
+CSStopExecution=false;
+function CSAction(array) {return CSAction2(CSAct, array);}
+function CSAction2(fct, array) { 
+	var result;
+	for (var i=0;i<array.length;i++) {
+		if(CSStopExecution) return false; 
+		var aa = fct[array[i]];
+		if (aa == null) return false;
+		var ta = new Array;
+		for(var j=1;j<aa.length;j++) {
+			if((aa[j]!=null)&&(typeof(aa[j])=="object")&&(aa[j].length==2)){
+				if(aa[j][0]=="VAR"){ta[j]=CSStateArray[aa[j][1]];}
+				else{if(aa[j][0]=="ACT"){ta[j]=CSAction(new Array(new String(aa[j][1])));}
+				else ta[j]=aa[j];}
+			} else ta[j]=aa[j];
+		}			
+		result=aa[0](ta);
+	}
+	return result;
+}
+CSAct = new Object;
+function CSCloseWindow() { 
+if (self.parent.frames.length != 0) {
+	self.parent.close()	
+	} else {
+	window.close()
+	}
+}
+
+// --></script>
+</csscriptdict>
+<csactiondict>
+<script TYPE="text/javascript"><!--
+CSAct[/*CMP*/ '9922831'] = new Array(CSCloseWindow);
+
+// --></script>
+</csactiondict>
+</head>
+
+<body LEFTMARGIN="0" MARGINHEIGHT="0" MARGINWIDTH="0" TOPMARGIN="0">
+<div ALIGN="center">
+<table WIDTH="64" BORDER="0" CELLSPACING="0" CELLPADDING="0">
+<tr>
+      <td><img src="DVD439L.jpg" width="640" height="429"></td>
+</tr>
+<tr>
+<td>
+<table WIDTH="100%" BORDER="0" CELLSPACING="0" CELLPADDING="20">
+<tr>
+            <td width="18%" ALIGN="center" NOWRAP BGCOLOR="#dddddd"><p>サムソンビデオ</p>
+            <p>両刀兄貴&times;女ベスト</p>
+            <p>120分　<br>
+            本体価格6,000円<br>
+            （税別）</p></td>
+          <td width="82%" colspan="2" BGCOLOR="#ffffff"><p>収録タイトル<br>
+            『夫婦生活』『その男ノンケにつき』『変態現場監督』『乱恥タイム』<br> 
+                <br>
+            </p>            </td>
+</tr>
+
+</table></td>
+</tr>
+<tr>
+<td>
+<div ALIGN="center">
+<br>
+<b><a ONCLICK="CSAction(new Array(/*CMP*/'9922831'));return CSClickReturn();" HREF="#" CSCLICK="9922831">CLOSE</a></b></div></td>
+</tr>
+</table>
+</div>
+</body>
+
+</html>

@@ -31,6 +31,31 @@ const MATCH_PREFIX_PAIRS = [
   ["OAV", "GVOAV"],
 ];
 
+// G@MES 官网的 GV- 系列。新增系列时只在这里登记；路由、搜索关键词和匹配键
+// 会同时获得带 GV- 与省略 GV- 两种写法，不再需要逐个来源/番号打补丁。
+export const GV_SERIES_PREFIXES = Object.freeze([
+  "GVAI",
+  "GVOAV",
+  "GVOGP",
+  "GVOGC",
+  "GVOND",
+  "GVNGM",
+  "GVDSK",
+  "GVRML",
+  "GVCOBL",
+  "GVHTP",
+  "GVVRS",
+  "GVGOK",
+  "GVRMN",
+  "GVVRD",
+  "GVOGVN",
+  "GVTHT",
+  "GVFRZ",
+  "GVDT",
+  "GVXIK",
+  "GVCOB",
+]);
+
 // KO 近年常见的 K 前缀写法。仅用于扩展“搜索关键词”，不用于直接把两个
 // 不同编号判为同一作品（例如 SUI002 与 KSUI002 在官方目录中可同时存在）。
 const SEARCH_PREFIX_ALIASES = {
@@ -144,6 +169,11 @@ function matchPrefixes(prefix) {
     if (prefix === left) out.add(right);
     else if (prefix === right) out.add(left);
   }
+  for (const gvPrefix of GV_SERIES_PREFIXES) {
+    const barePrefix = gvPrefix.slice(2);
+    if (prefix === gvPrefix) out.add(barePrefix);
+    else if (prefix === barePrefix) out.add(gvPrefix);
+  }
   return out;
 }
 
@@ -256,16 +286,43 @@ export function codeQueryVariants(raw) {
   if (parts.prefix === "FC" && parts.digits) {
     add(`FC-${parts.digits}${parts.suffix}`);
   }
-  if (separator) {
-    for (const prefix of prefixes) {
-      add(`${prefix}${separator}${parts.padded}${parts.suffix}`);
-      add(`${prefix}${separator}${String(parts.number)}${parts.suffix}`);
-    }
+if (separator) {
+  for (const prefix of prefixes) {
+    add(`${prefix}${separator}${parts.padded}${parts.suffix}`);
+    add(`${prefix}${separator}${String(parts.number)}${parts.suffix}`);
   }
+}
   // CO-ME00038 这类字母段之间的连字符通常是编号本体，优先保留原始写法；
   // PDR-019 这类“前缀-数字”的连字符则放在补零/紧凑写法之后作兜底。
   if (/^[A-Z]+[-_][A-Z]+/.test(cleaned)) out.unshift(cleaned);
   add(cleaned);
+  return out;
+}
+
+/**
+ * 仅在“所有常规写法都查不到”时使用的连字符兜底写法。
+ * 来源站的检索索引有的按带连字符的官方写法建立（如 GV WiKi 的 KPP-0622），
+ * 但同一来源的其他作品又可能按紧凑写法命中，因此不能把所有带连字符变体
+ * 都放进主查询列表，避免无谓放大请求。
+ */
+export function codeHyphenVariants(raw) {
+  const parts = codeParts(raw);
+  if (!parts || parts.number === null || parts.ordinal) return [];
+  const prefixes = new Set([parts.prefix]);
+  for (const prefix of matchPrefixes(parts.prefix)) prefixes.add(prefix);
+  for (const prefix of fromSearchPrefixAliases(parts.prefix)) prefixes.add(prefix);
+  const out = [];
+  const add = (value) => {
+    if (value && !out.includes(value)) out.push(value);
+  };
+  for (const prefix of prefixes) {
+    add(`${prefix}-${parts.padded}${parts.suffix}`);
+    add(`${prefix}-${String(parts.number)}${parts.suffix}`);
+    if (/^GV[A-Z]{2,}$/.test(prefix)) {
+      add(`GV-${prefix.slice(2)}${parts.padded}${parts.suffix}`);
+      add(`GV-${prefix.slice(2)}${String(parts.number)}${parts.suffix}`);
+    }
+  }
   return out;
 }
 

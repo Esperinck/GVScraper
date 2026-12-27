@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ENTER | ACTIVE｜FIELD OFFICIAL STORE</title>
+</head>
+<body>
+<div class="button-group">
+                    <a href="https://www.google.com" class="btn btn-back">EXIT</a>
+                    <!-- 修正後：クリック時に「entered」という印をブラウザに保存する -->
+                    <a href="https://field1.co.jp/?entered=true" class="btn btn-enter" onclick="document.cookie = 'site_entered=true; path=/; max-age=604800';">ENTER</a>
+                        <!-- max-age=604800 は7日間有効という意味です -->
+                    </div>
+</body>
+</html>

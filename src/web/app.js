@@ -128,7 +128,7 @@ const state = {
   cancellingJobs: new Set(),
   verificationPromptKeys: new Set(),
   files: { items: [], total: 0, limit: FILES_LIMIT, offset: 0, loading: true, loaded: false, error: null, showSkeleton: true, key: null },
-  library: { status: "all", q: "", rootId: "", page: 1 },
+  library: { status: "all", q: "", rootId: "", cover: "", page: 1 },
   libraryAbort: null,
   selected: new Set(),
   inflight: new Map(),
@@ -1664,11 +1664,11 @@ function renderJobRegions() {
    -------------------------------------------------------------------------- */
 
 function libraryHasActiveFilters() {
-  return state.library.status !== "all" || Boolean(state.library.q.trim()) || Boolean(state.library.rootId);
+  return state.library.status !== "all" || Boolean(state.library.q.trim()) || Boolean(state.library.rootId) || Boolean(state.library.cover);
 }
 
 function currentLibraryFilterKey() {
-  return `${state.library.status}|${state.library.rootId}|${state.library.q.trim()}|${state.library.page}`;
+  return `${state.library.status}|${state.library.rootId}|${state.library.cover}|${state.library.q.trim()}|${state.library.page}`;
 }
 
 function populateRootSelect(select, selectedValue) {
@@ -1691,6 +1691,8 @@ function updateLibraryFilterControls() {
   if (clearSearch) clearSearch.hidden = !state.library.q;
   const rootSelect = $("library-root-filter");
   if (rootSelect) populateRootSelect(rootSelect, state.library.rootId);
+  const coverSelect = $("library-cover-filter");
+  if (coverSelect) coverSelect.value = state.library.cover;
 }
 
 function renderLibraryTabs() {
@@ -2026,6 +2028,7 @@ function libraryFilterSummary() {
   const parts = [];
   if (state.library.status !== "all") parts.push(`状态：${statusMeta(state.library.status).label}`);
   if (state.library.q.trim()) parts.push(`关键词：“${state.library.q.trim()}”`);
+  if (state.library.cover) parts.push(`封面：${state.library.cover === "missing" ? "无封面" : "有封面"}`);
   if (state.library.rootId) {
     const root = state.roots.items.find((item) => String(item.id) === String(state.library.rootId));
     parts.push(`目录：${asText(root?.path) || `#${state.library.rootId}`}`);
@@ -2091,6 +2094,32 @@ function buildRootFilter() {
   const select = el("select", { id: "library-root-filter", class: "filter-select", "aria-label": "按媒体目录筛选" });
   populateRootSelect(select, state.library.rootId);
   return el("div", { class: "filter-select-wrap" }, svgIcon("folder"), select, svgIcon("chevron-down", "filter-chevron"));
+}
+
+function buildCoverFilter() {
+  const select = el("select", {
+    id: "library-cover-filter",
+    class: "filter-select",
+    "aria-label": "按封面状态筛选",
+    title: "无封面：既没有本地海报，也没有已选作品的封面 URL",
+  });
+  for (const [value, label] of [
+    ["", "全部封面"],
+    ["present", "有封面"],
+    ["missing", "无封面"],
+  ]) {
+    select.appendChild(el("option", { value, text: label }));
+  }
+  select.value = state.library.cover;
+  select.addEventListener("change", () => {
+    state.library.cover = select.value;
+    state.library.page = 1;
+    state.selected.clear();
+    updateLibraryFilterControls();
+    renderLibraryBulkbar();
+    loadLibraryFiles({ showSkeleton: true });
+  });
+  return el("div", { class: "filter-select-wrap" }, svgIcon("image"), select, svgIcon("chevron-down", "filter-chevron"));
 }
 
 function buildLibraryPageSizeControl() {
@@ -2161,6 +2190,7 @@ function renderLibraryView() {
       { class: "filter-toolbar" },
       buildLibrarySearchField(),
       buildRootFilter(),
+      buildCoverFilter(),
       buildLibraryPageSizeControl(),
       el("button", { id: "library-filter-clear", class: "btn btn-ghost btn-sm filter-reset", type: "button", dataset: { action: "clear-filters" }, hidden: !libraryHasActiveFilters() }, svgIcon("rotate-ccw"), "清除筛选"),
     ),
@@ -2261,6 +2291,7 @@ async function loadLibraryFiles({ showSkeleton = true } = {}) {
   const q = state.library.q.trim();
   if (q) params.set("q", q);
   if (state.library.rootId) params.set("rootId", state.library.rootId);
+  if (state.library.cover) params.set("cover", state.library.cover);
   params.set("limit", String(limit));
   params.set("offset", String((Math.max(1, state.library.page) - 1) * limit));
 
@@ -2363,6 +2394,7 @@ function clearLibraryFilters() {
   state.library.status = "all";
   state.library.q = "";
   state.library.rootId = "";
+  state.library.cover = "";
   state.library.page = 1;
   state.selected.clear();
   const input = $("file-search-input");
@@ -5307,6 +5339,51 @@ function resetSettingsDraft() {
    弹窗
    -------------------------------------------------------------------------- */
 
+function buildEasterEggModal() {
+  const dialog = el("div", {
+    class: "modal-dialog easter-egg-dialog",
+    role: "dialog",
+    "aria-modal": "true",
+    "aria-label": "彩蛋视频",
+    tabindex: "-1",
+    dataset: { modalFocus: "" },
+  });
+  const video = el("video", {
+    class: "easter-egg-video",
+    src: "/easter-egg.mp4",
+    controls: true,
+    autoplay: true,
+    loop: true,
+    playsinline: true,
+    preload: "auto",
+  });
+  dialog.appendChild(video);
+  dialog.appendChild(
+    el(
+      "button",
+      {
+        class: "icon-btn easter-egg-close",
+        type: "button",
+        dataset: { action: "close-modal" },
+        "aria-label": "关闭彩蛋",
+        title: "关闭",
+      },
+      svgIcon("x"),
+    ),
+  );
+  return dialog;
+}
+
+function openEasterEgg() {
+  if (state.modal) return;
+  openModal({ type: "easter-egg" });
+  const video = $("modal-root")?.querySelector("video");
+  if (video) {
+    const play = video.play();
+    if (play && typeof play.catch === "function") play.catch(() => {});
+  }
+}
+
 function renderModal() {
   const root = $("modal-root");
   if (!root) return;
@@ -5323,7 +5400,9 @@ function renderModal() {
     ? buildAddRootModal(m)
     : m.type === "batch-apply"
       ? buildBatchApplyModal(m)
-      : buildConfirmModal(m);
+      : m.type === "easter-egg"
+        ? buildEasterEggModal(m)
+        : buildConfirmModal(m);
   const backdrop = el("div", { class: `modal-backdrop${animate ? "" : " no-anim"}`, dataset: { action: "close-modal" } });
   if (!animate) dialog.classList.add("no-anim");
   root.replaceChildren(el("div", { class: "modal-layer" }, backdrop, dialog));
@@ -5350,6 +5429,9 @@ function closeModal(force = false, restoreFocus = true) {
   const m = state.modal;
   if (!m) return;
   if (!force && m.busy) return;
+  try {
+    $("modal-root")?.querySelector("video")?.pause();
+  } catch {}
   state.modal = null;
   state.modalRendered = false;
   renderModal();
@@ -6268,6 +6350,7 @@ function bindGlobalEvents() {
   });
   $("topbar-job-pill")?.addEventListener("click", handleJobPillClick);
   $("topbar-health")?.addEventListener("click", handleHealthClick);
+  $("brand-logo")?.addEventListener("click", openEasterEgg);
   $("view")?.addEventListener("click", onViewClick);
   $("view")?.addEventListener("change", onViewChange);
   $("drawer-root")?.addEventListener("click", onDrawerClick);

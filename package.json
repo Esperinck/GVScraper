@@ -10,6 +10,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "sync:github": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sync-github-mirror.ps1",
+    "publish:github": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/publish-github.ps1",
     "test": "node --test --test-isolation=none tests/*.test.js"
   }
 }

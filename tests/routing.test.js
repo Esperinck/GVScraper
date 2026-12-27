@@ -91,7 +91,7 @@ test("路由：关闭的来源被排除；titleKeywords 可命中官网", () => 
 
 test("路由：第二批官网按前缀接入实际 Provider 注册表", () => {
   const actual = listProviderInfo();
-  assert.equal(actual.length, 22);
+  assert.equal(actual.length, 23);
   const allOn = { providers: Object.fromEntries(actual.map((p) => [p.id, { enabled: true }])) };
   const routed = (code) => selectRoutedProviderIds({ providers: actual, settings: allOn, parsed: { code, title: "" } });
   const cases = [
@@ -130,7 +130,7 @@ test("路由：CAPY / カピバラワークス KPP 系列命中 HUNK CHANNEL（�
 
 test("路由：Men's Rush / Surugaya / Mandarake 分销来源接入注册表", () => {
   const actual = listProviderInfo();
-  assert.equal(actual.length, 22);
+  assert.equal(actual.length, 23);
   const allOn = { providers: Object.fromEntries(actual.map((p) => [p.id, { enabled: true }])) };
   const route = (code, title = "") => selectRoutedProviderIds({ providers: actual, settings: allOn, parsed: { code, title } });
   assert.ok(route("MR-KR2430").includes("mensrush"));
@@ -138,6 +138,7 @@ test("路由：Men's Rush / Surugaya / Mandarake 分销来源接入注册表", (
   assert.ok(route("TOU-120").includes("mensrush"));
   assert.ok(route("KPAN-043").includes("surugaya"));
   assert.ok(route("KPP-1132").includes("surugaya"));
+  assert.ok(route("KG532").includes("ko_shop"));
   // Mandarake 不按番号检索；标题含店名时命中。
   assert.ok(!route("KPP-1132").includes("mandarake"));
   assert.ok(route("", "まんだらけ ゲイDVD 作品").includes("mandarake"));

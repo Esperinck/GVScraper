@@ -43,6 +43,7 @@ export const DEFAULT_SETTINGS = {
     gvwiki: { enabled: true },
     kocompany: { enabled: true },
     kotube: { enabled: true },
+    ko_shop: { enabled: true },
     // 骏河屋当前对本机匿名访问返回 Cloudflare 人机校验 403；保留适配器，默认关闭，可在网络可访问后手动开启。
     surugaya: { enabled: false },
     mandarake: { enabled: true },

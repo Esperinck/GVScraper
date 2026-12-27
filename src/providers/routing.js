@@ -20,6 +20,7 @@ export const ROUTING_OVERRIDES = {
   gvdb: { universal: true },
   inmu_wiki: { universal: true },
   kocompany: { prefixes: KO_PREFIXES },
+  ko_shop: { prefixes: KO_PREFIXES },
 };
 
 function normalizePrefixes(values) {

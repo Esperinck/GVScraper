@@ -597,6 +597,7 @@ img { max-width: 100%; display: block; }
 }
 .inline-alert .icon { width: 16px; height: 16px; margin-top: 2px; flex: 0 0 auto; }
 .inline-alert-content { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.inline-alert-license { margin-bottom: 4px; color: var(--faint); font-size: 10px; line-height: 1.45; opacity: 0.9; }
 .inline-alert .btn { flex: 0 0 auto; margin-left: auto; }
 .inline-alert.is-error { color: #f1b5b2; background: rgba(234, 139, 136, 0.08); border-color: rgba(234, 139, 136, 0.24); }
 .inline-alert.is-warning { color: #eccb98; background: rgba(226, 184, 109, 0.075); border-color: rgba(226, 184, 109, 0.24); }
@@ -1648,6 +1649,7 @@ button.activity-message:hover { color: var(--gold-bright); }
 .toast.is-success { border-color: rgba(115, 191, 160, 0.26); }
 .toast.is-error { border-color: rgba(234, 139, 136, 0.3); }
 .toast.is-warning { border-color: rgba(226, 184, 109, 0.3); }
+.toast-license { margin-bottom: 4px; color: var(--faint); font-size: 10px; line-height: 1.45; }
 .toast-body { flex: 1; min-width: 0; padding-top: 0; }
 .toast-message { color: var(--text-soft); font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; }
 .toast-close { flex: 0 0 auto; width: 25px; height: 25px; display: grid; place-items: center; border: 0; background: transparent; color: var(--faint); border-radius: 7px; padding: 0; margin: -1px -1px 0 0; }

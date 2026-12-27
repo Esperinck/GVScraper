@@ -4703,7 +4703,16 @@ function buildProvidersSection() {
           title: [asText(p.description), asText(p.mode)].filter(Boolean).join("\n"),
         });
         const top = el("div", { class: "provider-card-top" });
-        top.appendChild(el("span", { class: `provider-logo is-${kind}`, "aria-hidden": "true", text: name.slice(0, 1).toUpperCase() }));
+        const logo = asText(p.logo);
+        top.appendChild(
+          el(
+            "span",
+            { class: `provider-logo is-${kind}`, "aria-hidden": "true" },
+            logo
+              ? el("img", { src: logo, alt: "", loading: "lazy", decoding: "async" })
+              : name.slice(0, 1).toUpperCase(),
+          ),
+        );
         top.appendChild(el("span", { class: "provider-name", text: name, title: name }));
         const toggle = el("label", { class: "switch provider-toggle", title: `启用 ${name}` });
         const input = el("input", { type: "checkbox", class: "switch-input", checked: enabled, "aria-label": `启用 ${name}`, dataset: { providerToggle: id } });
@@ -5188,6 +5197,60 @@ function buildSettingsFooter() {
   return footer;
 }
 
+function buildAboutSection() {
+  const version = asText(state.health.data?.version) || asText(state.dashboard.data?.version) || "1.0.0";
+  const section = el("section", { class: "panel settings-section" });
+  section.appendChild(
+    el(
+      "div",
+      { class: "panel-head" },
+      el(
+        "div",
+        { class: "panel-head-main" },
+        el("span", { class: "panel-head-icon" }, svgIcon("info")),
+        el(
+          "div",
+          { class: "panel-title-wrap" },
+          el("h2", { class: "panel-title", text: "关于" }),
+          el("p", { class: "panel-desc", text: "GVScraper 项目与开发者信息。" }),
+        ),
+      ),
+    ),
+  );
+  const body = el("div", { class: "settings-section-body" });
+  const list = el("div", { class: "about-list" });
+  const addRow = (label, valueNode) => {
+    list.appendChild(
+      el(
+        "div",
+        { class: "about-row" },
+        el("span", { class: "about-label", text: label }),
+        el("span", { class: "about-value" }, valueNode),
+      ),
+    );
+  };
+  addRow("开发者", "Esperinck");
+  addRow("版本", `v${version}`);
+  addRow(
+    "GitHub",
+    el(
+      "a",
+      {
+        class: "about-link",
+        href: "https://github.com/Esperinck/GVScraper",
+        target: "_blank",
+        rel: "noopener noreferrer",
+      },
+      svgIcon("external"),
+      "Esperinck/GVScraper",
+    ),
+  );
+  addRow("许可", "Apache-2.0");
+  body.appendChild(list);
+  section.appendChild(body);
+  return section;
+}
+
 function buildSettingsSkeleton() {
   return el(
     "div",
@@ -5236,7 +5299,7 @@ function renderSettingsView() {
     event.preventDefault();
     saveSettings();
   });
-  form.append(buildProvidersSection(), buildMatchSection(), buildOutputSection(), buildTagLocalizationSection(), buildOrganizeSection(), buildSettingsFooter());
+  form.append(buildProvidersSection(), buildMatchSection(), buildOutputSection(), buildTagLocalizationSection(), buildOrganizeSection(), buildAboutSection(), buildSettingsFooter());
   root.appendChild(form);
   view.replaceChildren(root);
   updateSettingsDirtyUI();

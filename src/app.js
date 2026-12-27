@@ -450,7 +450,10 @@ export function createApp({ dataDir } = {}) {
         return;
       }
       if (method === "GET" || method === "HEAD") {
-        const entry = STATIC_FILES[pathname];
+        const logoMatch = /^\/provider-logos\/([a-z0-9_-]+)\.png$/i.exec(pathname);
+        const entry = STATIC_FILES[pathname] || (logoMatch
+          ? { file: `provider-logos/${logoMatch[1]}.png`, type: "image/png" }
+          : null);
         if (entry) {
           const filePath = path.join(WEB_ROOT, entry.file);
           let data;

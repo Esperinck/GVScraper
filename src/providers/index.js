@@ -78,6 +78,31 @@ export const PROVIDER_GROUPS = [
 
 const PROVIDER_GROUP_BY_ID = Object.fromEntries(PROVIDER_ORDER.map((id) => [id, "japan"]));
 
+const PROVIDER_LOGO_FILES = Object.freeze({
+  hunk_channel: "hunk_channel.png",
+  games_video: "games_video.png",
+  acceed_official: "acceed_official.png",
+  coat_official: "coat_official.png",
+  japan_pictures: "japan_pictures.png",
+  field1: "field1.png",
+  bravo_works: "bravo_works.png",
+  exfeed: "exfeed.png",
+  mensrush: "mensrush.png",
+  ns_ch: "ns_ch.png",
+  onacolle: "onacolle.png",
+  justice: "justice.png",
+  kaimeikan: "kaimeikan.png",
+  kocompany: "kocompany.png",
+  kotube: "kotube.png",
+  surugaya: "surugaya.png",
+  mandarake: "mandarake.png",
+  inmu_wiki: "inmu_wiki.png",
+  boy_studio: "boy_studio.png",
+  str8boys: "str8boys.png",
+  gvwiki: "gvwiki.png",
+  gvdb: "gvdb.png",
+});
+
 export function listProviderGroups() {
   return PROVIDER_GROUPS.map((group) => ({ ...group }));
 }
@@ -116,6 +141,7 @@ export function listProviderInfo() {
       kind: info.kind || "database",
       codePrefixes: info.codePrefixes || [],
       titleKeywords: info.titleKeywords || [],
+      logo: PROVIDER_LOGO_FILES[id] ? `/provider-logos/${PROVIDER_LOGO_FILES[id]}` : "",
       group,
       groupName: groupInfo?.name || "其他厂商",
     };

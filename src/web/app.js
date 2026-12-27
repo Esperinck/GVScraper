@@ -332,6 +332,18 @@ function formatBytes(value) {
   return `${n.toFixed(digits)} ${units[i]}`;
 }
 
+function formatRuntimeLabel(value) {
+  if (!isFiniteNumber(value) || Number(value) <= 0) return "";
+  const total = Math.round(Number(value));
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  const clock =
+    hours > 0
+      ? `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:00`
+      : `${String(minutes).padStart(2, "0")}:00`;
+  return `${clock}（${total}分钟）`;
+}
+
 function scorePercent(score, allowZero = false) {
   if (!isFiniteNumber(score)) return null;
   const n = Number(score);
@@ -3178,7 +3190,7 @@ function buildDrawerHero(file, work) {
   const runtimeMinutes = Number(work?.runtime);
   addMeta(
     "影片时长",
-    isFiniteNumber(runtimeMinutes) && runtimeMinutes > 0 ? `${runtimeMinutes} 分钟` : "",
+    formatRuntimeLabel(runtimeMinutes),
     { mono: true, empty: !isFiniteNumber(runtimeMinutes) || runtimeMinutes <= 0 },
   );
   addMeta("文件大小", formatBytes(file?.size), { mono: true, empty: !isFiniteNumber(file?.size) });
@@ -3273,7 +3285,7 @@ function buildCandidateCard(candidateRaw, index, work, status, drawerState) {
   const meta = el("div", { class: "candidate-meta" });
   if (asText(c.code)) meta.appendChild(candidateMetaItem("tag", asText(c.code)));
   if (asText(c.releaseDate)) meta.appendChild(candidateMetaItem("calendar", `发行 ${asText(c.releaseDate)}`));
-  if (isFiniteNumber(c.runtime) && Number(c.runtime) > 0) meta.appendChild(candidateMetaItem("clock", `${Number(c.runtime)} 分钟`));
+    if (isFiniteNumber(c.runtime) && Number(c.runtime) > 0) meta.appendChild(candidateMetaItem("clock", formatRuntimeLabel(c.runtime)));
   if (asText(c.studio)) meta.appendChild(candidateMetaItem("studio", asText(c.studio)));
   if (asText(c.label)) meta.appendChild(candidateMetaItem("layers", asText(c.label)));
   if (asText(c.series)) meta.appendChild(candidateMetaItem("film", asText(c.series)));
@@ -4192,7 +4204,7 @@ function buildWorkCard(workRaw) {
   const meta = el("div", { class: "work-meta" });
   if (asText(work.releaseDate)) meta.appendChild(el("span", { class: "work-meta-item" }, svgIcon("calendar"), el("span", { text: asText(work.releaseDate) })));
   if (asText(work.studio)) meta.appendChild(el("span", { class: "work-meta-item", title: asText(work.studio) }, svgIcon("studio"), el("span", { text: asText(work.studio) })));
-  if (isFiniteNumber(work.runtime) && Number(work.runtime) > 0) meta.appendChild(el("span", { class: "work-meta-item" }, svgIcon("clock"), el("span", { text: `${Number(work.runtime)} 分钟` })));
+    if (isFiniteNumber(work.runtime) && Number(work.runtime) > 0) meta.appendChild(el("span", { class: "work-meta-item" }, svgIcon("clock"), el("span", { text: formatRuntimeLabel(work.runtime) })));
   if (meta.childNodes.length) body.appendChild(meta);
 
   const actors = getActorNames(work.actors);

@@ -11,7 +11,7 @@ export const info = Object.freeze({
   mode: "按需查询",
   kind: "official",
   hosts: Object.freeze(["www.ck-download.com", "ck-download.com"]),
-  imageHosts: Object.freeze(["www.ck-download.com", "ck-download.com"]),
+  imageHosts: Object.freeze(["www.ck-download.com", "ck-download.com", "img.ck-download.com"]),
   codePrefixes: Object.freeze(["WEBS"]),
   titleKeywords: Object.freeze(["BACK SNIPER", "COAT", "COAT WEST", "KURATATSU", "CK DOWNLOAD"]),
 });

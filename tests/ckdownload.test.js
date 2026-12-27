@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createProvider, extractSearchCards, parseDetail, supportsUrl } from "../src/providers/ckdownload.js";
+import { createProvider, extractSearchCards, info, parseDetail, supportsUrl } from "../src/providers/ckdownload.js";
 
 const FIXTURE_DIR = fileURLToPath(new URL("./fixtures/ckdownload/", import.meta.url));
 const SEARCH_HTML = fs.readFileSync(path.join(FIXTURE_DIR, "search_013.html"), "utf8");
@@ -19,6 +19,7 @@ test("CK DOWNLOAD：标题搜索、详情字段与 BACK SNIPER 013", async () =>
     return new Response(SEARCH_HTML, { status: 200, headers: { "Content-Type": "text/html" } });
   };
   const provider = createProvider({ fetchImpl, delayMs: 0, timeoutMs: 5000 });
+  assert.ok(info.imageHosts.includes("img.ck-download.com"));
   assert.equal(supportsUrl("https://www.ck-download.com/product/detail/20073"), true);
   assert.equal(supportsUrl("https://www.ck-download.com/product/result?kw=BACK"), false);
 

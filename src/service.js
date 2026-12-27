@@ -863,7 +863,11 @@ export class Service {
         cache: this._providerCache("ck_download"),
         ...this._providerAuthOptions(settings),
       });
-      return typeof provider.getAuthHeaders === "function" ? await provider.getAuthHeaders() : {};
+      const authHeaders = typeof provider.getAuthHeaders === "function" ? await provider.getAuthHeaders() : {};
+      return {
+        Referer: "https://www.ck-download.com/",
+        ...authHeaders,
+      };
     } catch {
       return {};
     }

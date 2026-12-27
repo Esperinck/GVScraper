@@ -7,6 +7,95 @@ $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
+$script:MenuRendererSource = @"
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+
+public class GVMenuColorTable : ProfessionalColorTable {
+    public override Color MenuBorder { get { return Color.FromArgb(52, 62, 74); } }
+    public override Color MenuItemBorder { get { return Color.FromArgb(72, 64, 48); } }
+    public override Color MenuItemSelected { get { return Color.FromArgb(38, 45, 56); } }
+    public override Color MenuItemPressedGradientBegin { get { return Color.FromArgb(43, 51, 62); } }
+    public override Color MenuItemPressedGradientEnd { get { return Color.FromArgb(29, 35, 44); } }
+    public override Color ToolStripDropDownBackground { get { return Color.FromArgb(17, 21, 27); } }
+    public override Color ToolStripBorder { get { return Color.FromArgb(52, 62, 74); } }
+    public override Color ImageMarginGradientBegin { get { return Color.FromArgb(17, 21, 27); } }
+    public override Color ImageMarginGradientMiddle { get { return Color.FromArgb(17, 21, 27); } }
+    public override Color ImageMarginGradientEnd { get { return Color.FromArgb(17, 21, 27); } }
+    public override Color SeparatorDark { get { return Color.FromArgb(43, 51, 62); } }
+    public override Color SeparatorLight { get { return Color.FromArgb(27, 33, 42); } }
+}
+
+public class GVMenuRenderer : ToolStripProfessionalRenderer {
+    public GVMenuRenderer() : base(new GVMenuColorTable()) {
+        RoundedEdges = false;
+    }
+
+    protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e) {
+        e.Graphics.Clear(Color.FromArgb(17, 21, 27));
+    }
+
+    protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e) {
+        using (var pen = new Pen(Color.FromArgb(52, 62, 74))) {
+            var rect = new Rectangle(0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
+            e.Graphics.DrawRectangle(pen, rect);
+        }
+    }
+
+    protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e) {
+        if (!e.Item.Selected || !e.Item.Enabled) {
+            base.OnRenderMenuItemBackground(e);
+            return;
+        }
+        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        var rect = new Rectangle(4, 2, Math.Max(0, e.Item.Width - 8), Math.Max(0, e.Item.Height - 4));
+        using (var path = RoundedRect(rect, 7))
+        using (var brush = new SolidBrush(Color.FromArgb(39, 47, 58)))
+        using (var pen = new Pen(Color.FromArgb(72, 64, 48))) {
+            e.Graphics.FillPath(brush, path);
+            e.Graphics.DrawPath(pen, path);
+        }
+    }
+
+    protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e) {
+        if (e.Item is ToolStripLabel) {
+            e.TextColor = Color.FromArgb(232, 190, 122);
+        } else if (e.Item.Tag as string == "danger") {
+            e.TextColor = e.Item.Selected ? Color.FromArgb(255, 180, 176) : Color.FromArgb(232, 139, 136);
+        } else if (!e.Item.Enabled) {
+            e.TextColor = Color.FromArgb(103, 111, 122);
+        } else if (e.Item.Selected) {
+            e.TextColor = Color.FromArgb(243, 214, 157);
+        } else {
+            e.TextColor = Color.FromArgb(232, 235, 239);
+        }
+        base.OnRenderItemText(e);
+    }
+
+    protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e) {
+        using (var pen = new Pen(Color.FromArgb(43, 51, 62))) {
+            int y = e.Item.Height / 2;
+            e.Graphics.DrawLine(pen, 12, y, Math.Max(12, e.Item.Width - 12), y);
+        }
+    }
+
+    private static GraphicsPath RoundedRect(Rectangle bounds, int radius) {
+        var path = new GraphicsPath();
+        int diameter = radius * 2;
+        if (bounds.Width <= 0 || bounds.Height <= 0) return path;
+        path.AddArc(bounds.X, bounds.Y, diameter, diameter, 180, 90);
+        path.AddArc(bounds.Right - diameter, bounds.Y, diameter, diameter, 270, 90);
+        path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
+        path.AddArc(bounds.X, bounds.Bottom - diameter, diameter, diameter, 90, 90);
+        path.CloseFigure();
+        return path;
+    }
+}
+"@
+Add-Type -TypeDefinition $script:MenuRendererSource -ReferencedAssemblies System.Windows.Forms,System.Drawing
+
 $script:Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $script:StatePath = Join-Path $script:Root ".gvscraper-tray.json"
 $script:ReadyFile = Join-Path $env:TEMP ("gvscraper-ready-{0}.json" -f $PID)
@@ -217,9 +306,28 @@ try {
   $script:Notify.Text = "GVScraper - 本地服务运行中"
 
   $menu = New-Object System.Windows.Forms.ContextMenuStrip
+  $menu.Renderer = New-Object GVMenuRenderer
+  $menu.RenderMode = [System.Windows.Forms.ToolStripRenderMode]::Custom
+  $menu.BackColor = [System.Drawing.Color]::FromArgb(17, 21, 27)
+  $menu.ForeColor = [System.Drawing.Color]::FromArgb(232, 235, 239)
+  $menu.Font = New-Object System.Drawing.Font("Microsoft YaHei UI", 9.5, [System.Drawing.FontStyle]::Regular)
+  $menu.ShowImageMargin = $false
+  $menu.ShowCheckMargin = $false
+  $menu.Padding = New-Object System.Windows.Forms.Padding(6)
+  $menu.DropShadowEnabled = $true
+
+  $header = New-Object System.Windows.Forms.ToolStripLabel("GVScraper  ·  本地服务运行中")
+  $header.Font = New-Object System.Drawing.Font("Microsoft YaHei UI", 9.5, [System.Drawing.FontStyle]::Bold)
+  $header.Padding = New-Object System.Windows.Forms.Padding(10, 8, 10, 6)
+  [void]$menu.Items.Add($header)
+  [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
+
   $openItem = New-Object System.Windows.Forms.ToolStripMenuItem("打开 GVScraper")
+  $openItem.Font = New-Object System.Drawing.Font("Microsoft YaHei UI", 9.5, [System.Drawing.FontStyle]::Bold)
+  $openItem.Padding = New-Object System.Windows.Forms.Padding(10, 7, 10, 7)
   $openItem.add_Click({ Open-GVScraper })
   $dataItem = New-Object System.Windows.Forms.ToolStripMenuItem("打开数据目录")
+  $dataItem.Padding = New-Object System.Windows.Forms.Padding(10, 7, 10, 7)
   $dataItem.add_Click({
     try {
       if ($script:DataDir -and (Test-Path -LiteralPath $script:DataDir)) {
@@ -230,8 +338,11 @@ try {
     } catch {}
   })
   $restartItem = New-Object System.Windows.Forms.ToolStripMenuItem("快速重启")
+  $restartItem.Padding = New-Object System.Windows.Forms.Padding(10, 7, 10, 7)
   $restartItem.add_Click({ Restart-GVScraper })
   $exitItem = New-Object System.Windows.Forms.ToolStripMenuItem("退出 GVScraper（停止后台服务）")
+  $exitItem.Padding = New-Object System.Windows.Forms.Padding(10, 7, 10, 7)
+  $exitItem.Tag = "danger"
   $exitItem.add_Click({ Stop-GVScraper })
   [void]$menu.Items.Add($openItem)
   [void]$menu.Items.Add($dataItem)

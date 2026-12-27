@@ -139,6 +139,7 @@ test("路由：Men's Rush / Surugaya / Mandarake 分销来源接入注册表", (
   assert.ok(route("KPAN-043").includes("surugaya"));
   assert.ok(route("KPP-1132").includes("surugaya"));
   assert.ok(route("KG532").includes("ko_shop"));
+  assert.ok(route("BKG-0249").includes("hunk_channel"));
   // Mandarake 不按番号检索；标题含店名时命中。
   assert.ok(!route("KPP-1132").includes("mandarake"));
   assert.ok(route("", "まんだらけ ゲイDVD 作品").includes("mandarake"));

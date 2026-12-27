@@ -26,6 +26,8 @@ export const info = Object.freeze({
     "GAD",
     "GMS",
     "HUNK",
+    // MEGA HUNK CHANNEL / BKG 系列。
+    "BKG",
     "CR",
     "CV",
     "HBM",

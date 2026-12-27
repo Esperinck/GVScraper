@@ -1,0 +1,15 @@
+{
+  "name": "gvscraper",
+  "version": "1.0.0",
+  "description": "本地优先的日本成人 GV 元数据刮削器：扫描、检索、确认、NFO 与封面导出",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test --test-isolation=none tests/*.test.js"
+  }
+}

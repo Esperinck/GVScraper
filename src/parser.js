@@ -1,0 +1,360 @@
+import { parsePartInfo, stripPartMarkers } from "./parts.js";
+
+const NOISE_WORDS = [
+  "2160p",
+  "1440p",
+  "1080p",
+  "1080i",
+  "720p",
+  "576p",
+  "480p",
+  "4k",
+  "8k",
+  "uhd",
+  "fhd",
+  "hd",
+  "sd",
+  "x264",
+  "x265",
+  "h264",
+  "h265",
+  "h.264",
+  "h.265",
+  "hevc",
+  "avc",
+  "aac",
+  "ac3",
+  "dts",
+  "10bit",
+  "8bit",
+  "60fps",
+  "30fps",
+  "hdr",
+  "web",
+  "webdl",
+  "web-dl",
+  "webrip",
+  "download",
+  "rental",
+  "dvd",
+  "bd",
+  "dl",
+  "bluray",
+  "bdrip",
+  "dvdrip",
+  "remux",
+  "mp4",
+  "mkv",
+  "avi",
+  "wmv",
+  "mov",
+  "中文字幕",
+  "中字",
+  "字幕",
+  "双语字幕",
+  "简繁字幕",
+  "无码",
+  "有码",
+  "无修正",
+  "破解",
+  "高清",
+  "超清",
+  "蓝光",
+  "原盘",
+  "全集",
+  "合集",
+  "完整版",
+  "未删减",
+  "mix",
+  "优秀",
+];
+
+const NOISE_SET = new Set(NOISE_WORDS.map((word) => word.toLowerCase()));
+const NOISE_RE = new RegExp(
+  `(?:^|[\\s._\\-\\[\\]()【】{}])(?:${NOISE_WORDS.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?=$|[\\s._\\-\\[\\]()【】{}])`,
+  "gi",
+);
+const BITRATE_NOISE_RE = /(?:^|[\s._\-[\]()【】{}])\d{3,4}\s*(?:k|kbps)(?=$|[\s._\-[\]()【】{}])/gi;
+
+// 编号候选：2~10 位字母 + 可选 -XX 段 + 1~8 位数字 + 可选字母后缀。
+// 例如 KG532、KRA081、HUNK-0123、CO-ME00038、COCODV546、FC-1901404。
+const CODE_BODY = "(?:STR8[ _-]?BOYS|[A-Za-z]{2,10}(?:[-_][A-Za-z]{1,6})?)[_-]?\\d{1,8}[A-Za-z]?";
+const CODE_ONLY_RE = new RegExp(`^(?:${CODE_BODY})(?:[_-]?(?:DVD|BD|WEB))?$`, "i");
+const CODE_BRACKET_RE = new RegExp(`^[\\s\\[【(]*(${CODE_BODY})(?:[_-]?(?:DVD|BD|WEB))?[\\s\\]】)]*$`, "i");
+const CODE_LEADING_RE = new RegExp(`^(${CODE_BODY})(?=[\\s._\\-\\[\\]()【】]|$)`, "i");
+const CODE_GLOBAL_RE = new RegExp(`(?:^|[\\s._\\-\\[\\]()【】])(${CODE_BODY})(?=[\\s._\\-\\[\\]()【】]|$)`, "gi");
+
+const KNOWN_NOT_CODES = new Set([
+  "av1",
+  "mp3",
+  "mp4",
+  "aac2",
+  "ac35",
+  "dd51",
+  "dts5",
+  "dts7",
+  "cd1",
+  "cd2",
+  "part1",
+  "part2",
+  "part3",
+  "vol1",
+  "vol2",
+  "vol10",
+  "hdr10",
+  "sdr10",
+  "xvid",
+  "divx",
+  "fps60",
+  "fps30",
+  "uhd60",
+]);
+
+function unescapeBasic(input) {
+  return String(input || "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0*39;|&apos;/gi, "'");
+}
+
+export function cleanText(input) {
+  return unescapeBasic(input)
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[ \t\u00A0\u3000]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+export function normalizeCode(raw) {
+  let code = String(raw || "").normalize("NFKC").trim();
+  code = code.replace(/^[\s[【(]+|[\s\]】)]+$/g, "");
+  code = code.replace(/[_-]?(?:DVD|BD|WEB)$/i, "");
+  code = code.replace(/\s+/g, "").toUpperCase();
+  return code;
+}
+
+export function canonicalCode(raw) {
+  return normalizeCode(raw).replace(/[^A-Z0-9]/g, "");
+}
+
+function acceptableCode(raw) {
+  const code = normalizeCode(raw);
+  if (!code) return false;
+  const lower = code.toLowerCase();
+  if (NOISE_SET.has(lower) || KNOWN_NOT_CODES.has(lower)) return false;
+  if (/^(?:19|20)\d{2}$/.test(code)) return false;
+  if (/^\d+$/.test(code)) return false;
+  return CODE_ONLY_RE.test(code);
+}
+
+function bracketTokens(text) {
+  const tokens = [];
+  const re = /\[([^\]]+)\]|【([^】]+)】|【([^】]+)】/g;
+  let match;
+  while ((match = re.exec(text))) {
+    tokens.push({ raw: match[0], inner: (match[1] || match[2] || match[3] || "").trim(), index: match.index });
+  }
+  return tokens;
+}
+
+function decodeStem(filename) {
+  let stem = String(filename || "").normalize("NFKC");
+  stem = stem.replace(/\.(?:mp4|mkv|avi|wmv|mov|m4v|ts|flv|rmvb|webm|mpg|mpeg)$/i, "");
+  return cleanText(stem);
+}
+
+function isNoiseToken(token) {
+  const normalized = token.normalize("NFKC").trim();
+  const lower = normalized.toLowerCase();
+  if (!normalized) return true;
+  if (NOISE_SET.has(lower)) return true;
+  if (/^(?:www\.|https?:|@)/i.test(normalized)) return true;
+  if (/^[\d\s._\-]+$/.test(normalized)) return true;
+  if (/^\d{3,4}\s*(?:k|kbps)$/i.test(normalized)) return true;
+  if (/(?:字幕|字幕组|压制|发布|资源|官网|下载|出品|汉化|翻译|精选|整理|收藏)/.test(normalized)) return true;
+  if (/^(?:fhd|hd|sd|uhd|4k|8k|x264|x265|h264|h265|hevc|avc|aac|dts|ddp?|flac|mp3|10bit|8bit|hdr|drm|uncut|uncensored|censored|raw|sub|subs|chs|cht|gb|big5|jpn|jap|eng|multi|dual|proper|repack|internal|limited|complete|batch|part\d*|cd\d+|disc\d+)$/i.test(normalized)) return true;
+  return false;
+}
+
+function extractActors(stem, codeTokenRaws = []) {
+  const actors = [];
+  for (const token of bracketTokens(stem)) {
+    if (codeTokenRaws.includes(token.raw)) continue;
+    if (CODE_BRACKET_RE.test(token.inner)) continue;
+    if (isNoiseToken(token.inner)) continue;
+    for (const part of token.inner.split(/\s*(?:,|、|，|\/|&|＆|×|\+)\s*/)) {
+      const name = part.trim().replace(/^[\s\-–—:：]+|[\s\-–—:：]+$/g, "");
+      if (!name || name.length > 28 || isNoiseToken(name)) continue;
+      if (CODE_BRACKET_RE.test(name)) continue;
+      if (/^[A-Za-z0-9._\- ]+$/.test(name) && name.length <= 5) continue;
+      if (!actors.includes(name)) actors.push(name);
+    }
+  }
+  return actors.slice(0, 12);
+}
+
+function stripForTitle(stem, codeRaw) {
+  let title = stem;
+  if (codeRaw) {
+    const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    title = title.replace(new RegExp(`^[\\s\\[【(]*${escape(codeRaw)}[\\s\\]】)]*(?:[_-]?(?:DVD|BD|WEB))?[\\s._\\-–—:：]*`, "i"), "");
+    title = title.replace(new RegExp(`(?:^|\\s)[\\[【(]\\s*${escape(codeRaw)}\\s*[\\]】)]\\s*`, "gi"), " ");
+  }
+  // 方括号中常见的发布标签/质量标签（如【精选】【优秀】【1080p】）不是标题。
+  title = title.replace(/\[([^\]]*)\]|【([^】]*)】|\(([^)]*)\)/g, (whole, square, black, paren) => {
+    const inner = String(square ?? black ?? paren ?? "").trim();
+    return inner && isNoiseToken(inner) ? " " : whole;
+  });
+  title = title.replace(NOISE_RE, " ");
+  title = title.replace(BITRATE_NOISE_RE, " ");
+  // 去除噪声词后可能留下孤立的右括号（如 "[1080p]" → "]"）。
+  title = title.replace(/\s+[\]】)]/g, " ");
+  title = title.replace(/[\[【(]\s*[\]】)]/g, " ");
+  if (codeRaw) {
+    // 发布组前缀（如【Mix】）或括号清理后，番号可能落在标题中间，再按词边界移除一次。
+    const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    title = title.replace(new RegExp(`(^|[\\s._\\-\\[\\]()【】:：])${escape(codeRaw)}(?=$|[\\s._\\-\\[\\]()【】:：])`, "gi"), " ");
+  }
+  title = title.replace(/[._]+/g, " ");
+  title = title.replace(/^[\s._\-–—:：|]+/, "").replace(/[\s._|]+$/, "");
+  title = cleanText(title);
+  if (!title) {
+    title = cleanText(stem.replace(/\[[^\]]*\]|【[^】]*】/g, " ").replace(/[._]+/g, " "));
+    title = cleanText(title.replace(NOISE_RE, " ").replace(/[._]+/g, " "));
+  }
+  if (title.length > 240) title = title.slice(0, 240).trim();
+  return title;
+}
+
+/** 供检索/评分使用的标题清理：可处理旧数据库中带【Mix】、番号等前缀的已解析标题。 */
+export function cleanSearchTitle(rawTitle, code = "") {
+  const raw = stripPartMarkers(String(rawTitle || "").normalize("NFKC").trim());
+  if (!raw) return "";
+  return stripForTitle(raw, String(code || "").normalize("NFKC").trim());
+}
+
+const PROMOTIONAL_TITLE_TAG_RE =
+  /(?:full[\s._-]*hd|fhd|uhd|4k|8k|高画質|高清|独占(?:配信|公開|販売)?|配信限定|先行(?:配信|公開)?|新着|新作|期間限定|数量限定|特典|セール|見放題|無料|保存版|永久保存版|完全版)/i;
+
+/**
+ * 去除标题方括号中的宣传/画质标签（【...Full HD】、【配信限定】等）。
+ * 仅用于重命名与文件夹模板的 {title}，不改写作品元数据/NFO 标题。
+ */
+export function stripPromotionalTitleTags(title) {
+  const raw = String(title ?? "").normalize("NFKC").trim();
+  if (!raw) return "";
+  const cleaned = raw
+    .replace(/【([^】]*)】|\[([^\]]*)\]|\(([^)]*)\)/g, (whole, square, black, paren) => {
+      const inner = String(square ?? black ?? paren ?? "").trim();
+      return inner && PROMOTIONAL_TITLE_TAG_RE.test(inner) ? " " : whole;
+    })
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned || raw;
+}
+
+/**
+ * 解析媒体文件名，提取编号、标题与方括号中的演员候选。
+ * @param {string} filename 文件名（可含扩展名）
+ */
+export function parseFilename(filename) {
+  const decodedStem = decodeStem(filename);
+  const partInfo = parsePartInfo(decodedStem) || null;
+  const stem = partInfo ? stripPartMarkers(decodedStem) : decodedStem;
+  const candidates = [];
+  const codeTokenRaws = [];
+
+  // JUSTICE / GUILTY：标题式写法 JUSTICE18(5th)、连写 JUSTICE5TH18、旧式 JUSTICE5th02。
+  // 文件名解析阶段直接归一成官方番号（JUSTICE5TH18），避免把 (5th) 误留成标题。
+  const titleStyle = /(?:^|[\s[【(])((?:JUSTICE|GUILTY)[-_]?\d{1,3})\s*[\(（]\s*(\d{1,2})(ST|ND|RD|TH)\s*[\)）]/i.exec(stem);
+  if (titleStyle) {
+    const base = titleStyle[1].replace(/[-_]/g, "").toUpperCase();
+    const baseParts = /^(JUSTICE|GUILTY)(\d{1,3})$/.exec(base);
+    if (baseParts) {
+      const code = `${baseParts[1]}${titleStyle[2]}${titleStyle[3]}${baseParts[2].padStart(2, "0")}`.toUpperCase();
+      const raw = titleStyle[0].replace(/^[\s[【(]+/, "").trim();
+      const parsed = {
+        code,
+        title: stripForTitle(stem, raw).replace(/^[\s\]】)]+/, ""),
+        actors: extractActors(stem, codeTokenRaws),
+      };
+      return partInfo ? { ...parsed, part: partInfo } : parsed;
+    }
+  }
+  const joinedStyle = /(?:^|[\s[【(])((?:JUSTICE|GUILTY)[-_]?\d{1,2}[-_]?(?:ST|ND|RD|TH)[-_]?\d{1,3})/i.exec(stem);
+  if (joinedStyle) {
+    const raw = joinedStyle[1];
+    const normalized = raw.replace(/[-_]/g, "").toUpperCase();
+    const joinedParts = /^(JUSTICE|GUILTY)(\d{1,2})(ST|ND|RD|TH)(\d{1,3})$/.exec(normalized);
+    if (joinedParts) {
+      const parsed = {
+        code: `${joinedParts[1]}${joinedParts[2]}${joinedParts[3]}${joinedParts[4].padStart(2, "0")}`,
+        title: stripForTitle(stem, raw).replace(/^[\s\]】)]+/, ""),
+        actors: extractActors(stem, codeTokenRaws),
+      };
+      return partInfo ? { ...parsed, part: partInfo } : parsed;
+    }
+  }
+
+  for (const token of bracketTokens(stem)) {
+    if (CODE_BRACKET_RE.test(token.inner) && acceptableCode(token.inner)) {
+      candidates.push({ raw: token.inner.replace(/[_-]?(?:DVD|BD|WEB)$/i, ""), priority: 3 });
+      codeTokenRaws.push(token.raw);
+    }
+  }
+
+  const leading = stem.match(CODE_LEADING_RE);
+  if (leading && acceptableCode(leading[1])) candidates.push({ raw: leading[1], priority: 2 });
+
+  if (!candidates.length) {
+    for (const match of stem.matchAll(CODE_GLOBAL_RE)) {
+      if (acceptableCode(match[1])) {
+        candidates.push({ raw: match[1], priority: 1 });
+        break;
+      }
+    }
+  }
+  candidates.sort((a, b) => b.priority - a.priority || stem.indexOf(a.raw) - stem.indexOf(b.raw));
+  const chosen = candidates[0]?.raw || "";
+  const code = chosen ? normalizeCode(chosen) : "";
+  const title = stripForTitle(stem, chosen);
+  const actors = extractActors(stem, codeTokenRaws);
+  const parsed = { code, title, actors };
+  return partInfo ? { ...parsed, part: partInfo } : parsed;
+}
+
+export function hiraganaToKatakana(text) {
+  let out = "";
+  for (const ch of String(text || "")) {
+    const code = ch.codePointAt(0);
+    out += code >= 0x3041 && code <= 0x3096 ? String.fromCodePoint(code + 0x60) : ch;
+  }
+  return out;
+}
+
+/** 标题比较归一化：NFKC、平假名转片假名、小写，去除标点/符号/空白。 */
+export function normalizeTitleForCompare(title) {
+  const withoutParts = stripPartMarkers(String(title || "").normalize("NFKC"));
+  return hiraganaToKatakana(withoutParts.toLowerCase())
+    .replace(/【[^】]*(?:off|割|限定|特典|予約|送料無料|ポイント)[^】]*】/gi, "")
+    .replace(/[\p{P}\p{S}\s]+/gu, "");
+}
+
+export function bigrams(text) {
+  const chars = [...String(text || "")];
+  const result = new Map();
+  if (chars.length === 0) return result;
+  if (chars.length === 1) {
+    result.set(chars[0], 1);
+    return result;
+  }
+  for (let i = 0; i < chars.length - 1; i += 1) {
+    const gram = chars[i] + chars[i + 1];
+    result.set(gram, (result.get(gram) || 0) + 1);
+  }
+  return result;
+}

@@ -1,0 +1,1667 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import fsp from "node:fs/promises";
+import path from "node:path";
+import { DEFAULT_SETTINGS, VERSION, VIDEO_EXTENSIONS, deepMerge } from "./config.js";
+import { getUniversalFetch, networkBridgeInfo } from "./bridge.js";
+import { cleanCode, codeQueryVariants, codesEquivalent, isCodeLike, workCodeKeys } from "./codes.js";
+import { nowIso, safeJsonArray, workRowToPublic } from "./db.js";
+import { AppError, badRequest, notFound } from "./errors.js";
+import { openLocalPath } from "./open-path.js";
+import { applyWorkToFile, buildNfo } from "./export.js";
+import { PoliteHttp } from "./http.js";
+import { chooseDefaultCandidate, dedupeCandidates, rankCandidates } from "./match.js";
+import { enrichCandidate, isSameWork } from "./merge.js";
+import { FOLDER_GROUP_MODES, buildOrganizationPlan } from "./organize.js";
+import { cleanSearchTitle, parseFilename } from "./parser.js";
+import { localizeCandidateTags, localizeWorkTags } from "./localize.js";
+import { isPlaceholderImageUrl, sanitizeWorkImages } from "./images.js";
+import {
+  createProviderById,
+  isKnownProvider,
+  isKnownProviderGroup,
+  listProviderGroups,
+  listProviderInfo,
+  providerEnabledBySettings,
+} from "./providers/index.js";
+import { routeMeta, selectRoutedProviderIds } from "./providers/routing.js";
+import { scanRoots } from "./scan.js";
+import { TtlMap } from "./cache.js";
+
+const FILE_STATUSES = new Set(["unmatched", "candidates", "ready", "applied", "ignored", "error"]);
+const SEARCH_RESULT_LIMIT = 6;
+const PROVIDER_CACHE_TTL_MS = 10 * 60 * 1000;
+
+function verificationFromProviderError(providerId, providerName, error, info) {
+  const message = String(error?.message || error || "");
+  const code = String(error?.code || "");
+  const status = Number(error?.status || 0);
+  const direct = code === "GVDB_BLOCKED" || code === "BLOCKED";
+  const challengeText =
+    /人机校验|人机验证|验证码|Cloudflare|Just a moment|Attention Required|Imunify360|cf-mitigated|challenge-platform|bot-protection|Access Denied|captcha/i.test(
+      message,
+    );
+  const blockedStatus = [403, 429, 503].includes(status) || /HTTP\s+(?:403|429|503)\b/.test(message);
+  if (!direct && !challengeText && !blockedStatus) return null;
+  return {
+    source: providerId,
+    sourceName: providerName || providerId,
+    status: status >= 400 ? status : null,
+    message,
+    url: String(error?.url || info?.homepage || ""),
+  };
+}
+
+function fsPathKey(value) {
+  const resolved = path.resolve(String(value || ""));
+  return process.platform === "win32" || process.platform === "darwin" ? resolved.toLowerCase() : resolved;
+}
+
+function sidecarOwnerBase(filename) {
+  const name = String(filename || "");
+  const nfo = /^(.*)\.nfo$/i.exec(name);
+  if (nfo) return { kind: "nfo", base: nfo[1] };
+  const image = /^(.*)-(?:poster|fanart)\.(?:jpe?g|png|webp|gif|avif)$/i.exec(name);
+  if (image) return { kind: "artwork", base: image[1] };
+  return null;
+}
+const PROVIDER_CACHE_MAX_ENTRIES = 500;
+
+function workToSummary(work, localPosterUrl = null) {
+  if (!work) return null;
+  return {
+    id: work.id,
+    source: work.source,
+    sourceName: work.sourceName,
+    externalId: work.externalId,
+    code: work.code,
+    title: work.title,
+    originalTitle: work.originalTitle,
+    releaseDate: work.releaseDate,
+    studio: work.studio,
+    label: work.label,
+    series: work.series,
+    rating: work.rating,
+    actors: work.actors,
+    tags: work.tags,
+    coverUrl: work.coverUrl,
+    sourceUrl: work.sourceUrl,
+    localPosterUrl,
+  };
+}
+
+function normalizeStoredCandidate(candidate) {
+  const actors = (candidate.actors || [])
+    .map((actor) => (typeof actor === "string" ? actor : actor?.name))
+    .map((name) => String(name || "").trim())
+    .filter(Boolean)
+    .map((name) => ({ name }));
+  const tags = [...new Set((candidate.tags || []).map(String).map((s) => s.trim()).filter(Boolean))];
+  const sampleImages = [...new Set((candidate.sampleImages || []).map(String).filter(Boolean))].filter((url) => !isPlaceholderImageUrl(url));
+  const stored = {
+    source: String(candidate.source || ""),
+    sourceName: String(candidate.sourceName || candidate.source || ""),
+    externalId: String(candidate.externalId || ""),
+    sourceUrl: String(candidate.sourceUrl || ""),
+    code: String(candidate.code || "").toUpperCase(),
+    title: String(candidate.title || "").trim(),
+    originalTitle: String(candidate.originalTitle || candidate.title || "").trim(),
+    plot: String(candidate.plot || "").trim(),
+    releaseDate: candidate.releaseDate || null,
+    runtime: Number.isFinite(Number(candidate.runtime)) && candidate.runtime !== null ? Number(candidate.runtime) : null,
+    studio: String(candidate.studio || "").trim(),
+    label: String(candidate.label || "").trim(),
+    series: String(candidate.series || "").trim(),
+    director: String(candidate.director || "").trim(),
+    rating: Number.isFinite(Number(candidate.rating)) && candidate.rating !== null ? Number(candidate.rating) : null,
+    coverUrl: isPlaceholderImageUrl(candidate.coverUrl) ? "" : String(candidate.coverUrl || ""),
+    fanartUrl: isPlaceholderImageUrl(candidate.fanartUrl) ? "" : String(candidate.fanartUrl || ""),
+    sampleImages,
+    actors,
+    tags,
+    score: Number(Number(candidate.score || 0).toFixed(4)),
+    reasons: Array.isArray(candidate.reasons) ? candidate.reasons.map(String) : [],
+  };
+  if (candidate.raw && typeof candidate.raw === "object") stored.raw = candidate.raw;
+  return stored;
+}
+
+function guessImageExt(url) {
+  try {
+    const ext = path.extname(new URL(url).pathname).toLowerCase();
+    if ([".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"].includes(ext)) return ext === ".jpeg" ? ".jpg" : ext;
+  } catch {
+    // ignore
+  }
+  return ".jpg";
+}
+
+export class Service {
+  constructor({ store, paths, http, providerFactory } = {}) {
+    this.store = store;
+    this.paths = paths;
+    this.createProvider = providerFactory || createProviderById;
+    this.fetchImpl = getUniversalFetch();
+    this.http = http || new PoliteHttp({ delayMs: this.getSettings().requestDelayMs, fetchImpl: this.fetchImpl });
+    this.openPath = openLocalPath;
+    this.http.delayMs = this.getSettings().requestDelayMs;
+    this.jobs = new Map();
+    this.jobSeq = 0;
+    this.jobChain = Promise.resolve();
+    // 某些公共来源（如 GVDB）会临时 403/人机校验；短暂熔断，避免每个文件都重复等待并污染错误提示。
+    this.providerCooldowns = new Map();
+    // 跨搜索共享各 provider 的搜索结果/详情缓存；上下部与批量同番号文件可复用。
+    this.providerCaches = new Map();
+    this.posterExistenceCache = new Map();
+    // GV WiKi 有每分钟搜索次数上限；用跨搜索的串行预约间隔，避免触发上限后整源被跳过。
+    this.providerSearchNextAt = new Map();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Settings
+  // ---------------------------------------------------------------------------
+
+  getSettings() {
+    const saved = this.store.getSetting("settings", {}) || {};
+    return deepMerge(DEFAULT_SETTINGS, saved);
+  }
+
+  getSettingsPayload() {
+    const settings = this.getSettings();
+    const providers = listProviderInfo().map((provider) => ({
+      ...provider,
+      enabled: settings.providers?.[provider.id]?.enabled !== false,
+    }));
+    const groups = listProviderGroups().map((group) => ({
+      ...group,
+      enabled: settings.providerGroups?.[group.id]?.enabled !== false,
+    }));
+    return { settings, providers, groups };
+  }
+
+  updateSettings(patch) {
+    if (!patch || typeof patch !== "object" || Array.isArray(patch)) throw badRequest("设置格式无效");
+    const current = this.getSettings();
+    const clean = {};
+    if (patch.providers && typeof patch.providers === "object" && !Array.isArray(patch.providers)) {
+      clean.providers = {};
+      for (const [id, value] of Object.entries(patch.providers)) {
+        if (!isKnownProvider(id)) throw badRequest(`未知数据来源：${id}`);
+        if (!value || typeof value !== "object") throw badRequest(`来源 ${id} 设置无效`);
+        if (value.enabled !== undefined) {
+          if (typeof value.enabled !== "boolean") throw badRequest("来源开关必须是布尔值");
+          clean.providers[id] = { enabled: value.enabled };
+        }
+      }
+    }
+    if (patch.providerGroups && typeof patch.providerGroups === "object" && !Array.isArray(patch.providerGroups)) {
+      clean.providerGroups = {};
+      for (const [id, value] of Object.entries(patch.providerGroups)) {
+        if (!isKnownProviderGroup(id)) throw badRequest(`未知数据来源分组：${id}`);
+        if (!value || typeof value !== "object") throw badRequest(`来源分组 ${id} 设置无效`);
+        if (value.enabled !== undefined) {
+          if (typeof value.enabled !== "boolean") throw badRequest("来源分组总开关必须是布尔值");
+          clean.providerGroups[id] = { enabled: value.enabled };
+        }
+      }
+    }
+    if (patch.requestDelayMs !== undefined) {
+      const n = Number(patch.requestDelayMs);
+      if (!Number.isFinite(n) || n < 300 || n > 5000) throw badRequest("请求间隔需在 300–5000 毫秒之间");
+      clean.requestDelayMs = Math.round(n);
+    }
+    if (patch.gvwikiSearchIntervalMs !== undefined) {
+      const n = Number(patch.gvwikiSearchIntervalMs);
+      if (!Number.isFinite(n) || n < 3000 || n > 30000) throw badRequest("GV WiKi 搜索间隔需在 3000–30000 毫秒之间");
+      clean.gvwikiSearchIntervalMs = Math.round(n);
+    }
+    if (patch.minAutoScore !== undefined) {
+      const n = Number(patch.minAutoScore);
+      if (!Number.isFinite(n) || n < 0.5 || n > 1) throw badRequest("自动选中阈值需在 0.5–1 之间");
+      clean.minAutoScore = Math.round(n * 100) / 100;
+    }
+    for (const key of ["downloadPoster", "downloadFanart", "translateTags", "renameEnabled", "stripTitlePromotions", "moveEnabled", "folderPerWork"]) {
+      if (patch[key] !== undefined) {
+        if (typeof patch[key] !== "boolean") throw badRequest(`${key} 必须是布尔值`);
+        clean[key] = patch[key];
+      }
+    }
+    for (const [key, label] of [
+      ["renameTemplate", "重命名模板"],
+      ["folderTemplate", "作品文件夹模板"],
+    ]) {
+      if (patch[key] !== undefined) {
+        if (typeof patch[key] !== "string") throw badRequest(`${label}必须是文本`);
+        const value = patch[key].trim();
+        if (value.length > 250) throw badRequest(`${label}过长（最多 250 个字符）`);
+        clean[key] = value;
+      }
+    }
+    if (patch.renameMaxLength !== undefined) {
+      const n = Number(patch.renameMaxLength);
+      if (!Number.isFinite(n) || n < 20 || n > 200) throw badRequest("重命名最大字符数需在 20–200 之间");
+      clean.renameMaxLength = Math.round(n);
+    }
+    if (patch.moveToDir !== undefined) {
+      if (typeof patch.moveToDir !== "string") throw badRequest("移动目标目录必须是路径文本");
+      const value = patch.moveToDir.trim();
+      if (value.length > 1000) throw badRequest("移动目标目录路径过长");
+      clean.moveToDir = value;
+    }
+    if (patch.folderGroupBy !== undefined) {
+      const value = String(patch.folderGroupBy || "none");
+      if (!FOLDER_GROUP_MODES.includes(value)) throw badRequest("上级分组方式只能是 none / label / studio / codeSeries");
+      clean.folderGroupBy = value;
+    }
+    const merged = deepMerge(current, clean);
+    if (merged.renameEnabled && !String(merged.renameTemplate || "").trim()) throw badRequest("已启用重命名，请填写重命名模板");
+    if (merged.folderPerWork && !String(merged.folderTemplate || "").trim()) throw badRequest("已启用作品文件夹，请填写文件夹模板");
+    if (merged.moveEnabled && !String(merged.moveToDir || "").trim()) throw badRequest("已启用移动文件，请先设置移动目标目录");
+    this.store.setSetting("settings", merged);
+    this.providerCooldowns.clear();
+    this.http.delayMs = merged.requestDelayMs;
+    this.store.addOperation("settings", "更新刮削设置", null, {
+      requestDelayMs: merged.requestDelayMs,
+      minAutoScore: merged.minAutoScore,
+      renameEnabled: merged.renameEnabled,
+      moveEnabled: merged.moveEnabled,
+      folderPerWork: merged.folderPerWork,
+    });
+    return this.getSettingsPayload();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Roots / scan
+  // ---------------------------------------------------------------------------
+
+  serializeRoot(root) {
+    let exists = false;
+    try {
+      exists = fs.statSync(root.path).isDirectory();
+    } catch {
+      exists = false;
+    }
+    const videoCount = this.store.db.prepare("SELECT COUNT(*) AS n FROM files WHERE root_id = ?").get(root.id).n;
+    return {
+      id: root.id,
+      path: root.path,
+      exists,
+      videoCount,
+      lastScanAt: root.last_scan_at || null,
+      createdAt: root.created_at,
+    };
+  }
+
+  listRoots() {
+    return this.store.db.prepare("SELECT * FROM roots ORDER BY id ASC").all().map((r) => this.serializeRoot(r));
+  }
+
+  async addRoot(inputPath) {
+    let raw = typeof inputPath === "string" ? inputPath.trim() : "";
+    if (raw.length >= 2 && ((raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'")))) {
+      raw = raw.slice(1, -1).trim();
+    }
+    if (!raw) throw badRequest("请输入媒体目录路径");
+    const resolved = path.resolve(raw);
+    let stat;
+    try {
+      stat = await fsp.stat(resolved);
+    } catch {
+      throw badRequest(`目录不存在或无法访问：${resolved}`);
+    }
+    if (!stat.isDirectory()) throw badRequest(`路径不是目录：${resolved}`);
+    let row = this.store.db.prepare("SELECT * FROM roots WHERE path = ? COLLATE NOCASE").get(resolved);
+    if (!row) {
+      try {
+        const info = this.store.db.prepare("INSERT INTO roots(path, created_at) VALUES (?, ?)").run(resolved, nowIso());
+        row = this.store.db.prepare("SELECT * FROM roots WHERE id = ?").get(Number(info.lastInsertRowid));
+        this.store.addOperation("root", `添加媒体目录：${resolved}`, null, { rootId: row.id });
+      } catch (error) {
+        if (!String(error.message).includes("UNIQUE")) throw error;
+        row = this.store.db.prepare("SELECT * FROM roots WHERE path = ? COLLATE NOCASE").get(resolved);
+      }
+    }
+    return this.serializeRoot(row);
+  }
+
+  removeRoot(id) {
+    const rootId = Number(id);
+    const row = this.store.db.prepare("SELECT * FROM roots WHERE id = ?").get(rootId);
+    if (!row) throw notFound("媒体目录不存在");
+    this.store.db.prepare("DELETE FROM roots WHERE id = ?").run(rootId);
+    this.store.addOperation("root", `移除媒体目录索引：${row.path}`, null, { rootId });
+    return { ok: true };
+  }
+
+  _newJob(type, message) {
+    const job = {
+      id: `job_${crypto.randomBytes(4).toString("hex")}`,
+      type,
+      status: "queued",
+      total: 0,
+      processed: 0,
+      succeeded: 0,
+      failed: 0,
+      skipped: 0,
+      current: "",
+      currentFileId: null,
+    message,
+    errors: [],
+    verification: [],
+      startedAt: null,
+      finishedAt: null,
+      createdAt: nowIso(),
+      result: null,
+      cancelRequested: false,
+      _seq: ++this.jobSeq,
+    };
+    this.jobs.set(job.id, job);
+    this._pruneJobs();
+    return job;
+  }
+
+  _pruneJobs() {
+    if (this.jobs.size <= 80) return;
+    const finished = [...this.jobs.values()]
+      .filter((j) => !["queued", "running"].includes(j.status))
+      .sort((a, b) => a._seq - b._seq);
+    for (const job of finished) {
+      if (this.jobs.size <= 60) break;
+      this.jobs.delete(job.id);
+    }
+  }
+
+  _publicJob(job) {
+    if (!job) return null;
+    const { _seq, ...rest } = job;
+    return rest;
+  }
+
+  _enqueue(job, task) {
+    const run = this.jobChain.then(async () => {
+      if (job.cancelRequested) {
+        job.status = "cancelled";
+        job.message = "任务已取消";
+        job.finishedAt = nowIso();
+        return;
+      }
+      job.status = "running";
+      job.startedAt = nowIso();
+      try {
+        job.result = await task(job);
+        job.status = job.cancelRequested ? "cancelled" : "done";
+        if (job.cancelRequested && !job.message.includes("取消")) job.message = `任务已取消，${job.message}`;
+      } catch (error) {
+        job.status = "failed";
+        job.message = error.message || "任务执行失败";
+        job.errors.push({ fileId: null, filename: null, message: job.message });
+      } finally {
+        job.current = "";
+        job.finishedAt = nowIso();
+      }
+    });
+    this.jobChain = run.catch(() => {});
+    return run;
+  }
+
+  getJob(id) {
+    const job = this.jobs.get(String(id));
+    if (!job) throw notFound("任务不存在或已过期");
+    return this._publicJob(job);
+  }
+
+  listJobs(limit = 20) {
+    return [...this.jobs.values()]
+      .sort((a, b) => b._seq - a._seq)
+      .slice(0, Math.max(1, Math.min(100, Number(limit) || 20)))
+      .map((job) => this._publicJob(job));
+  }
+
+  cancelJob(id) {
+    const job = this.jobs.get(String(id));
+    if (!job) throw notFound("任务不存在或已过期");
+    if (["queued", "running"].includes(job.status)) job.cancelRequested = true;
+    return this._publicJob(job);
+  }
+
+  startScan(rootId = null) {
+    let roots;
+    if (rootId !== null && rootId !== undefined && rootId !== "") {
+      const row = this.store.db.prepare("SELECT * FROM roots WHERE id = ?").get(Number(rootId));
+      if (!row) throw notFound("媒体目录不存在");
+      roots = [row];
+    } else {
+      roots = this.store.db.prepare("SELECT * FROM roots ORDER BY id ASC").all();
+    }
+    if (!roots.length) throw badRequest("请先添加至少一个媒体目录");
+    const job = this._newJob("scan", "准备扫描媒体目录…");
+    this._enqueue(job, async (j) => {
+      j.message = `正在扫描 ${roots.length} 个目录…`;
+      const totals = await scanRoots(this.store, roots, {
+        isCancelled: () => j.cancelRequested,
+        onProgress: (event) => {
+          if (event.type === "found") {
+            j.total = event.total;
+            j.current = event.current || "";
+          } else if (event.type === "processed") {
+            j.processed += 1;
+            if (event.outcome === "added" || event.outcome === "updated") j.succeeded += 1;
+            else if (event.outcome === "skipped") j.skipped += 1;
+          } else if (event.type === "error") {
+            j.failed += 1;
+            j.errors.push({ fileId: null, filename: event.current || null, message: event.error });
+          }
+        },
+      });
+      j.total = totals.found;
+      j.succeeded = totals.added + totals.updated;
+      j.skipped = totals.skipped;
+      j.failed = totals.errors;
+      const msg = `扫描完成：新增 ${totals.added}，更新 ${totals.updated}，跳过 ${totals.skipped}，失效移除 ${totals.removed}`;
+      j.message = j.cancelRequested ? `扫描已取消；已处理：新增 ${totals.added}，更新 ${totals.updated}，跳过 ${totals.skipped}` : msg;
+      this.store.addOperation("scan", j.message, null, { totals, rootIds: roots.map((r) => r.id) });
+      return totals;
+    });
+    return this._publicJob(job);
+  }
+
+  startCleanupOrphans() {
+    const roots = this.store.db.prepare("SELECT * FROM roots ORDER BY id ASC").all();
+    if (!roots.length) throw badRequest("请先添加至少一个媒体目录");
+    const job = this._newJob("cleanup", "准备扫描无主 NFO / 封面…");
+    this._enqueue(job, async (j) => {
+      j.message = `正在扫描 ${roots.length} 个媒体目录中的无主 NFO / 封面…`;
+      const referenced = new Set();
+      const fileRows = this.store.db.prepare("SELECT path, nfo_path, poster_path, fanart_path FROM files").all();
+      for (const row of fileRows) {
+        for (const value of [row.path, row.nfo_path, row.poster_path, row.fanart_path]) {
+          if (value) referenced.add(fsPathKey(value));
+        }
+      }
+      const orphans = [];
+      const seenOrphans = new Set();
+      const errors = [];
+      let scannedDirs = 0;
+      const stack = roots.map((root) => root.path).filter(Boolean);
+      while (stack.length) {
+        if (j.cancelRequested) break;
+        const dir = stack.pop();
+        let entries;
+        try {
+          entries = await fsp.readdir(dir, { withFileTypes: true });
+        } catch (error) {
+          errors.push({ fileId: null, filename: dir, message: `无法读取目录：${error.message || error}` });
+          continue;
+        }
+        scannedDirs += 1;
+        const videoBases = new Set();
+        const sidecars = [];
+        const childDirs = [];
+        for (const entry of entries) {
+          if (entry.isSymbolicLink()) continue;
+          if (entry.isDirectory()) {
+            childDirs.push(path.join(dir, entry.name));
+            continue;
+          }
+          if (!entry.isFile()) continue;
+          const ext = path.extname(entry.name).toLowerCase();
+          if (VIDEO_EXTENSIONS.has(ext)) {
+            videoBases.add(entry.name.slice(0, -ext.length).toLowerCase());
+            continue;
+          }
+          const sidecar = sidecarOwnerBase(entry.name);
+          if (sidecar && sidecar.base) sidecars.push({ ...sidecar, path: path.join(dir, entry.name) });
+        }
+        for (const sidecar of sidecars) {
+          const key = fsPathKey(sidecar.path);
+          if (referenced.has(key)) continue;
+          if (videoBases.has(sidecar.base.toLowerCase())) continue;
+          if (seenOrphans.has(key)) continue;
+          seenOrphans.add(key);
+          orphans.push(sidecar.path);
+        }
+        for (const child of childDirs) stack.push(child);
+      }
+
+      j.total = orphans.length;
+      j.processed = 0;
+      j.succeeded = 0;
+      j.failed = 0;
+      let bytesFreed = 0;
+      const removedFiles = [];
+      for (const target of orphans) {
+        if (j.cancelRequested) break;
+        j.current = target;
+        j.message = `正在清理无主 NFO / 封面（${j.processed + 1}/${j.total}）…`;
+        try {
+          const stat = await fsp.stat(target).catch(() => null);
+          await fsp.rm(target, { force: true });
+          bytesFreed += Number(stat?.size || 0);
+          j.succeeded += 1;
+          removedFiles.push(target);
+        } catch (error) {
+          j.failed += 1;
+          j.errors.push({ fileId: null, filename: target, message: `删除失败：${error.message || error}` });
+        } finally {
+          j.processed += 1;
+        }
+      }
+      const removedDirs = [];
+      let failedDirs = 0;
+      async function pruneEmptyDirs(dir) {
+        let entries;
+        try {
+          entries = await fsp.readdir(dir, { withFileTypes: true });
+        } catch (error) {
+          if (error?.code !== "ENOENT") {
+            failedDirs += 1;
+            errors.push({ fileId: null, filename: dir, message: `无法读取待清理目录：${error.message || error}` });
+          }
+          return;
+        }
+        for (const entry of entries) {
+          if (j.cancelRequested) return;
+          if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+          const child = path.join(dir, entry.name);
+          await pruneEmptyDirs(child);
+          if (j.cancelRequested) return;
+          try {
+            const remaining = await fsp.readdir(child);
+            if (!remaining.length) {
+              await fsp.rmdir(child);
+              removedDirs.push(child);
+            }
+          } catch (error) {
+            if (error?.code !== "ENOENT" && error?.code !== "ENOTEMPTY") {
+              failedDirs += 1;
+              errors.push({ fileId: null, filename: child, message: `删除空文件夹失败：${error.message || error}` });
+            }
+          }
+        }
+      }
+      if (!j.cancelRequested) {
+        j.message = "正在清理空文件夹…";
+        for (const root of roots) {
+          if (j.cancelRequested) break;
+          await pruneEmptyDirs(root.path);
+        }
+      }
+      for (const error of errors) j.errors.push(error);
+      const outcome = {
+        roots: roots.length,
+        scannedDirs,
+        orphanCandidates: orphans.length,
+        removed: j.succeeded,
+        failed: j.failed,
+        bytesFreed,
+        removedFiles: removedFiles.slice(0, 200),
+        removedFolders: removedDirs.length,
+        failedFolders: failedDirs,
+        removedFolderPaths: removedDirs.slice(0, 200),
+      };
+      j.message = j.cancelRequested
+        ? `无主文件清理已取消：已删除 ${j.succeeded} 个文件、${removedDirs.length} 个空文件夹，剩余 ${Math.max(0, j.total - j.processed)} 个文件`
+        : `无主文件清理完成：删除 ${j.succeeded} 个文件、${removedDirs.length} 个空文件夹，失败 ${j.failed} 个文件，释放 ${bytesFreed} 字节`;
+      this.store.addOperation("cleanup", j.message, null, outcome);
+      return outcome;
+    });
+    return this._publicJob(job);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Files / candidates
+  // ---------------------------------------------------------------------------
+
+  _localizeTagsEnabled() {
+    return this.getSettings().translateTags !== false;
+  }
+
+  _localizeWork(work) {
+    if (!work) return work;
+    const clean = sanitizeWorkImages(work);
+    if (!this._localizeTagsEnabled()) return clean;
+    return localizeWorkTags(clean);
+  }
+
+  _localizeCandidate(candidate) {
+    if (!candidate) return candidate;
+    const clean = sanitizeWorkImages(candidate);
+    if (!this._localizeTagsEnabled()) return clean;
+    return localizeCandidateTags(clean);
+  }
+
+  _posterExists(row) {
+    if (!row.poster_written || !row.poster_path) return false;
+    const cached = this.posterExistenceCache.get(row.poster_path);
+    if (cached && cached.expiresAt > Date.now()) return cached.exists;
+    const exists = fs.existsSync(row.poster_path);
+    this.posterExistenceCache.set(row.poster_path, { exists, expiresAt: Date.now() + 30 * 1000 });
+    if (this.posterExistenceCache.size > 1000) {
+      const oldest = this.posterExistenceCache.keys().next().value;
+      this.posterExistenceCache.delete(oldest);
+    }
+    return exists;
+  }
+
+  _fileSummary(row, workCache = null) {
+    const posterExists = this._posterExists(row);
+    const localPosterUrl = posterExists ? `/api/poster/${row.id}` : null;
+    const part = parseFilename(row.filename || row.path).part || null;
+    const rawWork = row.matched_work_id
+      ? (workCache ? workCache.get(row.matched_work_id) || null : this.store.getWork(row.matched_work_id))
+      : null;
+    const work = this._localizeWork(rawWork);
+    const candidates = safeJsonArray(row.candidates_json);
+    return {
+      id: row.id,
+      filename: row.filename,
+      path: row.path,
+      dir: row.dir,
+      ext: row.ext,
+      size: Number(row.size || 0),
+      code: row.code || "",
+      parsedTitle: row.parsed_title || "",
+      parsedActors: safeJsonArray(row.parsed_actors_json),
+      part,
+      status: row.match_status,
+      confidence: Number(row.confidence || 0),
+      candidateCount: candidates.length,
+      error: row.error || null,
+      nfoWritten: Boolean(row.nfo_written),
+      posterWritten: posterExists,
+      localPosterUrl,
+      work: workToSummary(work, localPosterUrl),
+      updatedAt: row.updated_at,
+      scannedAt: row.scanned_at,
+    };
+  }
+
+  getFileRow(id) {
+    const row = this.store.db.prepare("SELECT * FROM files WHERE id = ?").get(Number(id));
+    if (!row) throw notFound("文件记录不存在");
+    return row;
+  }
+
+  async openFileTarget(id, target = "file") {
+    const row = this.getFileRow(id);
+    const kind = String(target || "file").toLowerCase();
+    if (kind !== "file" && kind !== "folder") throw badRequest("打开目标只能是 file 或 folder");
+    const chosen = kind === "folder" ? path.dirname(row.path) : row.path;
+    if (!fs.existsSync(chosen)) {
+      if (kind === "folder") throw new AppError(409, "FOLDER_MISSING", "影片所在文件夹不存在或已被移动");
+      throw new AppError(409, "FILE_MISSING", "影片文件不存在或已被移动");
+    }
+    await this.openPath(chosen, kind === "folder" ? { activate: true } : undefined);
+    return { ok: true, target: kind, path: chosen };
+  }
+
+  listFiles({ status = "all", q = "", rootId = null, limit = 50, offset = 0 } = {}) {
+    const lim = Math.max(1, Math.min(200, Number(limit) || 50));
+    const off = Math.max(0, Number(offset) || 0);
+    const where = [];
+    const params = [];
+    const statusRaw = String(status || "all").trim();
+    if (statusRaw && statusRaw !== "all") {
+      const statuses = statusRaw.split(",").map((s) => s.trim()).filter(Boolean);
+      for (const s of statuses) {
+        if (!FILE_STATUSES.has(s)) throw badRequest(`未知文件状态：${s}`);
+      }
+      if (statuses.length) {
+        where.push(`f.match_status IN (${statuses.map(() => "?").join(",")})`);
+        params.push(...statuses);
+      }
+    }
+    if (rootId !== null && rootId !== undefined && rootId !== "") {
+      where.push("f.root_id = ?");
+      params.push(Number(rootId));
+    }
+    const query = String(q || "").trim();
+    if (query) {
+      const like = `%${query}%`;
+      where.push("(f.filename LIKE ? OR f.code LIKE ? OR f.parsed_title LIKE ? OR w.title LIKE ? OR w.original_title LIKE ? OR w.actors_json LIKE ?)");
+      params.push(like, like, like, like, like, like);
+    }
+    const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+    const total = this.store.db
+      .prepare(`SELECT COUNT(*) AS n FROM files f LEFT JOIN works w ON w.id = f.matched_work_id ${whereSql}`)
+      .get(...params).n;
+    const rows = this.store.db
+      .prepare(
+        `SELECT f.* FROM files f LEFT JOIN works w ON w.id = f.matched_work_id
+         ${whereSql}
+         ORDER BY f.updated_at DESC, f.id DESC LIMIT ? OFFSET ?`,
+      )
+      .all(...params, lim, off);
+    const workIds = [...new Set(rows.map((row) => row.matched_work_id).filter((id) => id))];
+    const workCache = new Map();
+    if (workIds.length) {
+      const workRows = this.store.db
+        .prepare(`SELECT * FROM works WHERE id IN (${workIds.map(() => "?").join(",")})`)
+        .all(...workIds);
+      for (const work of workRows) workCache.set(work.id, workRowToPublic(work));
+    }
+    return { total, limit: lim, offset: off, files: rows.map((row) => this._fileSummary(row, workCache)) };
+  }
+
+  getFileDetail(id) {
+    const row = this.getFileRow(id);
+    const file = this._fileSummary(row);
+    const candidates = safeJsonArray(row.candidates_json).map((candidate) => this._localizeCandidate(candidate));
+    const work = row.matched_work_id ? this._localizeWork(this.store.getWork(row.matched_work_id)) : null;
+    if (work) work.localPosterUrl = file.localPosterUrl;
+    const selectedIndex = work
+      ? candidates.findIndex((c) => c.source === work.source && c.externalId === work.externalId)
+      : -1;
+    let nfoPreview = null;
+    if (work) {
+      let base = row.path.slice(0, row.path.length - row.ext.length);
+      if (row.match_status === "ready") {
+        try {
+          const plan = buildOrganizationPlan({ row, work, settings: this.getSettings() });
+          base = plan.targetPath.slice(0, plan.targetPath.length - row.ext.length);
+        } catch {
+          // 未配置完整时预览保持当前文件名；真正应用时会给出明确配置错误。
+        }
+      }
+      let posterFilename = null;
+      let fanartFilename = null;
+      if (row.poster_written && row.poster_path) {
+        posterFilename = path.basename(row.poster_path);
+      } else if (row.match_status === "ready") {
+        const settings = this.getSettings();
+        if (settings.downloadPoster && work.coverUrl) {
+          posterFilename = `${path.basename(base)}-poster${guessImageExt(work.coverUrl)}`;
+        }
+        if (settings.downloadFanart) {
+          const fanartUrl = work.fanartUrl || (work.sampleImages || []).find((u) => u && u !== work.coverUrl) || "";
+          if (fanartUrl) fanartFilename = `${path.basename(base)}-fanart${guessImageExt(fanartUrl)}`;
+        }
+      }
+      if (row.fanart_written && row.fanart_path) fanartFilename = path.basename(row.fanart_path);
+      nfoPreview = buildNfo(work, { posterFilename, fanartFilename });
+    }
+    return { file, candidates, work, nfoPreview };
+  }
+
+  _queriesFor(parsed, explicitQuery) {
+    if (explicitQuery && String(explicitQuery).trim()) {
+      const raw = String(explicitQuery).trim();
+      return isCodeLike(raw) ? codeQueryVariants(raw) : [raw];
+    }
+    const queries = [];
+    if (parsed.code) queries.push(...codeQueryVariants(parsed.code));
+    const title = String(parsed.title || "").trim();
+    if (title && title.toLowerCase() !== String(parsed.code || "").toLowerCase()) {
+      queries.push(title.length > 100 ? title.slice(0, 100) : title);
+    }
+    // 去重并限制关键词数量，避免异常文件名触发过量来源请求。
+    return [...new Set(queries.filter(Boolean))].slice(0, 12);
+  }
+
+  _providerCache(providerId) {
+    if (!this.providerCaches.has(providerId)) {
+      this.providerCaches.set(
+        providerId,
+        new TtlMap({ ttlMs: PROVIDER_CACHE_TTL_MS, maxSize: PROVIDER_CACHE_MAX_ENTRIES }),
+      );
+    }
+    return this.providerCaches.get(providerId);
+  }
+
+  _queriesForProvider(providerId, queries, providerInfo) {
+    const info = providerInfo || listProviderInfo().find((item) => item.id === providerId);
+    if (!info) return queries;
+    const prefixes = routeMeta(info).prefixes;
+    if (!prefixes.length) return queries;
+    const ranked = queries.map((query, index) => {
+      let priority = 3;
+      if (isCodeLike(query)) {
+        const normalized = cleanCode(query).replace(/[^A-Z0-9]/g, "");
+        const matched = prefixes.some((prefix) => normalized === prefix || normalized.startsWith(prefix));
+        if (matched) {
+          priority = normalized.startsWith("K") ? 0 : 1;
+          // HUNK 站内搜索 KPP 系列时需要带连字符的原写法；优先尝试，避免先发无效查询。
+          if (providerId === "hunk_channel" && /^KPP/.test(normalized) && query.includes("-")) priority = -1;
+        }
+      } else {
+        priority = 2;
+      }
+      return { query, index, priority };
+    });
+    // 官方厂牌优先尝试其现行 K 前缀，再尝试旧前缀；标题回退保持在代码变体之后。
+    return ranked.sort((a, b) => a.priority - b.priority || a.index - b.index).map((item) => item.query);
+  }
+
+  _providerCooldownActive(providerId) {
+    const until = this.providerCooldowns.get(providerId) || 0;
+    if (until <= Date.now()) {
+      if (until) this.providerCooldowns.delete(providerId);
+      return false;
+    }
+    return true;
+  }
+
+  async _throttleProviderSearch(providerId) {
+    if (providerId !== "gvwiki") return;
+    const interval = Number(this.getSettings().gvwikiSearchIntervalMs) || 0;
+    if (interval <= 0) return;
+    const now = Date.now();
+    const reservedAt = Math.max(now, this.providerSearchNextAt.get(providerId) || 0);
+    // 先预约下一个时间槽再等待，多个并发搜索/批量文件不会同时穿透限速。
+    this.providerSearchNextAt.set(providerId, reservedAt + interval);
+    if (reservedAt > now) await new Promise((resolve) => setTimeout(resolve, reservedAt - now));
+  }
+
+  _markProviderFailure(providerId, error) {
+    const status = Number(error?.status || 0);
+    const message = String(error?.message || error || "");
+    const blocked =
+      error?.code === "GVDB_BLOCKED" ||
+      status === 403 ||
+      status === 429 ||
+      status === 503 ||
+      /HTTP\s+(?:403|429|503)\b|Imunify360|bot-protection|少々お待ち|Just a moment|人机校验|検索回数|上限に達|レート制限|rate limit/i.test(message);
+    if (!blocked) return false;
+    const cooldownMs = status === 429 ? 2 * 60 * 1000 : 5 * 60 * 1000;
+    this.providerCooldowns.set(providerId, Date.now() + cooldownMs);
+    return true;
+  }
+
+  async _searchProvider(provider, queries, parsed, minScore) {
+    let lastError = null;
+    const providerId = provider.info?.id || "";
+    for (const query of queries) {
+      let works;
+      try {
+        await this._throttleProviderSearch(providerId);
+        works = await provider.search(query, { limit: SEARCH_RESULT_LIMIT });
+      } catch (error) {
+        lastError = error;
+        break; // 网络/来源级错误不换关键词重试，避免放大请求。
+      }
+      const withSource = (Array.isArray(works) ? works : []).map((work) => ({
+        ...work,
+        source: work.source || provider.info.id,
+        sourceName: provider.info.name,
+      }));
+      const ranked = rankCandidates(parsed, withSource, { minScore });
+      if (ranked.length) return { ranked, error: null };
+    }
+    return { ranked: [], error: lastError };
+  }
+
+  async searchFile(id, { query = "", force = false } = {}) {
+    const row = this.getFileRow(id);
+    // 已选用/已应用/已忽略是明确的用户决定：搜索接口不得覆盖 matched_work_id、状态或已写入输出。
+    // 需要重新搜索时先走 reset（重置匹配），再搜索；UI 本身也只对 unmatched/candidates/error 提供搜索。
+    if (["ready", "applied", "ignored"].includes(row.match_status)) {
+      return this.getFileDetail(row.id);
+    }
+    // 旧索引可能用早期解析规则写入（例如 GER7 未识别为番号、标题带【Mix】前缀）；
+    // 每次搜索时按当前规则重新解析文件名，无需用户重新扫描整个目录即可享受改进。
+    const reparsed = parseFilename(row.filename || row.path);
+    const parsedCode = reparsed.code || row.code || "";
+    const parsedActors = reparsed.actors?.length ? reparsed.actors : safeJsonArray(row.parsed_actors_json);
+    const parsed = {
+      code: parsedCode,
+      title: reparsed.title || cleanSearchTitle(row.parsed_title || "", parsedCode),
+      actors: parsedActors,
+    };
+    if (parsed.code !== (row.code || "") || parsed.title !== (row.parsed_title || "") || JSON.stringify(parsedActors) !== JSON.stringify(safeJsonArray(row.parsed_actors_json))) {
+      this.store.db
+        .prepare("UPDATE files SET code = ?, parsed_title = ?, parsed_actors_json = ?, updated_at = ? WHERE id = ?")
+        .run(parsed.code, parsed.title, JSON.stringify(parsedActors), nowIso(), row.id);
+    }
+    const settings = this.getSettings();
+    const providerInfos = listProviderInfo();
+    const enabledIds = selectRoutedProviderIds({
+      providers: providerInfos,
+      settings,
+      parsed,
+      explicitQuery: query,
+    });
+    if (!enabledIds.length) throw badRequest("没有启用任何数据来源，请先在设置中开启");
+    const queries = this._queriesFor(parsed, query);
+    if (!queries.length) throw badRequest("文件名中没有可用的编号或标题，请手动输入关键词");
+
+    const rawCandidates = [];
+    const errors = [];
+    const verification = [];
+    const skippedProviders = [];
+    let manufacturerNoResult = false;
+    let secondaryScrape = null;
+    let successfulProviders = 0;
+    const providerNames = new Map(providerInfos.map((p) => [p.id, p.name || p.id]));
+    const providerInfoById = new Map(providerInfos.map((p) => [p.id, p]));
+    for (const pid of enabledIds) {
+      const info = providerInfoById.get(pid);
+      if (this._providerCooldownActive(pid)) {
+        skippedProviders.push(providerNames.get(pid) || pid);
+        continue;
+      }
+      try {
+        const provider = this.createProvider(pid, {
+          delayMs: settings.requestDelayMs,
+          fetchImpl: this.fetchImpl,
+          cache: this._providerCache(pid),
+        });
+        const providerQueries = this._queriesForProvider(pid, queries, providerInfoById.get(pid));
+        const { ranked, error } = await this._searchProvider(provider, providerQueries, parsed, 0.2);
+        rawCandidates.push(...ranked);
+        if (error) {
+          errors.push(`${provider.info.name}：${error.message || error}`);
+          const blocked = verificationFromProviderError(pid, providerNames.get(pid), error, info);
+          if (blocked) verification.push(blocked);
+          this._markProviderFailure(pid, error);
+        } else {
+          successfulProviders += 1;
+          if (info?.kind === "official" && ranked.length === 0) manufacturerNoResult = true;
+        }
+      } catch (error) {
+        errors.push(`${pid}：${error.message || error}`);
+        const blocked = verificationFromProviderError(pid, providerNames.get(pid), error, info);
+        if (blocked) verification.push(blocked);
+        this._markProviderFailure(pid, error);
+      }
+    }
+    // 二次刮削：GVDB / GV WiKi 已识别正确番号但当前没有可用封面时，
+    // 仅在“文件名番号错误”或“厂商页面首轮搜索无结果”的情况下，用发现的番号重跑厂商来源。
+    const hasCover = rawCandidates.some((candidate) => candidate.coverUrl && !isPlaceholderImageUrl(candidate.coverUrl));
+    const gvCoverless = rawCandidates
+      .filter(
+        (candidate) =>
+          (candidate.source === "gvwiki" || candidate.source === "gvdb") &&
+          !(candidate.coverUrl && !isPlaceholderImageUrl(candidate.coverUrl)),
+      )
+      .sort((a, b) => (b.score || 0) - (a.score || 0));
+    const discoveredCodes = [];
+    for (const candidate of gvCoverless.slice(0, 3)) {
+      for (const code of workCodeKeys(candidate).codes) {
+        if (code && !discoveredCodes.some((existing) => codesEquivalent(existing, code))) discoveredCodes.push(code);
+      }
+    }
+    const filenameCodeWrong =
+      !parsed.code || !discoveredCodes.some((code) => codesEquivalent(parsed.code, code));
+    const crossCode = discoveredCodes.some(
+      (code) => !parsed.code || !codesEquivalent(parsed.code, code),
+    );
+    if (!hasCover && gvCoverless.length && discoveredCodes.length && (filenameCodeWrong || manufacturerNoResult || crossCode)) {
+      const master = gvCoverless[0];
+      const secondaryCodes = discoveredCodes.slice(0, 4);
+      let providerHits = 0;
+      for (const code of secondaryCodes) {
+        const secondaryParsed = {
+          code,
+          title: master.title || parsed.title,
+          actors: (master.actors || []).map((actor) => (typeof actor === "string" ? actor : actor?.name)).filter(Boolean),
+        };
+        const routedIds = selectRoutedProviderIds({ providers: providerInfos, settings, parsed: secondaryParsed });
+        const officialIds = routedIds.filter((pid) => providerInfoById.get(pid)?.kind === "official");
+        const codeQueries = this._queriesFor({ code, title: "" }, "");
+        const titleQueries = this._queriesFor({ code: "", title: master.title || parsed.title || "" }, "");
+        for (const pid of officialIds) {
+          if (this._providerCooldownActive(pid)) continue;
+          const info = providerInfoById.get(pid);
+          try {
+            const provider = this.createProvider(pid, {
+              delayMs: settings.requestDelayMs,
+              fetchImpl: this.fetchImpl,
+              cache: this._providerCache(pid),
+            });
+            const providerQueries = this._queriesForProvider(pid, [...new Set([...codeQueries, ...titleQueries])], info);
+            if (!providerQueries.length) continue;
+            const { ranked, error } = await this._searchProvider(
+              provider,
+              providerQueries,
+              secondaryParsed,
+              0.2,
+            );
+            rawCandidates.push(...ranked);
+            providerHits += ranked.length;
+            if (error) {
+              errors.push(`${provider.info.name}：${error.message || error}`);
+              const blocked = verificationFromProviderError(pid, providerNames.get(pid), error, info);
+              if (blocked) verification.push(blocked);
+              this._markProviderFailure(pid, error);
+            }
+          } catch (error) {
+            errors.push(`${pid}：${error.message || error}`);
+            const blocked = verificationFromProviderError(pid, providerNames.get(pid), error, info);
+            if (blocked) verification.push(blocked);
+            this._markProviderFailure(pid, error);
+          }
+        }
+      }
+      secondaryScrape = {
+        triggered: true,
+        reason: filenameCodeWrong ? "filename_code_wrong" : manufacturerNoResult ? "manufacturer_no_result" : "cross_code",
+        filenameCodeWrong,
+        manufacturerNoResult,
+        crossCode,
+        codes: secondaryCodes,
+        providerHits,
+      };
+    }
+    const candidates = dedupeCandidates(rawCandidates).sort(
+      (a, b) => (b.score || 0) - (a.score || 0) || String(a.title).localeCompare(String(b.title), "ja"),
+    );
+    const stored = candidates.map((c) => normalizeStoredCandidate(c));
+    const top = stored[0] || null;
+    const autoChoice = chooseDefaultCandidate(stored, {
+      minAutoScore: settings.minAutoScore,
+      minTitleSimilarity: 0.6,
+    });
+    const now = nowIso();
+    let status;
+    let errorText = null;
+    let matchedWorkId = null;
+    let confidence = top ? top.score : 0;
+    if (top) {
+      errorText = errors.length ? errors.join("；") : null;
+      if (autoChoice.autoSelect && autoChoice.candidate) {
+        const chosen = autoChoice.candidate;
+        const enrichedTop = enrichCandidate(chosen, stored.filter((item) => item !== chosen));
+        matchedWorkId = this.store.upsertWork(enrichedTop, enrichedTop.sourceName);
+        status = "ready";
+        confidence = chosen.score;
+      } else {
+        status = "candidates";
+      }
+    } else {
+      // 只要至少一个来源正常完成了检索，其他来源的 403/限流不应把“无结果”误标成整体错误。
+      status = successfulProviders === 0 && (errors.length > 0 || skippedProviders.length > 0) ? "error" : "unmatched";
+      if (errors.length && successfulProviders > 0) {
+        errorText = `${errors.join("；")}（其他来源已完成检索，未找到候选）`;
+      } else if (errors.length) {
+        errorText = errors.join("；");
+      } else if (skippedProviders.length) {
+        errorText = `已跳过暂时不可用的来源：${skippedProviders.join("、")}；其余来源未找到候选`;
+      } else {
+        errorText = "未找到匹配候选，可尝试手动输入关键词或导入详情页 URL";
+      }
+    }
+    this.store.db
+      .prepare(
+        `UPDATE files SET candidates_json = ?, match_status = ?, confidence = ?, matched_work_id = ?,
+           error = ?, updated_at = ? WHERE id = ?`,
+      )
+      .run(stored.length ? JSON.stringify(stored) : null, status, confidence, matchedWorkId, errorText, now, row.id);
+    const detail = this.getFileDetail(row.id);
+    const verificationNotices = [];
+    for (const item of verification) {
+      if (!verificationNotices.some((existing) => existing.source === item.source)) verificationNotices.push(item);
+    }
+    if (verificationNotices.length) detail.verification = verificationNotices;
+    const selected = matchedWorkId ? detail.work?.title : null;
+    this.store.addOperation(
+      "search",
+      `搜索候选：${row.filename} → ${stored.length} 个候选${selected ? `，自动选中「${selected}」` : autoChoice.reason === "title_divergence" ? "（各来源标题差异过大，等待手动选择）" : ""}${errorText && stored.length ? `（部分来源异常）` : ""}`,
+      row.id,
+      {
+        candidateCount: stored.length,
+        autoSelected: Boolean(matchedWorkId),
+        errors,
+        successfulProviders,
+        skippedProviders,
+        autoDecision: {
+          reason: autoChoice.reason,
+          autoSelect: autoChoice.autoSelect,
+          titleSimilarity: autoChoice.titleSimilarity,
+          selectedSource: autoChoice.autoSelect ? autoChoice.candidate?.source || "" : "",
+          sources: autoChoice.sources,
+          ...(autoChoice.divergentPair ? { divergentPair: autoChoice.divergentPair } : {}),
+        },
+        ...(verificationNotices.length ? { verification: verificationNotices } : {}),
+        ...(matchedWorkId ? { enrichment: detail.work?.raw?.enrichment || null } : {}),
+        ...(secondaryScrape ? { secondaryScrape } : {}),
+      },
+    );
+    return detail;
+  }
+
+  selectCandidate(id, candidateIndex) {
+    const row = this.getFileRow(id);
+    const candidates = safeJsonArray(row.candidates_json).map((item) => sanitizeWorkImages(item));
+    // 只接受真正的 JSON 整数；Number(null)/Number("") 会静默变成 0，必须显式拒绝。
+    if (typeof candidateIndex !== "number" || !Number.isInteger(candidateIndex) || candidateIndex < 0 || candidateIndex >= candidates.length) {
+      throw badRequest("候选序号无效");
+    }
+    const index = candidateIndex;
+    const candidate = candidates[index];
+    if (!candidate?.source || !candidate?.externalId) throw badRequest("候选数据不完整");
+    const enriched = enrichCandidate(candidate, candidates.filter((_, i) => i !== index));
+    const workId = this.store.upsertWork(enriched, enriched.sourceName || enriched.source);
+    if (row.matched_work_id !== workId) {
+      // 改选其他作品时，旧旁路输出不再属于当前选择；下次应用会归档并清理旧文件。
+      this.store.db
+        .prepare(
+          `UPDATE files SET matched_work_id = ?, match_status = 'ready', confidence = ?, error = NULL,
+             nfo_path = NULL, poster_path = NULL, fanart_path = NULL,
+             nfo_written = 0, poster_written = 0, fanart_written = 0, applied_at = NULL,
+             updated_at = ? WHERE id = ?`,
+        )
+        .run(workId, Number(candidate.score || 0), nowIso(), row.id);
+    } else {
+      this.store.db
+        .prepare(
+          `UPDATE files SET matched_work_id = ?, match_status = 'ready', confidence = ?, error = NULL,
+             updated_at = ? WHERE id = ?`,
+        )
+        .run(workId, Number(candidate.score || 0), nowIso(), row.id);
+    }
+    this.store.addOperation("select", `选用候选：${row.filename} → ${candidate.title}`, row.id, {
+      source: candidate.source,
+      externalId: candidate.externalId,
+      score: candidate.score,
+      enrichment: enriched.raw?.enrichment || null,
+    });
+    return this.getFileDetail(row.id);
+  }
+
+  resetFile(id) {
+    const row = this.getFileRow(id);
+    this.store.db
+      .prepare(
+        `UPDATE files SET match_status = 'unmatched', candidates_json = NULL, matched_work_id = NULL,
+           confidence = 0, error = NULL, updated_at = ? WHERE id = ?`,
+      )
+      .run(nowIso(), row.id);
+    this.store.addOperation("reset", `重置匹配：${row.filename}`, row.id);
+    return this.getFileDetail(row.id);
+  }
+
+  resetFiles(fileIds) {
+    if (!Array.isArray(fileIds)) throw badRequest("fileIds 必须是数组");
+    const ids = [...new Set(
+      fileIds
+        .map((value) => Number(value))
+        .filter((id) => Number.isInteger(id) && id > 0),
+    )];
+    if (!ids.length) throw badRequest("请选择要重置的文件");
+    const placeholders = ids.map(() => "?").join(",");
+    const rows = this.store.db
+      .prepare(`SELECT id, filename FROM files WHERE id IN (${placeholders}) ORDER BY id ASC`)
+      .all(...ids);
+    if (!rows.length) throw badRequest("所选文件不存在");
+    const now = nowIso();
+    const update = this.store.db.prepare(
+      `UPDATE files SET match_status = 'unmatched', candidates_json = NULL, matched_work_id = NULL,
+         confidence = 0, error = NULL, updated_at = ? WHERE id = ?`,
+    );
+    let resetCount = 0;
+    const resetIds = [];
+    for (const row of rows) {
+      const result = update.run(now, row.id);
+      if (result.changes) {
+        resetCount += 1;
+        resetIds.push(row.id);
+      }
+    }
+    this.store.addOperation("reset", `批量重置匹配：${resetCount} 个文件`, null, {
+      count: resetCount,
+      fileIds: resetIds.slice(0, 200),
+    });
+    return { ok: true, reset: resetCount, fileIds: resetIds };
+  }
+
+  ignoreFile(id) {
+    const row = this.getFileRow(id);
+    this.store.db
+      .prepare("UPDATE files SET match_status = 'ignored', error = NULL, updated_at = ? WHERE id = ?")
+      .run(nowIso(), row.id);
+    this.store.addOperation("ignore", `忽略文件：${row.filename}`, row.id);
+    return this.getFileDetail(row.id);
+  }
+
+  async applyFile(id, options = {}) {
+    const row = this.getFileRow(id);
+    if (!["ready", "applied"].includes(row.match_status)) throw badRequest("请先为文件选用一个候选作品");
+    if (!row.matched_work_id) throw badRequest("尚未为该文件选择作品");
+    const work = this._localizeWork(this.store.getWork(row.matched_work_id));
+    if (!work) throw badRequest("关联的作品记录不存在，请重新搜索");
+    const settings = this.getSettings();
+    const opts = {
+      writeNfo: options.writeNfo !== false,
+      downloadPoster: options.downloadPoster ?? settings.downloadPoster,
+      downloadFanart: options.downloadFanart ?? settings.downloadFanart,
+      renameEnabled: options.renameEnabled ?? settings.renameEnabled,
+      renameTemplate: options.renameTemplate ?? settings.renameTemplate,
+      renameMaxLength: options.renameMaxLength ?? settings.renameMaxLength,
+      stripTitlePromotions: options.stripTitlePromotions ?? settings.stripTitlePromotions,
+      moveEnabled: options.moveEnabled ?? settings.moveEnabled,
+      moveToDir: options.moveToDir ?? settings.moveToDir,
+      folderPerWork: options.folderPerWork ?? settings.folderPerWork,
+      folderTemplate: options.folderTemplate ?? settings.folderTemplate,
+      folderGroupBy: options.folderGroupBy ?? settings.folderGroupBy,
+    };
+    const result = await applyWorkToFile({
+      store: this.store,
+      paths: this.paths,
+      http: this.http,
+      fileId: row.id,
+      work,
+      options: opts,
+    });
+    this.posterExistenceCache.clear();
+    const detail = this.getFileDetail(row.id);
+    return {
+      ok: true,
+      file: detail.file,
+      work: detail.work,
+      outputs: result.outputs,
+      backupDir: result.backupDir,
+      warnings: result.warnings || [],
+      organization: result.organization || null,
+    };
+  }
+
+  startBatchApply(fileIds, options = {}) {
+    if (!Array.isArray(fileIds) || !fileIds.length) throw badRequest("请选择要应用的文件");
+    const ids = [...new Set(fileIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+    if (!ids.length) throw badRequest("文件 ID 列表无效");
+    let minConfidence = 0;
+    if (options.minConfidence !== undefined && options.minConfidence !== null && options.minConfidence !== "") {
+      const value = Number(options.minConfidence);
+      if (!Number.isFinite(value) || value < 0 || value > 1) throw badRequest("置信度筛选比例需在 0–1 之间");
+      minConfidence = Math.round(value * 10000) / 10000;
+    }
+    const job = this._newJob("apply", "准备批量应用…");
+    job.total = ids.length;
+    job.minConfidence = minConfidence;
+    this._enqueue(job, async (j) => {
+      const succeededIds = [];
+      const skippedIds = [];
+      j.message = `正在写入 NFO/封面并按设置整理文件（共 ${ids.length} 个${minConfidence > 0 ? `，置信度 ≥ ${Math.round(minConfidence * 100)}%` : ""}）…`;
+      for (const id of ids) {
+        if (j.cancelRequested) break;
+        const row = this.store.db.prepare("SELECT id, filename, match_status, confidence FROM files WHERE id = ?").get(id);
+        j.current = row?.filename || `文件 #${id}`;
+        try {
+          if (!row) throw new Error("文件记录不存在");
+          if (!["ready", "applied"].includes(row.match_status)) throw new Error("当前状态不可应用，请先选用候选作品");
+          if (Number(row.confidence || 0) < minConfidence) {
+            j.skipped += 1;
+            skippedIds.push(id);
+            continue;
+          }
+          await this.applyFile(id, options);
+          j.succeeded += 1;
+          succeededIds.push(id);
+        } catch (error) {
+          j.failed += 1;
+          j.errors.push({ fileId: id, filename: row?.filename || null, message: error.message || String(error) });
+        } finally {
+          j.processed += 1;
+        }
+      }
+      const skippedText = j.skipped ? `，跳过 ${j.skipped}` : "";
+      j.message = j.cancelRequested
+        ? `批量应用已取消：成功 ${j.succeeded}${skippedText}，失败 ${j.failed}`
+        : `批量应用完成：成功 ${j.succeeded}${skippedText}，失败 ${j.failed}`;
+      this.store.addOperation("batch_apply", j.message, null, { succeededIds, skippedIds, failed: j.errors, minConfidence });
+      return { succeededIds, skippedIds, failed: j.errors };
+    });
+    return this._publicJob(job);
+  }
+
+  startBatchSearch(fileIds, options = {}) {
+    if (!Array.isArray(fileIds) || !fileIds.length) throw badRequest("请选择要抓取候选的文件");
+    const ids = [...new Set(fileIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+    if (!ids.length) throw badRequest("文件 ID 列表无效");
+    const query = typeof options.query === "string" ? options.query.trim() : "";
+    const job = this._newJob("search", "准备批量抓取候选…");
+    job.total = ids.length;
+    this._enqueue(job, async (j) => {
+      j.message = `正在批量抓取候选（共 ${ids.length} 个文件）…`;
+      for (let index = 0; index < ids.length; index += 1) {
+        if (j.cancelRequested) break;
+        const id = ids[index];
+        let row = null;
+        try {
+          row = this.store.db.prepare("SELECT id, filename, match_status FROM files WHERE id = ?").get(id);
+        } catch {
+          row = null;
+        }
+        j.current = row?.filename || `文件 #${id}`;
+        j.currentFileId = row?.id ?? null;
+        j.message = `正在检索候选（${index + 1}/${ids.length}）…`;
+        try {
+          if (!row) {
+            j.skipped += 1;
+            continue;
+          }
+          if (["ready", "applied", "ignored"].includes(row.match_status)) {
+            j.skipped += 1;
+            continue;
+          }
+        const detail = await this.searchFile(id, { query, force: true });
+        for (const notice of detail.verification || []) {
+          const existing = j.verification.find((item) => item.source === notice.source);
+          if (existing) existing.count = (existing.count || 1) + 1;
+          else j.verification.push({ ...notice, fileId: id, filename: row.filename, count: 1 });
+        }
+        j.succeeded += 1;
+        } catch (error) {
+          j.failed += 1;
+          j.errors.push({ fileId: id, filename: row?.filename || null, message: error.message || String(error) });
+        } finally {
+          j.processed += 1;
+        }
+      }
+      j.currentFileId = null;
+      j.message = j.cancelRequested
+        ? `批量抓取已取消：成功 ${j.succeeded}，失败 ${j.failed}，跳过 ${j.skipped}`
+        : `批量抓取完成：成功 ${j.succeeded}，失败 ${j.failed}，跳过 ${j.skipped}`;
+      this.store.addOperation("search_batch", j.message, null, {
+        total: ids.length,
+        succeeded: j.succeeded,
+        failed: j.failed,
+      skipped: j.skipped,
+      errors: j.errors,
+      ...(j.verification.length ? { verification: j.verification } : {}),
+      });
+      return { succeeded: j.succeeded, failed: j.failed, skipped: j.skipped, errors: j.errors };
+    });
+    return this._publicJob(job);
+  }
+
+  async importUrl(url, fileId = null) {
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(String(url || "").trim());
+    } catch {
+      throw badRequest("URL 格式无效");
+    }
+    if (!["http:", "https:"].includes(parsedUrl.protocol)) throw badRequest("仅支持 http/https 链接");
+    const settings = this.getSettings();
+    const infoList = listProviderInfo();
+    let provider = null;
+    for (const info of infoList) {
+      if (!providerEnabledBySettings(info, settings)) continue;
+      const candidateProvider = this.createProvider(info.id, {
+        delayMs: settings.requestDelayMs,
+        fetchImpl: this.fetchImpl,
+        cache: this._providerCache(info.id),
+      });
+      if (candidateProvider.supportsUrl(parsedUrl.href)) {
+        provider = candidateProvider;
+        break;
+      }
+    }
+    if (!provider) throw badRequest("该链接不属于已启用的数据来源（支持 GV WiKi 与 KO VIDEO 详情页）");
+    let work;
+    try {
+      work = await provider.fetchDetail(parsedUrl.href);
+    } catch (error) {
+      throw new AppError(502, "PROVIDER_ERROR", `解析链接失败：${error.message || error}`);
+    }
+    if (!work?.title) throw new AppError(502, "PROVIDER_ERROR", "来源页面未解析到有效作品信息");
+    const candidate = normalizeStoredCandidate({
+      ...work,
+      source: work.source || provider.info.id,
+      sourceName: provider.info.name,
+      score: 1,
+      reasons: ["手动导入链接"],
+    });
+    if (fileId === null || fileId === undefined || fileId === "") return { candidate: this._localizeCandidate(candidate) };
+    const row = this.getFileRow(fileId);
+    const existing = safeJsonArray(row.candidates_json).map((c) => normalizeStoredCandidate(c));
+    const merged = dedupeCandidates([candidate, ...existing]);
+    if (["ready", "applied", "ignored"].includes(row.match_status)) {
+      // 已选/已应用/已忽略状态的当前决定优先：导入只补充候选列表，不降级状态、不清空作品引用或输出。
+      this.store.db
+        .prepare("UPDATE files SET candidates_json = ?, updated_at = ? WHERE id = ?")
+        .run(JSON.stringify(merged), nowIso(), row.id);
+    } else {
+      this.store.db
+        .prepare(
+          `UPDATE files SET candidates_json = ?, match_status = 'candidates', matched_work_id = NULL,
+             confidence = ?, error = NULL, updated_at = ? WHERE id = ?`,
+        )
+        .run(JSON.stringify(merged), Number(merged[0]?.score || 0), nowIso(), row.id);
+    }
+    this.store.addOperation("import_url", `手动导入链接：${row.filename} → ${candidate.title}`, row.id, {
+      url: parsedUrl.href,
+      source: candidate.source,
+    });
+    return { candidate: this._localizeCandidate(candidate), file: this._fileSummary(this.getFileRow(row.id)) };
+  }
+
+  async _findCoverCandidate(work) {
+    const settings = this.getSettings();
+    const providerInfos = listProviderInfo();
+    const parsed = {
+      code: work.code || "",
+      title: work.title || "",
+      actors: (work.actors || []).map((actor) => (typeof actor === "string" ? actor : actor?.name)).filter(Boolean),
+    };
+    const enabledIds = selectRoutedProviderIds({ providers: providerInfos, settings, parsed });
+    if (!enabledIds.length) return null;
+    const queries = this._queriesFor(parsed, "");
+    if (!queries.length) return null;
+    const infoById = new Map(providerInfos.map((item) => [item.id, item]));
+    for (const pid of enabledIds) {
+      if (this._providerCooldownActive(pid)) continue;
+      try {
+        const provider = this.createProvider(pid, {
+          delayMs: settings.requestDelayMs,
+          fetchImpl: this.fetchImpl,
+          cache: this._providerCache(pid),
+        });
+        const providerQueries = this._queriesForProvider(pid, queries, infoById.get(pid));
+        const { ranked, error } = await this._searchProvider(provider, providerQueries, parsed, 0.2);
+        if (error) {
+          this._markProviderFailure(pid, error);
+          continue;
+        }
+        const match = ranked.find(
+          (candidate) => candidate.coverUrl && !isPlaceholderImageUrl(candidate.coverUrl) && isSameWork(work, candidate),
+        );
+        if (match) return match;
+      } catch (error) {
+        this._markProviderFailure(pid, error);
+      }
+    }
+    return null;
+  }
+
+  /**
+   * 可选功能：对已经应用（applied）但封面/本地海报缺失的影片重新搜索并补写封面。
+   * 只补齐缺失的封面/剧照字段与本地输出，不改动来源、番号、标题或整理路径。
+   */
+  startMissingCoverRetry(fileIds = []) {
+    let ids = null;
+    if (Array.isArray(fileIds) && fileIds.length) {
+      ids = [...new Set(fileIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+      if (!ids.length) throw badRequest("文件 ID 列表无效");
+    }
+    const job = this._newJob("cover", "检查已刮削影片的缺失封面…");
+    this._enqueue(job, async (j) => {
+      const rows = ids
+        ? this.store.db
+            .prepare(`SELECT id, filename, path, ext, poster_path, poster_written, matched_work_id FROM files WHERE match_status = 'applied' AND matched_work_id IS NOT NULL AND id IN (${ids.map(() => "?").join(",")}) ORDER BY id`)
+            .all(...ids)
+        : this.store.db
+            .prepare("SELECT id, filename, path, ext, poster_path, poster_written, matched_work_id FROM files WHERE match_status = 'applied' AND matched_work_id IS NOT NULL ORDER BY id")
+            .all();
+      const targets = [];
+      const groups = new Map();
+      for (const row of rows) {
+        const work = this.store.getWork(row.matched_work_id);
+        if (!work) continue;
+        const coverMissing = !work.coverUrl || isPlaceholderImageUrl(work.coverUrl);
+        const posterExists = Boolean(row.poster_written && row.poster_path && fs.existsSync(row.poster_path));
+        if (!coverMissing && posterExists) continue;
+        targets.push(row);
+        if (!groups.has(row.matched_work_id)) groups.set(row.matched_work_id, { work, rows: [] });
+        groups.get(row.matched_work_id).rows.push(row);
+      }
+      j.total = targets.length;
+      if (!groups.size) {
+        j.message = "所有已刮削影片的封面/海报都完整，无需补全。";
+        this.store.addOperation("cover_retry", j.message, null, { total: 0 });
+        return { succeeded: 0, skipped: 0, failed: 0 };
+      }
+      const applyOptions = {
+        writeNfo: true,
+        downloadPoster: true,
+        downloadFanart: false,
+        renameEnabled: false,
+        moveEnabled: false,
+        folderPerWork: false,
+        folderGroupBy: "none",
+      };
+      const errors = [];
+      let filled = 0;
+      let skipped = 0;
+      let failed = 0;
+      j.message = `正在补全缺失封面（共 ${targets.length} 个已刮削文件）…`;
+      for (const [workId, group] of groups) {
+        if (j.cancelRequested) break;
+        let work = group.work;
+        if (!work.coverUrl || isPlaceholderImageUrl(work.coverUrl)) {
+          const candidate = await this._findCoverCandidate(work);
+          if (candidate?.coverUrl) {
+            work = sanitizeWorkImages({
+              ...work,
+              coverUrl: candidate.coverUrl,
+              fanartUrl: work.fanartUrl || candidate.fanartUrl || "",
+              sampleImages: work.sampleImages && work.sampleImages.length ? work.sampleImages : candidate.sampleImages || [],
+            });
+            this.store.db
+              .prepare("UPDATE works SET cover_url = ?, fanart_url = ?, sample_images_json = ?, updated_at = ? WHERE id = ?")
+              .run(work.coverUrl, work.fanartUrl || "", JSON.stringify(work.sampleImages || []), nowIso(), workId);
+          } else {
+            for (const row of group.rows) {
+              j.current = row.filename;
+              j.skipped += 1;
+              j.processed += 1;
+              skipped += 1;
+            }
+            continue;
+          }
+        }
+        for (const row of group.rows) {
+          if (j.cancelRequested) break;
+          j.current = row.filename;
+          try {
+            await applyWorkToFile({
+              store: this.store,
+              paths: this.paths,
+              http: this.http,
+              fileId: row.id,
+              work: this._localizeWork(work),
+              options: applyOptions,
+            });
+            const after = this.store.db.prepare("SELECT poster_written FROM files WHERE id = ?").get(row.id);
+            if (after?.poster_written) {
+              j.succeeded += 1;
+              filled += 1;
+            } else {
+              j.failed += 1;
+              failed += 1;
+              const message = "未能下载封面海报（来源封面不可用）";
+              errors.push({ fileId: row.id, filename: row.filename, message });
+              j.errors.push({ fileId: row.id, filename: row.filename, message });
+            }
+          } catch (error) {
+            j.failed += 1;
+            failed += 1;
+            errors.push({ fileId: row.id, filename: row.filename, message: error.message || String(error) });
+            j.errors.push({ fileId: row.id, filename: row.filename, message: error.message || String(error) });
+          } finally {
+            j.processed += 1;
+          }
+        }
+      }
+      j.message = j.cancelRequested
+        ? `补全封面已取消：成功 ${filled}，跳过 ${skipped}，失败 ${failed}`
+        : `补全封面完成：成功 ${filled}，跳过 ${skipped}，失败 ${failed}`;
+      this.store.addOperation("cover_retry", j.message, null, { succeeded: filled, skipped, failed, errors });
+      return { succeeded: filled, skipped, failed, errors };
+    });
+    return this._publicJob(job);
+  }
+
+  listWorks({ q = "", limit = 50, offset = 0 } = {}) {
+    const lim = Math.max(1, Math.min(200, Number(limit) || 50));
+    const off = Math.max(0, Number(offset) || 0);
+    const { total, rows } = this.store.listWorks(q, lim, off);
+    const workIds = rows.map((row) => row.id);
+    const filesByWork = new Map();
+    if (workIds.length) {
+      const fileRows = this.store.db
+        .prepare(
+          `SELECT matched_work_id, id, filename, match_status, poster_path, poster_written, size
+           FROM files WHERE matched_work_id IN (${workIds.map(() => "?").join(",")}) ORDER BY id`,
+        )
+        .all(...workIds);
+      for (const file of fileRows) {
+        if (!filesByWork.has(file.matched_work_id)) filesByWork.set(file.matched_work_id, []);
+        filesByWork.get(file.matched_work_id).push(file);
+      }
+    }
+    const works = rows.map((row) => {
+      const work = this._localizeWork(workRowToPublic(row));
+      const files = filesByWork.get(row.id) || [];
+      const posterFile = files.find((f) => this._posterExists(f));
+      return {
+        ...work,
+        localPosterUrl: posterFile ? `/api/poster/${posterFile.id}` : null,
+        fileCount: files.length,
+        files: files.map((f) => ({ id: f.id, filename: f.filename, status: f.match_status, size: Number(f.size || 0) })),
+      };
+    });
+    return { total, works };
+  }
+
+  dashboard() {
+    const counts = { total: 0, unmatched: 0, candidates: 0, ready: 0, applied: 0, ignored: 0, error: 0 };
+    for (const row of this.store.db.prepare("SELECT match_status AS status, COUNT(*) AS n FROM files GROUP BY match_status").all()) {
+      counts[row.status] = row.n;
+      counts.total += row.n;
+    }
+    const works = this.store.db
+      .prepare("SELECT COUNT(*) AS n FROM works w WHERE EXISTS (SELECT 1 FROM files f WHERE f.matched_work_id = w.id)")
+      .get().n;
+    const actorSet = new Set();
+    for (const row of this.store.db
+      .prepare(
+        "SELECT w.actors_json FROM works w WHERE EXISTS (SELECT 1 FROM files f WHERE f.matched_work_id = w.id) GROUP BY w.id",
+      )
+      .all()) {
+      for (const actor of safeJsonArray(row.actors_json)) {
+        const name = typeof actor === "string" ? actor : actor?.name;
+        if (name) actorSet.add(String(name));
+      }
+    }
+    const settings = this.getSettings();
+    const providers = listProviderInfo().map((p) => ({
+      ...p,
+      enabled: settings.providers?.[p.id]?.enabled !== false,
+    }));
+    const providerGroups = listProviderGroups().map((group) => ({
+      ...group,
+      enabled: settings.providerGroups?.[group.id]?.enabled !== false,
+    }));
+    return {
+      stats: {
+        totalFiles: counts.total,
+        unmatched: counts.unmatched,
+        candidates: counts.candidates,
+        ready: counts.ready,
+        applied: counts.applied,
+        ignored: counts.ignored,
+        errors: counts.error,
+        works,
+        actors: actorSet.size,
+      },
+      recentJobs: this.listJobs(6),
+      providers,
+      providerGroups,
+      dataDir: this.paths.dataDir,
+      version: VERSION,
+      network: networkBridgeInfo(),
+    };
+  }
+}

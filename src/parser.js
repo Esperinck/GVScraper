@@ -81,8 +81,10 @@ const BITRATE_NOISE_RE = /(?:^|[\s._\-[\]()【】{}])\d{3,4}\s*(?:k|kbps)(?=$|[\
 const CODE_BODY = "(?:STR8[ _-]?BOYS|[A-Za-z]{2,10}(?:[-_][A-Za-z]{1,6})?)[_-]?\\d{1,8}[A-Za-z]?";
 const CODE_ONLY_RE = new RegExp(`^(?:${CODE_BODY})(?:[_-]?(?:DVD|BD|WEB))?$`, "i");
 const CODE_BRACKET_RE = new RegExp(`^[\\s\\[【(]*(${CODE_BODY})(?:[_-]?(?:DVD|BD|WEB))?[\\s\\]】)]*$`, "i");
-const CODE_LEADING_RE = new RegExp(`^(${CODE_BODY})(?=[\\s._\\-\\[\\]()【】]|$)`, "i");
-const CODE_GLOBAL_RE = new RegExp(`(?:^|[\\s._\\-\\[\\]()【】])(${CODE_BODY})(?=[\\s._\\-\\[\\]()【】]|$)`, "gi");
+// 番号后可能紧接日文标题（例如 KKE0017職ハメ...），Unicode 非 ASCII 字符也视为边界。
+const CODE_AFTER_BOUNDARY = "(?=[\\s._\\-\\[\\]()【】]|$|[^\\x00-\\x7f])";
+const CODE_LEADING_RE = new RegExp(`^(${CODE_BODY})${CODE_AFTER_BOUNDARY}`, "i");
+const CODE_GLOBAL_RE = new RegExp(`(?:^|[\\s._\\-\\[\\]()【】])(${CODE_BODY})${CODE_AFTER_BOUNDARY}`, "gi");
 
 const KNOWN_NOT_CODES = new Set([
   "av1",
@@ -217,7 +219,7 @@ function stripForTitle(stem, codeRaw) {
   if (codeRaw) {
     // 发布组前缀（如【Mix】）或括号清理后，番号可能落在标题中间，再按词边界移除一次。
     const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    title = title.replace(new RegExp(`(^|[\\s._\\-\\[\\]()【】:：])${escape(codeRaw)}(?=$|[\\s._\\-\\[\\]()【】:：])`, "gi"), " ");
+    title = title.replace(new RegExp(`(^|[\\s._\\-\\[\\]()【】:：])${escape(codeRaw)}(?=$|[\\s._\\-\\[\\]()【】:：]|[^\\x00-\\x7f])`, "gi"), " ");
   }
   title = title.replace(/[._]+/g, " ");
   title = title.replace(/^[\s._\-–—:：|]+/, "").replace(/[\s._|]+$/, "");

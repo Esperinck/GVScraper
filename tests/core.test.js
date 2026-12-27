@@ -86,6 +86,12 @@ test("parseFilename 为只有系列标题的 BACK SNIPER 013 补出 COAT1467", (
   assert.equal(parseFilename("【Mix】Coat1467 Back Sniper 13.mp4").code, "COAT1467");
 });
 
+test("parseFilename 识别番号后紧接日文标题的 KKE0017 文件", () => {
+  const parsed = parseFilename("【Mix】KKE0017職ハメ -マジでエロすぎる職場5選.mp4");
+  assert.equal(parsed.code, "KKE0017");
+  assert.equal(parsed.title, "職ハメ -マジでエロすぎる職場5選");
+});
+
 test("parseFilename 处理 Men's Rush 的 _DL 后缀，RSA 编号仍可确认候选", () => {
   const parsed = parseFilename("RSA-061_DL.mp4");
   assert.equal(parsed.code, "RSA-061");

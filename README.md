@@ -34,6 +34,12 @@ npm run sync:github      # 同步无本地数据的镜像
 npm run publish:github   # 同步并推送 GitHub
 ```
 
+## 使用须知
+
+- 请勿在微博、微信等中国大陆地区的公共社交平台上宣传此项目
+- 用户在使用本软件时，请遵守当地法律法规
+- 禁止将本软件用于商业用途
+
 ## 许可
 
-Apache-2.0，见 `LICENSE`。
+GPL-3.0，见 `LICENSE`。

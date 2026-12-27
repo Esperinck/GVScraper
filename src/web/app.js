@@ -4805,6 +4805,24 @@ function buildProvidersSection() {
             ),
           );
           top.appendChild(el("span", { class: "provider-name", text: name, title: name }));
+          if (id === "ck_download") {
+            const gear = el(
+              "button",
+              {
+                class: "icon-btn provider-gear",
+                type: "button",
+                title: "CK DOWNLOAD 登录设置",
+                "aria-label": "打开 CK DOWNLOAD 登录设置",
+              },
+              svgIcon("settings"),
+            );
+            gear.addEventListener("click", (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              openCkLoginModal();
+            });
+            top.appendChild(gear);
+          }
           const toggle = el("label", { class: "switch provider-toggle", title: `启用 ${name}` });
           const input = el("input", { type: "checkbox", class: "switch-input", checked: enabled, "aria-label": `启用 ${name}`, dataset: { providerToggle: id } });
           input.addEventListener("change", () => {
@@ -5010,67 +5028,6 @@ function buildServerSection() {
   control.append(wrap, el("span", { class: "field-error", id: "settings-local-port-error", role: "alert", hidden: true }));
   row.appendChild(control);
   list.appendChild(row);
-  body.appendChild(list);
-  section.appendChild(body);
-  return section;
-}
-
-function buildCkAccountSection() {
-  const draft = state.settingsDraft;
-  const section = el("section", { class: "panel settings-section" });
-  section.appendChild(
-    el(
-      "div",
-      { class: "panel-head" },
-      el(
-        "div",
-        { class: "panel-head-main" },
-        el("span", { class: "panel-head-icon" }, svgIcon("shield")),
-        el(
-          "div",
-          { class: "panel-title-wrap" },
-          el("h2", { class: "panel-title", text: "CK DOWNLOAD 登录" }),
-          el("p", {
-            class: "panel-desc",
-            text: "登录后可读取 CK DOWNLOAD 的封面和剧照。账号只保存在本机设置；也可用环境变量 CK_DOWNLOAD_LOGIN_ID / CK_DOWNLOAD_PASSWORD。留空则匿名访问。",
-          }),
-        ),
-      ),
-    ),
-  );
-  const body = el("div", { class: "settings-section-body" });
-  const list = el("div", { class: "setting-list" });
-  const makeRow = (id, label, prop, type, autocomplete, placeholder) => {
-    const row = el("div", { class: "setting-row" });
-    row.appendChild(
-      el(
-        "div",
-        { class: "setting-row-main" },
-        el("span", { class: "setting-row-icon", "aria-hidden": "true" }, svgIcon("shield")),
-        el("div", { class: "setting-text" }, el("label", { class: "setting-label", for: id, text: label })),
-      ),
-    );
-    const control = el("div", { class: "setting-control" });
-    const input = el("input", {
-      id,
-      class: "input",
-      type,
-      value: asText(draft[prop]),
-      placeholder,
-      autocomplete,
-      spellcheck: "false",
-      "aria-label": label,
-    });
-    input.addEventListener("input", () => {
-      state.settingsDraft[prop] = input.value;
-      markSettingsEdited();
-    });
-    control.appendChild(input);
-    row.appendChild(control);
-    return row;
-  };
-  list.appendChild(makeRow("settings-ck-login-id", "登录 ID", "ckDownloadLoginId", "text", "username", "CK DOWNLOAD 登录 ID"));
-  list.appendChild(makeRow("settings-ck-password", "登录密码", "ckDownloadPassword", "password", "current-password", "CK DOWNLOAD 登录密码"));
   body.appendChild(list);
   section.appendChild(body);
   return section;
@@ -5518,7 +5475,7 @@ function renderSettingsView() {
     event.preventDefault();
     saveSettings();
   });
-  form.append(buildProvidersSection(), buildMatchSection(), buildServerSection(), buildCkAccountSection(), buildOutputSection(), buildTagLocalizationSection(), buildOrganizeSection(), buildAboutSection(), buildSettingsFooter());
+  form.append(buildProvidersSection(), buildMatchSection(), buildServerSection(), buildOutputSection(), buildTagLocalizationSection(), buildOrganizeSection(), buildAboutSection(), buildSettingsFooter());
   root.appendChild(form);
   view.replaceChildren(root);
   updateSettingsDirtyUI();
@@ -5688,6 +5645,8 @@ function renderModal() {
     ? buildAddRootModal(m)
     : m.type === "batch-apply"
       ? buildBatchApplyModal(m)
+      : m.type === "ck-login"
+        ? buildCkLoginModal(m)
       : m.type === "easter-egg"
         ? buildEasterEggModal(m)
         : buildConfirmModal(m);
@@ -5943,6 +5902,106 @@ async function chooseMoveDirWithSystem() {
     state.pickingMoveDir = false;
     if (state.view === "settings") renderSettingsView();
   }
+}
+
+function openCkLoginModal() {
+  if (!state.settingsDraft) return;
+  openModal({
+    type: "ck-login",
+    loginId: asText(state.settingsDraft.ckDownloadLoginId),
+    password: asText(state.settingsDraft.ckDownloadPassword),
+    error: null,
+  });
+}
+
+function buildCkLoginModal(m) {
+  const dialog = el("form", {
+    id: "ck-login-form",
+    class: "modal-dialog",
+    role: "dialog",
+    "aria-modal": "true",
+    "aria-labelledby": "modal-title",
+    novalidate: true,
+    autocomplete: "off",
+    tabindex: "-1",
+  });
+  const head = el("div", { class: "modal-head" });
+  head.appendChild(el("span", { class: "modal-icon", "aria-hidden": "true" }, svgIcon("settings")));
+  head.appendChild(
+    el(
+      "div",
+      { class: "modal-title-wrap" },
+      el("h2", { class: "modal-title", id: "modal-title", text: "CK DOWNLOAD 登录" }),
+      el("p", { class: "modal-desc", text: "登录后可读取 CK DOWNLOAD 的封面和剧照。账号只保存在本机设置。" }),
+    ),
+  );
+  head.appendChild(el("button", { class: "icon-btn modal-close", type: "button", dataset: { action: "close-modal" }, "aria-label": "关闭弹窗" }, svgIcon("x")));
+  dialog.appendChild(head);
+
+  const body = el("div", { class: "modal-body" });
+  const makeField = (id, label, value, type, autocomplete, placeholder, focus) => {
+    const field = el("div", { class: "modal-field" });
+    field.appendChild(el("label", { class: "modal-label", for: id, text: label }));
+    const input = el("input", {
+      id,
+      class: "input modal-input",
+      type,
+      value,
+      placeholder,
+      autocomplete,
+      spellcheck: "false",
+      ...(focus ? { dataset: { modalFocus: "1" } } : {}),
+    });
+    input.addEventListener("input", () => {
+      if (!state.modal || state.modal.type !== "ck-login") return;
+      if (type === "password") state.modal.password = input.value;
+      else state.modal.loginId = input.value;
+      if (state.modal.error) {
+        state.modal.error = null;
+        const errEl = $("modal-error");
+        if (errEl) errEl.hidden = true;
+      }
+    });
+    field.appendChild(input);
+    body.appendChild(field);
+  };
+  const focusPassword = Boolean(asText(m.loginId));
+  makeField("ck-login-id", "登录 ID", asText(m.loginId), "text", "username", "CK DOWNLOAD 登录 ID", !focusPassword);
+  makeField("ck-login-password", "登录密码", asText(m.password), "password", "current-password", "CK DOWNLOAD 登录密码", focusPassword);
+  body.appendChild(
+    el(
+      "div",
+      { class: "modal-note" },
+      svgIcon("shield"),
+      el("span", { text: "留空则匿名访问。也可用环境变量 CK_DOWNLOAD_LOGIN_ID / CK_DOWNLOAD_PASSWORD 提供账号。" }),
+    ),
+  );
+  body.appendChild(el("div", { class: "inline-alert is-error modal-error", id: "modal-error", role: "alert", hidden: !m.error }, svgIcon("alert-circle"), el("div", { class: "inline-alert-content", text: asText(m.error) })));
+  dialog.appendChild(body);
+
+  const footer = el("div", { class: "modal-footer" });
+  footer.appendChild(el("button", { class: "btn btn-ghost", type: "button", dataset: { action: "close-modal" }, text: "取消" }));
+  const submit = el("button", { class: "btn btn-primary", type: "submit" }, svgIcon("check"), "确定");
+  footer.appendChild(submit);
+  dialog.appendChild(footer);
+  return dialog;
+}
+
+function handleCkLoginSubmit() {
+  const m = state.modal;
+  if (!m || m.type !== "ck-login") return;
+  const loginId = asText(m.loginId).trim();
+  const password = asText(m.password);
+  if (Boolean(loginId) !== Boolean(password)) {
+    m.error = "请同时填写登录 ID 和密码，或全部留空。";
+    renderModal();
+    return;
+  }
+  state.settingsDraft.ckDownloadLoginId = loginId;
+  state.settingsDraft.ckDownloadPassword = password;
+  markSettingsEdited();
+  closeModal();
+  toast("CK DOWNLOAD 登录信息已填入设置，请点击页面底部「保存设置」保存。", "info");
 }
 
 function buildAddRootModal(m) {
@@ -6700,6 +6759,9 @@ function onModalSubmit(event) {
   } else if (form instanceof HTMLFormElement && form.id === "batch-apply-form") {
     event.preventDefault();
     confirmBatchApplyModal();
+  } else if (form instanceof HTMLFormElement && form.id === "ck-login-form") {
+    event.preventDefault();
+    handleCkLoginSubmit();
   }
 }
 

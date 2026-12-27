@@ -10,7 +10,7 @@
 npm start
 ```
 
-Windows 下也可以双击 `启动 GVScraper.bat` 以托盘模式启动。浏览器默认打开 `http://127.0.0.1:8765`。
+Windows 下也可以双击 `GVScraper.bat` 以托盘模式启动。浏览器默认打开 `http://127.0.0.1:8765`。
 
 ## 使用
 

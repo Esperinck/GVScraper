@@ -989,27 +989,72 @@ export class Service {
     let successfulProviders = 0;
     const providerNames = new Map(providerInfos.map((p) => [p.id, p.name || p.id]));
     const providerInfoById = new Map(providerInfos.map((p) => [p.id, p]));
-    // 各来源互相独立：并行请求，整体等待时间从“各来源之和”降为“最慢来源”。
-    // 每个来源内部仍由 provider 的队列与 delayMs 串行/限速，不会对同一站点并发突刺。
-    const providerOutcomes = await Promise.all(
-      enabledIds.map(async (pid) => {
-        const info = providerInfoById.get(pid);
-        if (this._providerCooldownActive(pid)) {
-          return { pid, info, skipped: true };
+    const runProviderSearch = async (pid, providerQueries, rankParsed = parsed) => {
+      const info = providerInfoById.get(pid);
+      if (this._providerCooldownActive(pid)) {
+        return { pid, info, skipped: true };
+      }
+      try {
+        const provider = this.createProvider(pid, {
+          delayMs: settings.requestDelayMs,
+          fetchImpl: this.fetchImpl,
+          cache: this._providerCache(pid),
+        });
+        const { ranked, error } = await this._searchProvider(provider, providerQueries, rankParsed, 0.2);
+        return { pid, info, ranked, error };
+      } catch (error) {
+        return { pid, info, caughtError: error };
+      }
+    };
+
+    // GVDB 先解析番号/标题，再用解析结果去扩张其他来源的查询与路由。
+    // 其余来源仍并行请求；每个来源内部保留原队列与 delayMs，避免同站并发突刺。
+    let phaseTwoIds = enabledIds;
+    let phaseTwoQueries = queries;
+    let phaseTwoParsed = parsed;
+    const providerOutcomes = [];
+    const gvdbEnabled = enabledIds.includes("gvdb") && !this._providerCooldownActive("gvdb");
+    if (gvdbEnabled) {
+      const gvdbInfo = providerInfoById.get("gvdb");
+      const gvdbOutcome = await runProviderSearch(
+        "gvdb",
+        this._queriesForProvider("gvdb", queries, gvdbInfo),
+      );
+      providerOutcomes.push(gvdbOutcome);
+      phaseTwoIds = enabledIds.filter((pid) => pid !== "gvdb");
+      if (!gvdbOutcome.skipped && !gvdbOutcome.error && !gvdbOutcome.caughtError && gvdbOutcome.ranked?.length) {
+        const resolvedCodes = [];
+        const resolvedTitles = [];
+        for (const candidate of gvdbOutcome.ranked.slice(0, 3)) {
+          for (const code of workCodeKeys(candidate).codes) {
+            if (code && !resolvedCodes.some((existing) => codesEquivalent(existing, code))) resolvedCodes.push(code);
+          }
+          const title = String(candidate.title || "").trim().slice(0, 100);
+          if (title && !resolvedTitles.includes(title)) resolvedTitles.push(title);
         }
-        try {
-          const provider = this.createProvider(pid, {
-            delayMs: settings.requestDelayMs,
-            fetchImpl: this.fetchImpl,
-            cache: this._providerCache(pid),
-          });
-          const providerQueries = this._queriesForProvider(pid, queries, info);
-          const { ranked, error } = await this._searchProvider(provider, providerQueries, parsed, 0.2);
-          return { pid, info, ranked, error };
-        } catch (error) {
-          return { pid, info, caughtError: error };
+        phaseTwoQueries = [...new Set([...resolvedCodes, ...resolvedTitles, ...queries])].slice(0, 16);
+        phaseTwoParsed = { ...parsed, codes: resolvedCodes };
+        const expandedIds = new Set(phaseTwoIds);
+        for (const code of resolvedCodes) {
+          for (const pid of selectRoutedProviderIds({ providers: providerInfos, settings, parsed: { code, title: "" } })) {
+            expandedIds.add(pid);
+          }
         }
-      }),
+        for (const title of resolvedTitles) {
+          for (const pid of selectRoutedProviderIds({ providers: providerInfos, settings, parsed: { code: "", title } })) {
+            expandedIds.add(pid);
+          }
+        }
+        expandedIds.delete("gvdb");
+        phaseTwoIds = [...expandedIds];
+      }
+    }
+    providerOutcomes.push(
+      ...(await Promise.all(
+        phaseTwoIds.map((pid) =>
+          runProviderSearch(pid, this._queriesForProvider(pid, phaseTwoQueries, providerInfoById.get(pid)), phaseTwoParsed),
+        ),
+      )),
     );
     for (const outcome of providerOutcomes) {
       const { pid, info, ranked = [], error, caughtError, skipped } = outcome;

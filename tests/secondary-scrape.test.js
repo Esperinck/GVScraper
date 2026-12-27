@@ -169,7 +169,7 @@ test("二次刮削：官方番号查不到时用 GV 标题回退", async () => {
   }
 });
 
-test("二次刮削：GVDB 的 CAPY/KPP 交叉番号会触发 HUNK 二次搜索", async () => {
+test("GVDB 优先解析：CAPY/KPP 交叉番号直接用于后续 HUNK 搜索", async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gvscraper-secondary-"));
   const app = createApp({ dataDir: path.join(tmp, "data") });
   try {
@@ -213,11 +213,7 @@ test("二次刮削：GVDB 的 CAPY/KPP 交叉番号会触发 HUNK 二次搜索",
     assert.ok(hunkCalls.length >= 1, "交叉番号 KPP-1006 应触发 HUNK 官方二次搜索");
     assert.ok(hunkCalls.some((query) => query.replace(/[^A-Z0-9]/g, "") === "KPP1006"));
     assert.equal(detail.work?.coverUrl, "https://www.hunk-ch.com/cover.jpg");
-    const op = app.service.store.listOperations(20).find((item) => item.type === "search" && item.fileId === file.id);
-    assert.equal(op.detail.secondaryScrape.triggered, true);
-    assert.equal(op.detail.secondaryScrape.reason, "cross_code");
-    assert.equal(op.detail.secondaryScrape.crossCode, true);
-    assert.ok(op.detail.secondaryScrape.codes.includes("KPP-1006"));
+    assert.equal(detail.work?.source, "hunk_channel");
   } finally {
     app.close();
     await fsp.rm(tmp, { recursive: true, force: true });

@@ -52,11 +52,14 @@ function overlaps(parsedActors, candidateActors) {
 export function scoreCandidate(parsed, candidate) {
   const reasons = [];
   let score = 0;
-  const fileKeys = codeMatchKeys(parsed.code || "");
+  const fileCodeValues = [parsed.code || "", ...(Array.isArray(parsed.codes) ? parsed.codes : [])]
+    .map((value) => cleanCode(value))
+    .filter(Boolean);
+  const fileKeys = [...new Set(fileCodeValues.flatMap((code) => codeMatchKeys(code)))];
   const candidateCodes = workCodeKeys(candidate);
   const codeExact = fileKeys.length > 0 && fileKeys.some((key) => candidateCodes.keys.has(key));
-  const compactFileCode = cleanCode(parsed.code || "").replace(/[^A-Z0-9]/g, "");
-  const sameCodeText = cleanCode(candidate.code || "").replace(/[^A-Z0-9]/g, "") === compactFileCode;
+  const compactFileCodes = new Set(fileCodeValues.map((code) => code.replace(/[^A-Z0-9]/g, "")));
+  const sameCodeText = compactFileCodes.has(cleanCode(candidate.code || "").replace(/[^A-Z0-9]/g, ""));
   const titleSim = titleSimilarity(parsed.title || "", candidate.title || "");
   const actorMatches = overlaps(parsed.actors || [], candidate.actors || []);
   const normalizedFileTitle = normalizeTitleForCompare(parsed.title || "");

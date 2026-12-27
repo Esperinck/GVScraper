@@ -24,7 +24,7 @@ test("搜索：多个来源并行请求，等待时间为最慢来源而非总�
     const file = app.service.listFiles({}).files[0];
     app.service.updateSettings({
       providers: Object.fromEntries(
-        listProviderInfo().map((provider) => [provider.id, { enabled: provider.id === "kocompany" || provider.id === "gvdb" }]),
+        listProviderInfo().map((provider) => [provider.id, { enabled: provider.id === "kocompany" || provider.id === "ko_shop" }]),
       ),
     });
     let active = 0;
@@ -41,7 +41,7 @@ test("搜索：多个来源并行请求，等待时间为最慢来源而非总�
     });
     const providers = {
       kocompany: fakeProvider("kocompany", "KO VIDEO", "official"),
-      gvdb: fakeProvider("gvdb", "GVDB", "database"),
+      ko_shop: fakeProvider("ko_shop", "KO-SHOP", "official"),
     };
     app.service.createProvider = (id) => providers[id];
     await app.service.searchFile(file.id);

@@ -30,6 +30,8 @@ import { TtlMap } from "./cache.js";
 
 const FILE_STATUSES = new Set(["unmatched", "candidates", "ready", "applied", "ignored", "error"]);
 const SEARCH_RESULT_LIMIT = 6;
+// 精确番号查询只需要最相关的少量候选；减少来源详情页预抓，显著缩短单文件耗时。
+const CODE_SEARCH_RESULT_LIMIT = 3;
 const PROVIDER_CACHE_TTL_MS = 10 * 60 * 1000;
 
 function verificationFromProviderError(providerId, providerName, error, info) {
@@ -898,7 +900,9 @@ export class Service {
       let works;
       try {
         await this._throttleProviderSearch(providerId);
-        works = await provider.search(query, { limit: SEARCH_RESULT_LIMIT });
+        works = await provider.search(query, {
+          limit: isCodeLike(query) ? CODE_SEARCH_RESULT_LIMIT : SEARCH_RESULT_LIMIT,
+        });
       } catch (error) {
         lastError = error;
         break; // 网络/来源级错误不换关键词重试，避免放大请求。
@@ -920,7 +924,9 @@ export class Service {
         let works;
         try {
           await this._throttleProviderSearch(providerId);
-          works = await provider.search(query, { limit: SEARCH_RESULT_LIMIT });
+          works = await provider.search(query, {
+            limit: isCodeLike(query) ? CODE_SEARCH_RESULT_LIMIT : SEARCH_RESULT_LIMIT,
+          });
         } catch (error) {
           lastError = error;
           break;
@@ -980,35 +986,48 @@ export class Service {
     let successfulProviders = 0;
     const providerNames = new Map(providerInfos.map((p) => [p.id, p.name || p.id]));
     const providerInfoById = new Map(providerInfos.map((p) => [p.id, p]));
-    for (const pid of enabledIds) {
-      const info = providerInfoById.get(pid);
-      if (this._providerCooldownActive(pid)) {
+    // 各来源互相独立：并行请求，整体等待时间从“各来源之和”降为“最慢来源”。
+    // 每个来源内部仍由 provider 的队列与 delayMs 串行/限速，不会对同一站点并发突刺。
+    const providerOutcomes = await Promise.all(
+      enabledIds.map(async (pid) => {
+        const info = providerInfoById.get(pid);
+        if (this._providerCooldownActive(pid)) {
+          return { pid, info, skipped: true };
+        }
+        try {
+          const provider = this.createProvider(pid, {
+            delayMs: settings.requestDelayMs,
+            fetchImpl: this.fetchImpl,
+            cache: this._providerCache(pid),
+          });
+          const providerQueries = this._queriesForProvider(pid, queries, info);
+          const { ranked, error } = await this._searchProvider(provider, providerQueries, parsed, 0.2);
+          return { pid, info, ranked, error };
+        } catch (error) {
+          return { pid, info, caughtError: error };
+        }
+      }),
+    );
+    for (const outcome of providerOutcomes) {
+      const { pid, info, ranked = [], error, caughtError, skipped } = outcome;
+      if (skipped) {
         skippedProviders.push(providerNames.get(pid) || pid);
         continue;
       }
-      try {
-        const provider = this.createProvider(pid, {
-          delayMs: settings.requestDelayMs,
-          fetchImpl: this.fetchImpl,
-          cache: this._providerCache(pid),
-        });
-        const providerQueries = this._queriesForProvider(pid, queries, providerInfoById.get(pid));
-        const { ranked, error } = await this._searchProvider(provider, providerQueries, parsed, 0.2);
-        rawCandidates.push(...ranked);
-        if (error) {
-          errors.push(`${provider.info.name}：${error.message || error}`);
-          const blocked = verificationFromProviderError(pid, providerNames.get(pid), error, info);
-          if (blocked) verification.push(blocked);
-          this._markProviderFailure(pid, error);
-        } else {
-          successfulProviders += 1;
-          if (info?.kind === "official" && ranked.length === 0) manufacturerNoResult = true;
-        }
-      } catch (error) {
-        errors.push(`${pid}：${error.message || error}`);
+      rawCandidates.push(...ranked);
+      if (caughtError) {
+        errors.push(`${pid}：${caughtError.message || caughtError}`);
+        const blocked = verificationFromProviderError(pid, providerNames.get(pid), caughtError, info);
+        if (blocked) verification.push(blocked);
+        this._markProviderFailure(pid, caughtError);
+      } else if (error) {
+        errors.push(`${info?.name || providerNames.get(pid) || pid}：${error.message || error}`);
         const blocked = verificationFromProviderError(pid, providerNames.get(pid), error, info);
         if (blocked) verification.push(blocked);
         this._markProviderFailure(pid, error);
+      } else {
+        successfulProviders += 1;
+        if (info?.kind === "official" && ranked.length === 0) manufacturerNoResult = true;
       }
     }
     // 二次刮削：GVDB / GV WiKi 已识别正确番号但当前没有可用封面时，

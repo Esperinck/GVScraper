@@ -7,6 +7,32 @@ $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
+$script:DpiAwarenessSource = @"
+using System;
+using System.Runtime.InteropServices;
+
+public static class GVDpiAwareness {
+    [DllImport("user32.dll")]
+    private static extern bool SetProcessDPIAware();
+
+    [DllImport("user32.dll")]
+    private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+
+    public static bool Enable() {
+        try {
+            // Per-monitor v2 awareness keeps the tray menu and text sharp on
+            // Windows 10/11 scaling (125%, 150%, 200%).
+            return SetProcessDpiAwarenessContext(new IntPtr(-4));
+        } catch {
+            try { return SetProcessDPIAware(); } catch { return false; }
+        }
+    }
+}
+"@
+Add-Type -TypeDefinition $script:DpiAwarenessSource
+try { [void][GVDpiAwareness]::Enable() } catch {}
+try { [System.Windows.Forms.Application]::SetCompatibleTextRenderingDefault($false) } catch {}
+
 $script:MenuRendererSource = @"
 using System;
 using System.Drawing;
@@ -60,6 +86,8 @@ public class GVMenuRenderer : ToolStripProfessionalRenderer {
     }
 
     protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e) {
+        e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         if (e.Item is ToolStripLabel) {
             e.TextColor = Color.FromArgb(232, 190, 122);
         } else if (e.Item.Tag as string == "danger") {
@@ -307,7 +335,6 @@ try {
 
   $menu = New-Object System.Windows.Forms.ContextMenuStrip
   $menu.Renderer = New-Object GVMenuRenderer
-  $menu.RenderMode = [System.Windows.Forms.ToolStripRenderMode]::Custom
   $menu.BackColor = [System.Drawing.Color]::FromArgb(17, 21, 27)
   $menu.ForeColor = [System.Drawing.Color]::FromArgb(232, 235, 239)
   $menu.Font = New-Object System.Drawing.Font("Microsoft YaHei UI", 9.5, [System.Drawing.FontStyle]::Regular)

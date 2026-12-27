@@ -25,6 +25,9 @@ test("程序图标资产：ICO 多尺寸、SVG 与网页引用齐全", () => {
   assert.match(tray, /assets\\gvscraper\.ico/);
   assert.match(tray, /快速重启/);
   assert.match(tray, /Restart-GVScraper/);
+  assert.match(tray, /GVMenuRenderer/);
+  assert.doesNotMatch(tray, /RenderMode\s*=/);
+  assert.match(tray, /SetProcessDpiAwarenessContext/);
 });
 
 test("图标静态资源：favicon 与 apple-touch-icon 可由服务返回", async () => {

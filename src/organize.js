@@ -1,7 +1,7 @@
 import path from "node:path";
 import { AppError } from "./errors.js";
 import { cleanCode, codeAliasStrings, codeParts } from "./codes.js";
-import { stripPromotionalTitleTags } from "./parser.js";
+import { inferSeriesName, stripPromotionalTitleTags } from "./parser.js";
 import { parsePartInfo, partSuffix } from "./parts.js";
 
 export const ORGANIZE_TOKENS = [
@@ -27,7 +27,7 @@ export const ORGANIZE_TOKENS = [
   "partSuffix",
 ];
 
-export const FOLDER_GROUP_MODES = ["none", "label", "studio", "codeSeries"];
+export const FOLDER_GROUP_MODES = ["none", "label", "studio", "codeSeries", "series"];
 
 const WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i;
 
@@ -280,8 +280,15 @@ export function resolveFolderGroupName(work, groupBy) {
     const preferred = choosePreferredCode(work);
     raw = codeParts(preferred)?.prefix || String(preferred || "").replace(/[-_].*$/, "");
     fallback = "未分类系列";
+  } else if (mode === "series") {
+    const series = usableGroupValue(work?.series);
+    const label = usableGroupValue(work?.label);
+    // 某些来源把厂牌名塞进 series 字段（如 Secret Film），不能直接当作系列名。
+    if (series && series !== label) raw = series;
+    else raw = inferSeriesName(work?.title || work?.originalTitle || "");
+    fallback = "未分类系列";
   }
-  const display = mode === "codeSeries" ? raw || fallback : canonicalGroupName(raw, fallback);
+  const display = mode === "codeSeries" || mode === "series" ? raw || fallback : canonicalGroupName(raw, fallback);
   return sanitizePathComponent(display, { maxLength: 80, fallback });
 }
 

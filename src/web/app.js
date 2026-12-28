@@ -103,6 +103,7 @@ const FOLDER_GROUP_OPTIONS = [
   { value: "label", label: "按厂牌（label，缺失回退制作商）" },
   { value: "studio", label: "按制作商（studio）" },
   { value: "codeSeries", label: "按番号系列（如 KPAN / BR / HNK）" },
+  { value: "series", label: "按作品系列（如 美尻犯 / 生撮り）" },
 ];
 
 const ICON_NAMES = new Set([
@@ -3637,7 +3638,15 @@ function buildDrawerFooter(drawerState, detail, status) {
   if (savedSettings.moveEnabled) orgLabels.push("移动");
   if (savedSettings.folderPerWork) orgLabels.push("独立文件夹");
   if (savedSettings.folderGroupBy && savedSettings.folderGroupBy !== "none") {
-    orgLabels.push(savedSettings.folderGroupBy === "label" ? "按厂牌分组" : savedSettings.folderGroupBy === "studio" ? "按制作商分组" : "按番号系列分组");
+    orgLabels.push(
+      savedSettings.folderGroupBy === "label"
+        ? "按厂牌分组"
+        : savedSettings.folderGroupBy === "studio"
+          ? "按制作商分组"
+          : savedSettings.folderGroupBy === "series"
+            ? "按作品系列分组"
+            : "按番号系列分组",
+    );
   }
   const canApply = isApplyableStatus(status);
   let noteText;

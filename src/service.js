@@ -297,7 +297,7 @@ export class Service {
     }
     if (patch.folderGroupBy !== undefined) {
       const value = String(patch.folderGroupBy || "none");
-      if (!FOLDER_GROUP_MODES.includes(value)) throw badRequest("上级分组方式只能是 none / label / studio / codeSeries");
+      if (!FOLDER_GROUP_MODES.includes(value)) throw badRequest("上级分组方式只能是 none / label / studio / codeSeries / series");
       clean.folderGroupBy = value;
     }
     const merged = deepMerge(current, clean);

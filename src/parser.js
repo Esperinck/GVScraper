@@ -612,6 +612,39 @@ export function hasSeriesVolume(title) {
   });
 }
 
+/**
+ * 从作品标题推断系列名（用于同系列归档）。
+ * 例：「【Secret Film】 美尻犯IX -淫肛密戯-」→「美尻犯」。
+ */
+export function inferSeriesName(title) {
+  let text = String(title || "").normalize("NFKC").trim();
+  if (!text) return "";
+  for (let i = 0; i < 3; i += 1) {
+    const next = text.replace(/^\s*(?:【[^】]*】|\[[^\]]*\]|\([^)]*\))\s*/, "");
+    if (!next || next === text) break;
+    text = next;
+  }
+  // 去掉不包含卷号/数字信息的破折号副标题，例如「-淫肛密戯-」。
+  text = text.replace(/\s*[-–—]([^\-–—]{1,40})[-–—]\s*/g, (whole, inner) => {
+    const hasVolumeMarker = /[0-9０-９〇零一二三四五六七八九十百千万億壱弐参]|第|章|話|巻|部|集|編|篇|回|弾/.test(inner);
+    return hasVolumeMarker ? whole : " ";
+  });
+  for (let i = 0; i < 3; i += 1) {
+    const next = text.replace(/^(?:ANOTHER|Secret\s*File\s*\d+|The)\s+/i, "").trim();
+    if (!next || next === text) break;
+    text = next;
+  }
+  // 有「第N章」等章节标记时，取章节号之前的系列名。
+  text = text.replace(/\s*第[0-9０-９〇零一二三四五六七八九十百千万億壱弐参]+(?:章|話|巻|部|集|編|篇|回|弾).*$/u, "").trim();
+  // 「美尻犯EX V」「美尻犯EX9」等 EX 卷从 EX 开始截断。
+  text = text.replace(/(?<=[\u3040-\u30ff\u3400-\u9fff])\s*EX\s*(?=[0-9０-９IVXLC一二三四五六七八九十])[\s\S]*$/i, "").trim();
+  // 去掉末尾卷号（阿拉伯数字 / 罗马数字 / 汉字数字）。
+  text = text.replace(/\s*(?:第\s*)?(?:[0-9０-９]+|[IVXLC]+|[〇零一二三四五六七八九十百千万億壱弐参]+)\s*$/u, "").trim();
+  text = text.replace(/\s*(?:another|アナザー)$/i, "").trim();
+  text = text.replace(/^[\s._\-–—:：]+|[\s._\-–—:：]+$/g, "").replace(/\s+/g, " ").trim();
+  return [...text].length >= 2 ? text : "";
+}
+
 export function bigrams(text) {
   const chars = [...String(text || "")];
   const result = new Map();

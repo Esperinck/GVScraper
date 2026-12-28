@@ -322,3 +322,39 @@ test("不移动文件时也可原地建立独立作品文件夹", async () => {
     await fsp.rm(tmp, { recursive: true, force: true });
   }
 });
+
+test("按作品系列分组：美尻犯不同来源与标题写法归入同一文件夹", () => {
+  const base = path.resolve("library");
+  const row = { path: path.join(base, "美尻犯IX.mp4"), filename: "美尻犯IX.mp4", ext: ".mp4" };
+  const works = [
+    { ...sampleWork, source: "kocompany", code: "KSF203", title: "美尻犯XXIII", series: "美尻犯", label: "Secret Film", studio: "KO" },
+    {
+      ...sampleWork,
+      source: "ko_shop",
+      code: "KSF147_DVD",
+      title: "美尻犯 XIV",
+      series: "Secret Film",
+      label: "Secret Film",
+      studio: "KOカンパニー",
+    },
+    {
+      ...sampleWork,
+      source: "kotube",
+      code: "",
+      title: "【Secret Film】 美尻犯IX -淫肛密戯-",
+      series: "",
+      label: "Secret Film",
+      studio: "KO COMPANY",
+    },
+    { ...sampleWork, source: "gvwiki", code: "", title: "美尻犯II", series: "-", label: "", studio: "KO-VIDEO" },
+  ];
+  for (const work of works) {
+    const plan = buildOrganizationPlan({
+      row,
+      work,
+      settings: { folderGroupBy: "series", folderPerWork: false, moveEnabled: false, renameEnabled: false },
+    });
+    assert.equal(plan.groupName, "美尻犯");
+    assert.equal(plan.targetDir, path.join(base, "美尻犯"));
+  }
+});

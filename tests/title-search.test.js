@@ -10,15 +10,19 @@ import { hasSeriesVolume, normalizeTitleForCompare, titleSearchVariants } from "
 import { scoreCandidate, titleSimilarity } from "../src/match.js";
 
 test("标题检索变体：去掉拉丁转写与英文副标题，保留卷号", () => {
-  assert.deepEqual(titleSearchVariants("Bijirihan 美尻犯1"), ["美尻犯 1", "美尻犯1", "美尻犯", "Bijirihan 美尻犯1"]);
+  assert.deepEqual(titleSearchVariants("Bijirihan 美尻犯1"), ["美尻犯 1", "美尻犯1", "美尻犯I", "美尻犯一", "美尻犯", "Bijirihan 美尻犯1"]);
   assert.deepEqual(titleSearchVariants("Bijirihan 美尻犯ex6"), ["美尻犯 ex6", "美尻犯ex6", "美尻犯", "Bijirihan 美尻犯ex6"]);
   assert.deepEqual(titleSearchVariants("ぶらり ちん道中 1 - Obscene Hot Springs"), [
     "ぶらり ちん道中 1",
+    "ぶらり ちん道中I",
+    "ぶらり ちん道中一",
     "ぶらり ちん道中",
     "ぶらり ちん道中 1 - Obscene Hot Springs",
   ]);
   assert.deepEqual(titleSearchVariants("ぶらり ちん道中 2 - Lusty Hot Springs, Sea Of Cocks"), [
     "ぶらり ちん道中 2",
+    "ぶらり ちん道中II",
+    "ぶらり ちん道中二",
     "ぶらり ちん道中",
     "ぶらり ちん道中 2 - Lusty Hot Springs, Sea Of Cocks",
   ]);
@@ -40,10 +44,12 @@ test("标题检索变体：去掉拉丁转写与英文副标题，保留卷号",
     "Champ'sfuckdoll",
     "[Machofucker]Champ'sfuckdoll",
   ]);
-  assert.deepEqual(titleSearchVariants("美尻犯XII"), ["美尻犯 XII", "美尻犯XII", "美尻犯"]);
-  assert.deepEqual(titleSearchVariants("美尻犯十二"), ["美尻犯 十二", "美尻犯十二", "美尻犯"]);
+  assert.deepEqual(titleSearchVariants("美尻犯XII"), ["美尻犯 XII", "美尻犯XII", "美尻犯十二", "美尻犯"]);
+  assert.deepEqual(titleSearchVariants("美尻犯十二"), ["美尻犯 十二", "美尻犯十二", "美尻犯XII", "美尻犯"]);
   // GV Wi Ki 按标题搜索「生撮り 11」才有结果，带空格的卷号写法要优先尝试。
-  assert.deepEqual(titleSearchVariants("Raw Cam 生撮り11"), ["生撮り 11", "生撮り11", "生撮り", "Raw Cam 生撮り11"]);
+  assert.deepEqual(titleSearchVariants("Raw Cam 生撮り11"), ["生撮り 11", "生撮り11", "生撮りXI", "生撮り十一", "生撮り", "Raw Cam 生撮り11"]);
+  // KO TUBE 的 美尻犯III 需要罗马数字写法。
+  assert.deepEqual(titleSearchVariants("Bijirihan 美尻犯3"), ["美尻犯 3", "美尻犯3", "美尻犯III", "美尻犯三", "美尻犯", "Bijirihan 美尻犯3"]);
 });
 
 test("系列卷号：阿拉伯数字、罗马数字与日语/汉字数字等价", () => {

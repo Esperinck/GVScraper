@@ -385,6 +385,42 @@ function romanToArabic(token) {
   return total;
 }
 
+const ROMAN_TABLE = [
+  [1000, "M"], [900, "CM"], [500, "D"], [400, "CD"],
+  [100, "C"], [90, "XC"], [50, "L"], [40, "XL"],
+  [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"],
+];
+
+function toRomanNumeral(number) {
+  let value = Number(number);
+  if (!Number.isInteger(value) || value <= 0 || value > 3999) return String(number);
+  let out = "";
+  for (const [unit, symbol] of ROMAN_TABLE) {
+    while (value >= unit) {
+      out += symbol;
+      value -= unit;
+    }
+  }
+  return out;
+}
+
+function toKanjiNumeral(number) {
+  const value = Number(number);
+  if (!Number.isInteger(value) || value <= 0 || value > 9999) return String(number);
+  const digits = ["〇", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+  const units = [[1000, "千"], [100, "百"], [10, "十"], [1, ""]];
+  let rest = value;
+  let out = "";
+  for (const [unit, symbol] of units) {
+    const digit = Math.floor(rest / unit);
+    rest %= unit;
+    if (!digit) continue;
+    if (unit >= 10 && digit === 1) out += symbol;
+    else out += digits[digit] + symbol;
+  }
+  return out || "〇";
+}
+
 function kanjiNumeralToArabic(run) {
   const chars = [...run];
   if (!chars.some((ch) => KANJI_SMALL_UNITS.has(ch) || KANJI_LARGE_UNITS.has(ch))) {
@@ -512,7 +548,18 @@ export function titleSearchVariants(title) {
     .replace(/[\s._\-–—]*[IVXLC]+$/, "")
     .replace(/[\s._\-–—]*(?:another|アナザー)$/i, "")
     .trim();
-  for (const value of [spacedCore, core, base, stripped, raw]) push(value);
+  const numeralVariants = [];
+  const normalizedCore = normalizeNumeralsForCompare(core).replace(/\s+/g, " ").trim();
+  const volumeMatch = /^(.+?)(\d+)$/.exec(normalizedCore);
+  if (volumeMatch) {
+    const prefix = volumeMatch[1].trim();
+    const number = Number(volumeMatch[2]);
+    if (/[\u3040-\u30ff\u3400-\u9fff]$/.test(prefix) && Number.isInteger(number) && number > 0 && number <= 3999) {
+      // 站点标题可能使用罗马数字或汉字数字（例如 KO TUBE 的「美尻犯III」）。
+      numeralVariants.push(`${prefix}${toRomanNumeral(number)}`, `${prefix}${toKanjiNumeral(number)}`);
+    }
+  }
+  for (const value of [spacedCore, core, ...numeralVariants, base, stripped, raw]) push(value);
   return variants.length ? variants : [raw];
 }
 

@@ -35,6 +35,7 @@ export const info = Object.freeze({
     "TUBEオリジナル",
     "Secret Film",
     "生撮り",
+    "美尻犯",
   ]),
 });
 

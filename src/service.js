@@ -1118,7 +1118,8 @@ export class Service {
       rankParsed = { ...parsed, title: explicitText };
     } else if (!parsed.code) {
       const variants = titleSearchVariants(parsed.title).filter((variant) => variant !== parsed.title);
-      const rankTitle = variants.sort((a, b) => b.length - a.length)[0];
+      const simple = variants.filter((variant) => !/\s[-–—]\s/.test(variant));
+      const rankTitle = (simple.length ? simple : variants).sort((a, b) => b.length - a.length)[0];
       if (rankTitle) rankParsed = { ...parsed, title: rankTitle };
     }
 
@@ -1224,14 +1225,12 @@ export class Service {
     // 无番号且首轮无结果时，用清理后的标题回退检索各官网（例如「美尻犯」系列）。
     // 只对含日文的纯标题文件触发，避免普通番号检索扩大请求范围。
     let titleFallback = null;
-    if (!rawCandidates.length && !parsed.code && !explicitText && /[\u3040-\u30ff\u3400-\u9fff]/.test(parsed.title || "")) {
+    if (!rawCandidates.length && !parsed.code && !explicitText) {
       const alreadyQueried = new Set(providerOutcomes.map((outcome) => outcome.pid));
-      const fallbackIds = enabledIds.filter(
-        (pid) =>
-          providerInfoById.get(pid)?.kind === "official" &&
-          !alreadyQueried.has(pid) &&
-          !this._providerCooldownActive(pid),
-      );
+      const fallbackIds = providerInfos
+        .filter((info) => providerEnabledBySettings(info, settings) && info.kind === "official")
+        .map((info) => info.id)
+        .filter((pid) => !alreadyQueried.has(pid) && !this._providerCooldownActive(pid));
       if (fallbackIds.length) {
         const fallbackQueries = queries.slice(0, 3);
         const fallbackErrors = [];
@@ -1251,7 +1250,7 @@ export class Service {
             skippedProviders.push(providerNames.get(pid) || pid);
             continue;
           }
-          rawCandidates.push(...ranked);
+          rawCandidates.push(...ranked.filter((candidate) => Number(candidate.score || 0) >= 0.3));
           if (caughtError) {
             fallbackErrors.push(`${pid}：${caughtError.message || caughtError}`);
             const blocked = verificationFromProviderError(pid, providerNames.get(pid), caughtError, info);
@@ -1267,7 +1266,7 @@ export class Service {
             if (info?.kind === "official" && ranked.length === 0) manufacturerNoResult = true;
           }
         }
-        if (!rawCandidates.length && fallbackErrors.length) errors.push(...fallbackErrors);
+        if (fallbackErrors.length) titleFallback.errors = fallbackErrors;
       }
     }
     // 二次刮削：GVDB / GV WiKi 已识别正确番号但当前没有可用封面时，

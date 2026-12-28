@@ -347,10 +347,95 @@ export function hiraganaToKatakana(text) {
 }
 
 /** 标题比较归一化：NFKC、平假名转片假名、小写，去除标点/符号/空白。 */
+const ROMAN_NUMERAL_RE = /^M{0,4}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
+const ROMAN_VALUES = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+const KANJI_DIGITS = new Map([
+  ["〇", 0], ["零", 0],
+  ["一", 1], ["壱", 1], ["壹", 1],
+  ["二", 2], ["弐", 2], ["貳", 2], ["贰", 2], ["两", 2], ["兩", 2],
+  ["三", 3], ["参", 3], ["參", 3], ["叁", 3],
+  ["四", 4], ["肆", 4],
+  ["五", 5], ["伍", 5],
+  ["六", 6], ["陸", 6], ["陆", 6],
+  ["七", 7], ["漆", 7], ["柒", 7],
+  ["八", 8], ["捌", 8],
+  ["九", 9], ["玖", 9],
+]);
+const KANJI_SMALL_UNITS = new Map([
+  ["十", 10], ["拾", 10],
+  ["百", 100], ["佰", 100],
+  ["千", 1000], ["仟", 1000],
+]);
+const KANJI_LARGE_UNITS = new Map([
+  ["万", 10000], ["萬", 10000],
+  ["亿", 100000000], ["億", 100000000],
+  ["兆", 1000000000000],
+]);
+const KANJI_NUMERAL_CHARS = [...KANJI_DIGITS.keys(), ...KANJI_SMALL_UNITS.keys(), ...KANJI_LARGE_UNITS.keys()].join("");
+const KANJI_NUMERAL_RE = new RegExp(`[${KANJI_NUMERAL_CHARS}]+`, "g");
+const ROMAN_TOKEN_SKIP = new Set(["MIX", "CD", "CM", "MC", "DC", "MD", "DM", "DIVX", "XVID"]);
+
+function romanToArabic(token) {
+  let total = 0;
+  for (let i = 0; i < token.length; i += 1) {
+    const value = ROMAN_VALUES[token[i]] || 0;
+    const next = ROMAN_VALUES[token[i + 1]] || 0;
+    total += value < next ? -value : value;
+  }
+  return total;
+}
+
+function kanjiNumeralToArabic(run) {
+  const chars = [...run];
+  if (!chars.some((ch) => KANJI_SMALL_UNITS.has(ch) || KANJI_LARGE_UNITS.has(ch))) {
+    // 没有位级单位时按逐位数字拼写处理（如 二〇二四 → 2024）。
+    return chars.map((ch) => (KANJI_DIGITS.has(ch) ? String(KANJI_DIGITS.get(ch)) : ch)).join("");
+  }
+  let total = 0;
+  let section = 0;
+  let number = 0;
+  for (const ch of chars) {
+    if (KANJI_DIGITS.has(ch)) {
+      number = KANJI_DIGITS.get(ch);
+      continue;
+    }
+    const small = KANJI_SMALL_UNITS.get(ch);
+    if (small) {
+      section += (number || 1) * small;
+      number = 0;
+      continue;
+    }
+    const large = KANJI_LARGE_UNITS.get(ch);
+    if (large) {
+      section += number;
+      total += (section || 1) * large;
+      section = 0;
+      number = 0;
+    }
+  }
+  return String(total + section + number);
+}
+
+/** 把标题中的罗马数字、日语/汉字数字统一成阿拉伯数字，供系列卷号比对。 */
+export function normalizeNumeralsForCompare(text) {
+  return String(text ?? "")
+    .replace(/\b[IVXLCDM]+\b/gi, (token) => {
+      const upper = token.toUpperCase();
+      if (ROMAN_TOKEN_SKIP.has(upper)) return token;
+      if (upper.length === 1 && !["I", "V", "X"].includes(upper)) return token;
+      if (!ROMAN_NUMERAL_RE.test(upper)) return token;
+      const value = romanToArabic(upper);
+      return value > 0 ? String(value) : token;
+    })
+    .replace(KANJI_NUMERAL_RE, (run) => kanjiNumeralToArabic(run));
+}
+
 export function normalizeTitleForCompare(title) {
   const withoutParts = stripPartMarkers(String(title || "").normalize("NFKC"));
-  return hiraganaToKatakana(withoutParts.toLowerCase())
+  const withNumerals = normalizeNumeralsForCompare(withoutParts);
+  return hiraganaToKatakana(withNumerals.toLowerCase())
     .replace(/【[^】]*(?:off|割|限定|特典|予約|送料無料|ポイント)[^】]*】/gi, "")
+    .replace(/(?<![0-9])0+([0-9])/g, "$1")
     .replace(/[\p{P}\p{S}\s]+/gu, "");
 }
 
@@ -361,31 +446,52 @@ export function normalizeTitleForCompare(title) {
 export function titleSearchVariants(title) {
   const raw = String(title || "").normalize("NFKC").replace(/\s+/g, " ").trim();
   if (!raw) return [];
-  const hasJapanese = /[\u3040-\u30ff\u3400-\u9fff]/.test(raw);
-  if (!hasJapanese) return [raw];
-  let core = raw
+  let stripped = raw;
+  for (let i = 0; i < 3; i += 1) {
+    const next = stripped.replace(/^(?:\[[^\]]*\]|【[^】]*】|\([^)]*\))\s*[-–—:]*\s*/, "").trim();
+    if (!next || next === stripped) break;
+    stripped = next;
+  }
+  if (!stripped) stripped = raw;
+  const variants = [];
+  const push = (value) => {
+    const text = String(value || "").replace(/\s+/g, " ").trim();
+    if (text && text.length <= 100 && !variants.includes(text)) variants.push(text);
+  };
+  const hasJapanese = /[\u3040-\u30ff\u3400-\u9fff]/.test(stripped);
+  if (!hasJapanese) {
+    const core = stripped;
+    const volume = core.split(/\s+[-–—]\s+/)[0].trim() || core;
+    const base = volume
+      .replace(/[\s._\-–—]*[0-9０-９]+$/i, "")
+      .replace(/[\s._\-–—]*[IVXLC]+$/, "")
+      .trim();
+    push(base);
+    push(volume);
+    push(core);
+    push(raw);
+    return variants.length ? variants : [raw];
+  }
+  let core = stripped
     // 去掉开头的拉丁词（如 Bijirihan / Secret File 075）。
-    .replace(/^[A-Za-z][A-Za-z0-9\s'&+._–—:!\-]*?\s*(?=[\u3040-\u30ff\u3400-\u9fff])/, "")
+    .replace(/^[A-Za-z][A-Za-z0-9\s'&+._–—:!,\-]*?\s*(?=[\u3040-\u30ff\u3400-\u9fff])/, "")
     .trim();
   // 去掉结尾的拉丁副标题，但保留罗马数字卷号。
-  const trailing = /(?<=[\u3040-\u30ff\u3400-\u9fff0-9０-９）)」』】])\s*[-–—:]*\s*([A-Za-z][A-Za-z\s'&+._–—:!\-]*)$/.exec(core);
+  const trailing = /(?<=[\u3040-\u30ff\u3400-\u9fff0-9０-９）)」』】])\s*[-–—:]*\s*([A-Za-z][A-Za-z\s'&+._–—:!,;?\-]*)$/.exec(core);
   if (trailing) {
     const tail = trailing[1].trim();
     if (!/^[IVXLC]+$/i.test(tail) && !/^(?:ex|another)$/i.test(tail)) {
       core = core.slice(0, trailing.index).trim();
     }
   }
-  if (!core) core = raw;
+  if (!core) core = stripped;
   const base = core
     .replace(/[\s._\-–—]*(?:ex|EX)?\s*[0-9０-９]+$/i, "")
-    .replace(/[\s._\-–—]*[IVXLC]+$/i, "")
+    .replace(new RegExp(`[\\s._\\-–—]*[${KANJI_NUMERAL_CHARS}]+$`), "")
+    .replace(/[\s._\-–—]*[IVXLC]+$/, "")
     .replace(/[\s._\-–—]*(?:another|アナザー)$/i, "")
     .trim();
-  const variants = [];
-  for (const value of [base, core, raw]) {
-    const text = value.trim();
-    if (text && text.length <= 100 && !variants.includes(text)) variants.push(text);
-  }
+  for (const value of [base, core, stripped, raw]) push(value);
   return variants.length ? variants : [raw];
 }
 

@@ -1558,6 +1558,100 @@ export class Service {
     return { ok: true, reset: resetCount, fileIds: resetIds };
   }
 
+  _lastSelectionWasAuto(fileId) {
+    const ops = this.store.db
+      .prepare(
+        "SELECT type, detail_json FROM operations WHERE file_id = ? AND type IN ('select','search') ORDER BY id DESC LIMIT 40",
+      )
+      .all(fileId);
+    for (const op of ops) {
+      if (op.type === "select") return false;
+      try {
+        const detail = JSON.parse(op.detail_json || "{}");
+        if (detail?.autoSelected === true) return true;
+      } catch {
+        // ignore
+      }
+    }
+    return false;
+  }
+
+  /**
+   * 按当前候选选择优先级（含 GV Wi Ki 偏好）重新评估“待应用”文件。
+   * 只更新此前由自动搜索选中的文件；用户手动选用的文件保持不变。
+   */
+  reselectReadyFiles() {
+    const settings = this.getSettings();
+    const rows = this.store.db
+      .prepare(
+        "SELECT * FROM files WHERE match_status = 'ready' AND matched_work_id IS NOT NULL AND candidates_json IS NOT NULL ORDER BY id ASC",
+      )
+      .all();
+    const update = this.store.db.prepare(
+      `UPDATE files SET matched_work_id = ?, match_status = 'ready', confidence = ?, error = NULL,
+         nfo_path = NULL, poster_path = NULL, fanart_path = NULL,
+         nfo_written = 0, poster_written = 0, fanart_written = 0, applied_at = NULL,
+         updated_at = ? WHERE id = ?`,
+    );
+    let changed = 0;
+    let unchanged = 0;
+    let notAuto = 0;
+    let skippedManual = 0;
+    const changes = [];
+    for (const row of rows) {
+      const candidates = safeJsonArray(row.candidates_json);
+      if (!candidates.length) continue;
+      if (!this._lastSelectionWasAuto(row.id)) {
+        skippedManual += 1;
+        continue;
+      }
+      const choice = chooseDefaultCandidate(candidates, {
+        minAutoScore: settings.minAutoScore,
+        minTitleSimilarity: 0.6,
+      });
+      if (!choice.autoSelect || !choice.candidate) {
+        notAuto += 1;
+        continue;
+      }
+      const current = this.store.getWork(row.matched_work_id);
+      if (
+        current &&
+        current.source === choice.candidate.source &&
+        current.externalId === choice.candidate.externalId
+      ) {
+        unchanged += 1;
+        continue;
+      }
+      const workId = this.store.upsertWork(
+        choice.candidate,
+        choice.candidate.sourceName || choice.candidate.source,
+      );
+      update.run(workId, Number(choice.candidate.score || 0), nowIso(), row.id);
+      changed += 1;
+      changes.push({
+        fileId: row.id,
+        filename: row.filename,
+        from: current ? { source: current.source, code: current.code, title: current.title } : null,
+        to: {
+          source: choice.candidate.source,
+          code: choice.candidate.code || "",
+          title: choice.candidate.title || "",
+        },
+        reason: choice.reason,
+      });
+    }
+    const message = `按当前优先级重选待应用文件：更新 ${changed}，未变化 ${unchanged}，非自动候选 ${notAuto}，保留手动选择 ${skippedManual}`;
+    this.store.addOperation("reselect", message, null, {
+      total: rows.length,
+      changed,
+      unchanged,
+      notAuto,
+      skippedManual,
+      changes: changes.slice(0, 200),
+    });
+    return { ok: true, total: rows.length, changed, unchanged, notAuto, skippedManual, changes };
+  }
+
   ignoreFile(id) {
     const row = this.getFileRow(id);
     this.store.db

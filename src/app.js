@@ -410,6 +410,9 @@ export function createApp({ dataDir, lanAccess: lanAccessForced = false } = {}) 
     if (method === "POST" && pathname === "/api/files/reset") {
       return sendJson(res, 200, service.resetFiles(body.fileIds));
     }
+    if (method === "POST" && pathname === "/api/files/reselect-ready") {
+      return sendJson(res, 200, service.reselectReadyFiles());
+    }
     if (method === "POST" && pathname === "/api/files/archive") {
       return sendJson(res, 200, await service.archiveFiles(body.fileIds));
     }

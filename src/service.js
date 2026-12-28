@@ -4,13 +4,22 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { DEFAULT_SETTINGS, VERSION, VIDEO_EXTENSIONS, deepMerge } from "./config.js";
 import { getUniversalFetch, networkBridgeInfo } from "./bridge.js";
-import { cleanCode, codeHyphenVariants, codeQueryVariants, codesEquivalent, isCodeLike, workCodeKeys } from "./codes.js";
+import {
+  cleanCode,
+  codeHyphenVariants,
+  codeParts,
+  codePrefixVariants,
+  codeQueryVariants,
+  codesEquivalent,
+  isCodeLike,
+  workCodeKeys,
+} from "./codes.js";
 import { nowIso, safeJsonArray, workRowToPublic } from "./db.js";
 import { AppError, badRequest, notFound } from "./errors.js";
 import { openLocalPath } from "./open-path.js";
 import { applyWorkToFile, buildNfo, replaceNfoGenres } from "./export.js";
 import { PoliteHttp } from "./http.js";
-import { chooseDefaultCandidate, dedupeCandidates, rankCandidates } from "./match.js";
+import { chooseDefaultCandidate, dedupeCandidates, rankCandidates, scoreCandidate } from "./match.js";
 import { enrichCandidate, isSameWork } from "./merge.js";
 import { FOLDER_GROUP_MODES, buildOrganizationPlan } from "./organize.js";
 import { cleanSearchTitle, parseFilename, titleSearchVariants } from "./parser.js";
@@ -1037,6 +1046,15 @@ export class Service {
       );
       return collected;
     };
+    const fileCodeQueries = new Set(parsed?.code ? codeQueryVariants(parsed.code) : []);
+    const fileCodeParts = parsed?.code ? codeParts(parsed.code) : null;
+    const fileCodePrefixes = new Set(parsed?.code ? codePrefixVariants(parsed.code) : []);
+    // 文件名只有番号、没有实质标题时，官方站点按旧番号搜索返回的新番号（如 KUR137 → KKUR137）
+    // 应视为同一作品；仅在站点确实接受了文件番号的查询时放宽。
+    const allowRelaxedCode =
+      Boolean(parsed?.code) &&
+      fileCodeQueries.size > 0 &&
+      (!parsed.title || isCodeLike(parsed.title));
     for (const query of queries) {
       let works;
       try {
@@ -1053,7 +1071,20 @@ export class Service {
         source: work.source || provider.info.id,
         sourceName: provider.info.name,
       }));
-      const ranked = rankCandidates(parsed, withSource, { minScore });
+      let ranked = rankCandidates(parsed, withSource, { minScore });
+      if (!ranked.length && allowRelaxedCode && isCodeLike(query) && fileCodeQueries.has(query)) {
+        const relaxed = [];
+        for (const work of withSource) {
+          const parts = codeParts(work.code || "");
+          if (!parts.prefix || parts.number === null || parts.number !== fileCodeParts.number) continue;
+          if (!fileCodePrefixes.has(parts.prefix)) continue;
+          const scored = scoreCandidate({ ...parsed, code: work.code || parsed.code, codes: [] }, work);
+          if (scored.score >= minScore) relaxed.push({ ...work, score: scored.score, reasons: scored.reasons });
+        }
+        if (relaxed.length) {
+          ranked = relaxed.sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+        }
+      }
       if (ranked.length) {
         // 番号查询命中即返回；标题变体则继续尝试更精确的写法，
         // 直到出现高置信候选（例如 GV Wi Ki 需「生撮り 11」、KO TUBE 需「生撮り11」）。

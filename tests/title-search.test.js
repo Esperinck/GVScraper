@@ -4,29 +4,29 @@ import { normalizeTitleForCompare, titleSearchVariants } from "../src/parser.js"
 import { scoreCandidate, titleSimilarity } from "../src/match.js";
 
 test("标题检索变体：去掉拉丁转写与英文副标题，保留卷号", () => {
-  assert.deepEqual(titleSearchVariants("Bijirihan 美尻犯1"), ["美尻犯", "美尻犯1", "Bijirihan 美尻犯1"]);
-  assert.deepEqual(titleSearchVariants("Bijirihan 美尻犯ex6"), ["美尻犯", "美尻犯ex6", "Bijirihan 美尻犯ex6"]);
+  assert.deepEqual(titleSearchVariants("Bijirihan 美尻犯1"), ["美尻犯 1", "美尻犯1", "美尻犯", "Bijirihan 美尻犯1"]);
+  assert.deepEqual(titleSearchVariants("Bijirihan 美尻犯ex6"), ["美尻犯 ex6", "美尻犯ex6", "美尻犯", "Bijirihan 美尻犯ex6"]);
   assert.deepEqual(titleSearchVariants("ぶらり ちん道中 1 - Obscene Hot Springs"), [
-    "ぶらり ちん道中",
     "ぶらり ちん道中 1",
+    "ぶらり ちん道中",
     "ぶらり ちん道中 1 - Obscene Hot Springs",
   ]);
   assert.deepEqual(titleSearchVariants("ぶらり ちん道中 2 - Lusty Hot Springs, Sea Of Cocks"), [
-    "ぶらり ちん道中",
     "ぶらり ちん道中 2",
+    "ぶらり ちん道中",
     "ぶらり ちん道中 2 - Lusty Hot Springs, Sea Of Cocks",
   ]);
   assert.deepEqual(titleSearchVariants("20代限定 発展場スジ筋乱交"), ["20代限定 発展場スジ筋乱交"]);
-  assert.deepEqual(titleSearchVariants("Obscene Camera 001"), ["Obscene Camera", "Obscene Camera 001"]);
+  assert.deepEqual(titleSearchVariants("Obscene Camera 001"), ["Obscene Camera 001", "Obscene Camera"]);
   assert.deepEqual(titleSearchVariants("[Deep] Obscene Camera 001"), [
-    "Obscene Camera",
     "Obscene Camera 001",
+    "Obscene Camera",
     "[Deep] Obscene Camera 001",
   ]);
-  assert.deepEqual(titleSearchVariants("[Justice] Justice 01"), ["Justice", "Justice 01", "[Justice] Justice 01"]);
+  assert.deepEqual(titleSearchVariants("[Justice] Justice 01"), ["Justice 01", "Justice", "[Justice] Justice 01"]);
   assert.deepEqual(titleSearchVariants("[Justice] Justice 20 - Type-A - Sweet Pain"), [
-    "Justice",
     "Justice 20",
+    "Justice",
     "Justice 20 - Type-A - Sweet Pain",
     "[Justice] Justice 20 - Type-A - Sweet Pain",
   ]);
@@ -34,8 +34,10 @@ test("标题检索变体：去掉拉丁转写与英文副标题，保留卷号",
     "Champ'sfuckdoll",
     "[Machofucker]Champ'sfuckdoll",
   ]);
-  assert.deepEqual(titleSearchVariants("美尻犯XII"), ["美尻犯", "美尻犯XII"]);
-  assert.deepEqual(titleSearchVariants("美尻犯十二"), ["美尻犯", "美尻犯十二"]);
+  assert.deepEqual(titleSearchVariants("美尻犯XII"), ["美尻犯 XII", "美尻犯XII", "美尻犯"]);
+  assert.deepEqual(titleSearchVariants("美尻犯十二"), ["美尻犯 十二", "美尻犯十二", "美尻犯"]);
+  // GV Wi Ki 按标题搜索「生撮り 11」才有结果，带空格的卷号写法要优先尝试。
+  assert.deepEqual(titleSearchVariants("Raw Cam 生撮り11"), ["生撮り 11", "生撮り11", "生撮り", "Raw Cam 生撮り11"]);
 });
 
 test("系列卷号：阿拉伯数字、罗马数字与日语/汉字数字等价", () => {

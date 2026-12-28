@@ -462,12 +462,14 @@ export function titleSearchVariants(title) {
   if (!hasJapanese) {
     const core = stripped;
     const volume = core.split(/\s+[-–—]\s+/)[0].trim() || core;
+    const spacedVolume = volume.replace(/([A-Za-z])([0-9]+)$/, "$1 $2");
     const base = volume
       .replace(/[\s._\-–—]*[0-9０-９]+$/i, "")
       .replace(/[\s._\-–—]*[IVXLC]+$/, "")
       .trim();
-    push(base);
+    push(spacedVolume);
     push(volume);
+    push(base);
     push(core);
     push(raw);
     return variants.length ? variants : [raw];
@@ -485,13 +487,17 @@ export function titleSearchVariants(title) {
     }
   }
   if (!core) core = stripped;
+  const spacedCore = core.replace(
+    new RegExp(`([\\u3040-\\u30ff\\u3400-\\u9fff])((?:(?:ex|EX)?[0-9０-９]+)|(?:[IVXLC]+)|(?:[${KANJI_NUMERAL_CHARS}]+))$`),
+    "$1 $2",
+  );
   const base = core
     .replace(/[\s._\-–—]*(?:ex|EX)?\s*[0-9０-９]+$/i, "")
     .replace(new RegExp(`[\\s._\\-–—]*[${KANJI_NUMERAL_CHARS}]+$`), "")
     .replace(/[\s._\-–—]*[IVXLC]+$/, "")
     .replace(/[\s._\-–—]*(?:another|アナザー)$/i, "")
     .trim();
-  for (const value of [base, core, stripped, raw]) push(value);
+  for (const value of [spacedCore, core, base, stripped, raw]) push(value);
   return variants.length ? variants : [raw];
 }
 

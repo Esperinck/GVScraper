@@ -15,6 +15,7 @@ const F = {
   product96091: fixture("product_96091.html"),
   package28564: fixture("package_28564.html"),
   package26512: fixture("package_26512.html"),
+  extraPackage25160: fixture("extra_package_25160.html"),
 };
 
 const HTML_HEADERS = { "content-type": "text/html; charset=utf-8" };
@@ -101,6 +102,18 @@ function createSite(routes = {}) {
       const pkg = /^\/package\/index\/(\d{1,8})$/.exec(target.pathname);
       if (pkg) {
         const html = routes.packages?.[pkg[1]];
+        return typeof html === "string" ? htmlResponse(html) : notFoundResponse();
+      }
+
+      const extraPkg = /^\/extra\/package\/(\d{1,8})$/.exec(target.pathname);
+      if (extraPkg) {
+        const html = routes.extraPackages?.[extraPkg[1]];
+        return typeof html === "string" ? htmlResponse(html) : notFoundResponse();
+      }
+
+      const extraProduct = /^\/extra\/product\/(\d{1,8})\/(\d{1,8})$/.exec(target.pathname);
+      if (extraProduct) {
+        const html = routes.extraProducts?.[`${extraProduct[1]}/${extraProduct[2]}`];
         return typeof html === "string" ? htmlResponse(html) : notFoundResponse();
       }
 
@@ -704,6 +717,27 @@ test("同一 provider 实例串行请求，相邻请求间隔不小于 delayMs",
     assert.ok(gap >= delayMs - 10, `请求 ${index} 与上一请求间隔 ${gap.toFixed(1)}ms，应至少约 ${delayMs}ms`);
   }
   assert.ok(elapsed >= 2 * (delayMs - 10), `三次请求总耗时 ${elapsed.toFixed(1)}ms，应包含两次限速等待`);
+});
+
+test("fetchDetail 特典套餐 /extra/package/25160：解析标题、封面、番号与收录作品", async () => {
+  const mock = makeProvider({ extraPackages: { 25160: F.extraPackage25160 } });
+  const work = await mock.provider.fetchDetail("https://www.ko-tube.com/extra/package/25160");
+
+  assert.equal(work.externalId, "extra_package:25160");
+  assert.equal(work.code, "SEC056");
+  assert.equal(work.title, "【Secret Film】 Secret File 056 美尻犯EX V優作編");
+  assert.equal(work.coverUrl, "https://www.ko-tube.com/picture/parent/01-02-9056_C.jpg");
+  assert.equal(work.releaseDate, "2017-05-30");
+  assert.equal(work.studio, "KO COMPANY");
+  assert.equal(work.label, "Secret Film");
+  assert.match(work.plot, /人気モデル・優作/);
+  assert.equal(work.raw.itemType, "extraPackage");
+  assert.equal(work.raw.itemId, "25160");
+  assert.equal(work.raw.koVideoCode, "SEC056");
+  assert.equal(work.raw.scenes.length, 1);
+  assert.equal(work.raw.scenes[0].productId, "71466");
+  assert.equal(work.raw.scenes[0].sourceUrl, "https://www.ko-tube.com/extra/product/25160/71466");
+  assert.ok(work.sampleImages.includes("https://www.ko-tube.com/picture/parent/01-02-9056-01-01_3.jpg"));
 });
 
 test("构造参数校验：delayMs / timeoutMs / fetchImpl / baseUrl", () => {

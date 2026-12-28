@@ -226,6 +226,14 @@ function packageUrlFor(packageId, baseUrl) {
   return new URL(`/package/index/${packageId}`, baseUrl).href;
 }
 
+function extraPackageUrlFor(packageId, baseUrl) {
+  return new URL(`/extra/package/${packageId}`, baseUrl).href;
+}
+
+function extraProductUrlFor(packageId, productId, baseUrl) {
+  return new URL(`/extra/product/${packageId}/${productId}`, baseUrl).href;
+}
+
 function searchIndexUrlFor(keyword, baseUrl) {
   const url = new URL(SEARCH_INDEX_PATH, baseUrl);
   url.searchParams.set("kw", keyword);
@@ -270,7 +278,20 @@ function parseDetailRef(ref, baseUrl, lookupPackageId) {
     if (match) return { kind: "product", id: match[1], url: productUrlFor(match[1], baseUrl) };
     match = /^\/package\/index\/(\d{1,8})$/i.exec(pathname);
     if (match) return { kind: "package", id: match[1], url: packageUrlFor(match[1], baseUrl) };
-    throw new Error("仅支持 /product/index/<id>、/product/index2/<id> 或 /package/index/<id> 形式的 KO TUBE 作品 URL");
+    match = /^\/extra\/package\/(\d{1,8})$/i.exec(pathname);
+    if (match) return { kind: "extraPackage", id: match[1], url: extraPackageUrlFor(match[1], baseUrl) };
+    match = /^\/extra\/product\/(\d{1,8})\/(\d{1,8})$/i.exec(pathname);
+    if (match) {
+      return {
+        kind: "extraProduct",
+        id: match[2],
+        packageId: match[1],
+        url: extraProductUrlFor(match[1], match[2], baseUrl),
+      };
+    }
+    throw new Error(
+      "仅支持 /product/index/<id>、/product/index2/<id>、/package/index/<id>、/extra/package/<id> 或 /extra/product/<packageId>/<productId> 形式的 KO TUBE 作品 URL",
+    );
   }
 
   const normalized = normalizeCode(trimmed);
@@ -513,9 +534,12 @@ function extractIncludedScenes(region, baseUrl) {
   let match;
   while ((match = items.exec(block)) !== null) {
     const item = match[1];
-    const link = /<a\b[^>]*href\s*=\s*["']([^"']*\/product\/index2\/(\d{1,8})\/[^"']*)["'][^>]*>/i.exec(item);
-    if (!link) continue;
-    const productId = link[2];
+    const standardLink = /<a\b[^>]*href\s*=\s*["']([^"']*\/product\/index2\/(\d{1,8})\/?[^"']*)["'][^>]*>/i.exec(item);
+    const extraLink = standardLink
+      ? null
+      : /<a\b[^>]*href\s*=\s*["']([^"']*\/extra\/product\/(\d{1,8})\/(\d{1,8})\/?[^"']*)["'][^>]*>/i.exec(item);
+    if (!standardLink && !extraLink) continue;
+    const productId = standardLink ? standardLink[2] : extraLink[3];
     if (seen.has(productId)) continue;
     seen.add(productId);
     const heading = /<h5\b[^>]*>([\s\S]*?)<\/h5>/i.exec(item);
@@ -526,7 +550,7 @@ function extractIncludedScenes(region, baseUrl) {
       title: heading ? htmlToText(heading[1]) : "",
       summary: paragraph ? htmlToMultilineText(paragraph[1]) : "",
       image,
-      sourceUrl: productUrlFor(productId, baseUrl),
+      sourceUrl: standardLink ? productUrlFor(productId, baseUrl) : extraProductUrlFor(extraLink[2], extraLink[3], baseUrl),
     });
   }
   return scenes;
@@ -650,7 +674,16 @@ function extractSearchResults(html, baseUrl) {
 
 function parseDetailHtml(html, target, baseUrl) {
   const region = sliceContents(html);
-  const label = target.kind === "package" ? `package:${target.id}` : `KT-${target.id}`;
+  const isPackage = target.kind === "package" || target.kind === "extraPackage";
+  const isExtra = target.kind === "extraPackage" || target.kind === "extraProduct";
+  const label =
+    target.kind === "package"
+      ? `package:${target.id}`
+      : target.kind === "extraPackage"
+        ? `extraPackage:${target.id}`
+        : target.kind === "extraProduct"
+          ? `extraProduct:${target.packageId}/${target.id}`
+          : `KT-${target.id}`;
   if (!region) throw parseError(`KO TUBE 详情页无法识别：${label}`);
   const rawTitle = extractDetailTitle(region);
   if (!rawTitle) {
@@ -659,7 +692,6 @@ function parseDetailHtml(html, target, baseUrl) {
   }
   if (rawTitle === "エラー" || isNotFoundHtml(region)) throw notFoundError(label);
 
-  const isPackage = target.kind === "package";
   const fields = parseMovieData(region);
   const dvd = extractDvdInfo(region, baseUrl);
   const pageDate = extractPageDate(region);
@@ -697,8 +729,15 @@ function parseDetailHtml(html, target, baseUrl) {
 
   const work = {
     source: info.id,
-    externalId: isPackage ? `package:${target.id}` : code,
-    sourceUrl: isPackage ? packageUrlFor(target.id, baseUrl) : productUrlFor(target.id, baseUrl),
+    externalId:
+      target.kind === "extraPackage"
+        ? `extra_package:${target.id}`
+        : target.kind === "extraProduct"
+          ? `extra_product:${target.packageId}:${target.id}`
+          : isPackage
+            ? `package:${target.id}`
+            : code,
+    sourceUrl: isExtra ? target.url : isPackage ? packageUrlFor(target.id, baseUrl) : productUrlFor(target.id, baseUrl),
     code,
     title,
     originalTitle: title,

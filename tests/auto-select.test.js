@@ -83,6 +83,46 @@ test("多来源默认选择：标题相似时优先有封面的候选", () => {
   assert.ok(choice.titleSimilarity >= 0.6);
 });
 
+test("多来源默认选择：置信度相似且 GV Wi Ki 有封面时优先 GV Wi Ki", () => {
+  const choice = chooseDefaultCandidate(
+    [
+      { source: "gvdb", code: "CAPY-113", title: BASE_TITLE, score: 0.98, coverUrl: "" },
+      {
+        source: "hunk_channel",
+        code: "KPP-0113",
+        title: BASE_TITLE,
+        score: 0.97,
+        coverUrl: "https://www.hunk-ch.com/cover.jpg",
+      },
+      {
+        source: "gvwiki",
+        code: "CAPY-113",
+        title: BASE_TITLE,
+        score: 0.95,
+        coverUrl: "https://www.gvwiki.com/media/cover.jpg",
+      },
+    ],
+    { minAutoScore: 0.9 },
+  );
+  assert.equal(choice.candidate.source, "gvwiki");
+  assert.equal(choice.autoSelect, true);
+  assert.equal(choice.reason, "gvwiki_preferred");
+});
+
+test("多来源默认选择：都没有封面时也优先 GV Wi Ki", () => {
+  const choice = chooseDefaultCandidate(
+    [
+      { source: "gvdb", code: "CAPY-113", title: BASE_TITLE, score: 0.98, coverUrl: "" },
+      { source: "hunk_channel", code: "KPP-0113", title: BASE_TITLE, score: 0.96, coverUrl: "" },
+      { source: "gvwiki", code: "CAPY-113", title: BASE_TITLE, score: 0.93, coverUrl: "" },
+    ],
+    { minAutoScore: 0.9 },
+  );
+  assert.equal(choice.candidate.source, "gvwiki");
+  assert.equal(choice.autoSelect, true);
+  assert.equal(choice.reason, "gvwiki_preferred");
+});
+
 test("多来源默认选择：标题差异过大时不自动选择，等待手动确认", () => {
   const choice = chooseDefaultCandidate(
     [

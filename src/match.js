@@ -247,17 +247,37 @@ export function chooseDefaultCandidate(candidates, { minAutoScore = 0.9, minTitl
     };
   }
   const covered = leaders.filter((item) => item.coverUrl);
-  const pool = covered.length ? covered : leaders;
+  const topScore = Math.max(...leaders.map((item) => Number(item.score || 0)));
+  const gvwikiLeader = leaders.find((item) => String(item.source || "") === "gvwiki") || null;
+  // 置信度相差不超过 10% 时，认为彼此“相似”，可进行来源偏好选择。
+  const gvwikiSimilar = Boolean(gvwikiLeader) && Number(gvwikiLeader.score || 0) >= topScore - 0.1;
+  let pool = covered.length ? covered : leaders;
+  let gvwikiPreferred = false;
+  if (gvwikiSimilar && gvwikiLeader.coverUrl) {
+    pool = [gvwikiLeader];
+    gvwikiPreferred = true;
+  } else if (!covered.length && gvwikiSimilar) {
+    pool = [gvwikiLeader];
+    gvwikiPreferred = true;
+  }
   const chosen = [...pool].sort(
     (a, b) =>
       Number(b.score || 0) - Number(a.score || 0) ||
       String(a.title || "").localeCompare(String(b.title || ""), "ja"),
   )[0];
-  const autoSelect = Number(chosen.score || 0) >= minAutoScore;
+  const autoSelect = gvwikiPreferred
+    ? topScore >= minAutoScore
+    : Number(chosen.score || 0) >= minAutoScore;
   return {
     candidate: chosen,
     autoSelect,
-    reason: autoSelect ? (covered.length ? "cover_preferred" : "similar_sources") : "low_score",
+    reason: autoSelect
+      ? gvwikiPreferred
+        ? "gvwiki_preferred"
+        : covered.length
+          ? "cover_preferred"
+          : "similar_sources"
+      : "low_score",
     titleSimilarity: roundedSimilarity,
     pair: divergentPair,
     sources,

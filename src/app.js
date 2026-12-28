@@ -395,7 +395,7 @@ export function createApp({ dataDir, lanAccess: lanAccessForced = false } = {}) 
       if (method === "DELETE") return sendJson(res, 200, await service.clearCustomCover(Number(match[1])));
       throw new AppError(405, "METHOD_NOT_ALLOWED", "不支持该请求方法");
     }
-    if ((match = pathname.match(/^\/api\/files\/(\d+)\/(search|select|reset|ignore|apply|open)$/))) {
+    if ((match = pathname.match(/^\/api\/files\/(\d+)\/(search|select|reset|ignore|archive|apply|open)$/))) {
       const fileId = Number(match[1]);
       const action = match[2];
       if (method !== "POST") throw new AppError(405, "METHOD_NOT_ALLOWED", "不支持该请求方法");
@@ -403,11 +403,15 @@ export function createApp({ dataDir, lanAccess: lanAccessForced = false } = {}) 
       if (action === "select") return sendJson(res, 200, service.selectCandidate(fileId, body.candidateIndex));
       if (action === "reset") return sendJson(res, 200, service.resetFile(fileId));
       if (action === "ignore") return sendJson(res, 200, service.ignoreFile(fileId));
+      if (action === "archive") return sendJson(res, 200, await service.archiveFile(fileId));
       if (action === "apply") return sendJson(res, 200, await service.applyFile(fileId, body));
       if (action === "open") return sendJson(res, 200, await service.openFileTarget(fileId, body.target));
     }
     if (method === "POST" && pathname === "/api/files/reset") {
       return sendJson(res, 200, service.resetFiles(body.fileIds));
+    }
+    if (method === "POST" && pathname === "/api/files/archive") {
+      return sendJson(res, 200, await service.archiveFiles(body.fileIds));
     }
 
     if (method === "POST" && pathname === "/api/import/url") {

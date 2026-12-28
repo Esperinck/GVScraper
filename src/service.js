@@ -1520,6 +1520,146 @@ export class Service {
     return this.getFileDetail(row.id);
   }
 
+  _archiveRootFor(row) {
+    if (row.root_id !== null && row.root_id !== undefined) {
+      const root = this.store.db.prepare("SELECT path FROM roots WHERE id = ?").get(row.root_id);
+      if (root?.path) return path.resolve(root.path);
+    }
+    const roots = this.store.db.prepare("SELECT path FROM roots ORDER BY length(path) DESC").all();
+    const filePath = path.resolve(row.path);
+    for (const root of roots) {
+      const relative = path.relative(path.resolve(root.path), filePath);
+      if (relative && !relative.startsWith("..") && !path.isAbsolute(relative)) return path.resolve(root.path);
+    }
+    return path.dirname(filePath);
+  }
+
+  async _uniqueArchivePath(dir, filename) {
+    const ext = path.extname(filename);
+    const stem = filename.slice(0, filename.length - ext.length) || filename;
+    let target = path.join(dir, filename);
+    let index = 2;
+    while (fs.existsSync(target)) {
+      target = path.join(dir, `${stem} (${index})${ext}`);
+      index += 1;
+    }
+    return target;
+  }
+
+  async _relocateFile(source, target) {
+    try {
+      await fsp.rename(source, target);
+    } catch (error) {
+      if (error?.code !== "EXDEV") throw error;
+      await fsp.copyFile(source, target);
+      await fsp.unlink(source);
+    }
+  }
+
+  async _moveRowToArchive(row) {
+    const rootPath = this._archiveRootFor(row);
+    const archiveDir = path.join(rootPath, "旧档");
+    const relative = path.relative(archiveDir, path.resolve(row.path));
+    if (relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative))) {
+      return { skipped: true, reason: "already-archived", path: row.path };
+    }
+    await fsp.mkdir(archiveDir, { recursive: true });
+    const targetVideo = await this._uniqueArchivePath(archiveDir, row.filename || path.basename(row.path));
+    await this._relocateFile(row.path, targetVideo);
+    const targetStem = path.basename(targetVideo, path.extname(targetVideo));
+    const updates = { nfo_path: row.nfo_path, poster_path: row.poster_path, fanart_path: row.fanart_path };
+    const warnings = [];
+    for (const [field, suffix] of [
+      ["nfo_path", ""],
+      ["poster_path", "-poster"],
+      ["fanart_path", "-fanart"],
+    ]) {
+      const oldPath = row[field];
+      if (!oldPath || oldPath === row.path || !fs.existsSync(oldPath)) continue;
+      try {
+        const targetSidecar = await this._uniqueArchivePath(archiveDir, `${targetStem}${suffix}${path.extname(oldPath)}`);
+        await this._relocateFile(oldPath, targetSidecar);
+        updates[field] = targetSidecar;
+      } catch (error) {
+        warnings.push(`${path.basename(oldPath)} 移动失败：${error.message || error}`);
+      }
+    }
+    this.store.db
+      .prepare(
+        `UPDATE files SET path = ?, dir = ?, filename = ?,
+           nfo_path = ?, poster_path = ?, fanart_path = ?, updated_at = ? WHERE id = ?`,
+      )
+      .run(
+        targetVideo,
+        path.dirname(targetVideo),
+        path.basename(targetVideo),
+        updates.nfo_path,
+        updates.poster_path,
+        updates.fanart_path,
+        nowIso(),
+        row.id,
+      );
+    this.store.addOperation("archive", `移入旧档：${row.filename} → ${targetVideo}`, row.id, {
+      from: row.path,
+      to: targetVideo,
+      archiveDir,
+      warnings,
+    });
+    return { moved: true, path: targetVideo, archiveDir, warnings, from: row.path };
+  }
+
+  /** 将单个待匹配文件移动到所在媒体目录的「旧档」文件夹。 */
+  async archiveFile(id) {
+    const row = this.getFileRow(id);
+    if (row.match_status !== "unmatched") throw badRequest("仅待匹配的文件可以移入旧档");
+    const result = await this._moveRowToArchive(row);
+    if (result.skipped) throw badRequest("该文件已经在旧档文件夹中");
+    return this.getFileDetail(row.id);
+  }
+
+  /** 批量将待匹配文件移动到各自媒体目录的「旧档」文件夹。 */
+  async archiveFiles(fileIds) {
+    if (!Array.isArray(fileIds)) throw badRequest("fileIds 必须是数组");
+    const ids = [...new Set(fileIds.map((value) => Number(value)).filter((id) => Number.isInteger(id) && id > 0))];
+    if (!ids.length) throw badRequest("请选择要移入旧档的文件");
+    const rows = this.store.db
+      .prepare(`SELECT * FROM files WHERE id IN (${ids.map(() => "?").join(",")}) ORDER BY id ASC`)
+      .all(...ids);
+    if (!rows.length) throw badRequest("所选文件不存在");
+    let moved = 0;
+    let skipped = 0;
+    let failed = 0;
+    const movedIds = [];
+    const movedPaths = [];
+    const errors = [];
+    for (const row of rows) {
+      if (row.match_status !== "unmatched") {
+        skipped += 1;
+        continue;
+      }
+      try {
+        const result = await this._moveRowToArchive(row);
+        if (result.skipped) {
+          skipped += 1;
+        } else {
+          moved += 1;
+          movedIds.push(row.id);
+          movedPaths.push({ fileId: row.id, from: result.from, to: result.path, warnings: result.warnings });
+        }
+      } catch (error) {
+        failed += 1;
+        errors.push({ fileId: row.id, filename: row.filename, message: error.message || String(error) });
+      }
+    }
+    this.store.addOperation(
+      "archive_batch",
+      `批量移入旧档：成功 ${moved}，跳过 ${skipped}，失败 ${failed}`,
+      null,
+      { moved, skipped, failed, movedIds: movedIds.slice(0, 200), movedPaths: movedPaths.slice(0, 200), errors },
+    );
+    return { ok: true, moved, skipped, failed, movedIds, errors };
+  }
+
   async applyFile(id, options = {}) {
     const row = this.getFileRow(id);
     if (!["ready", "applied"].includes(row.match_status)) throw badRequest("请先为文件选用一个候选作品");

@@ -143,6 +143,7 @@ const state = {
   },
   batchRunSeq: 0,
   batchResetSubmitting: false,
+  bulkArchiveSubmitting: false,
   batchApplySubmitting: false,
   batchApplyAllPreparing: false,
   batchApplyThreshold: 0,
@@ -1542,6 +1543,7 @@ function activityVisual(type) {
   if (t.includes("import")) return { icon: "link", tone: "gold", label: "导入" };
   if (t.includes("select")) return { icon: "check-circle", tone: "green", label: "选用" };
   if (t.includes("ignore")) return { icon: "eye-off", tone: "slate", label: "忽略" };
+  if (t.includes("archive")) return { icon: "folder", tone: "slate", label: "旧档" };
   if (t.includes("reset")) return { icon: "rotate-ccw", tone: "red", label: "重置" };
   if (t.includes("setting")) return { icon: "settings", tone: "gold", label: "设置" };
   if (t.includes("error") || t.includes("fail")) return { icon: "alert-circle", tone: "red", label: "错误" };
@@ -1777,6 +1779,7 @@ function renderLibraryBulkbar() {
   const selectedFiles = items.filter((file) => state.selected.has(fileKey(file)));
   const searchable = selectedFiles.filter((file) => isSearchableStatus(asText(file.status)));
   const applicable = selectedFiles.filter((file) => isApplyableStatus(asText(file.status)));
+  const archiveable = selectedFiles.filter((file) => asText(file.status) === "unmatched");
   const count = selectedFiles.length;
   const anyInflight = state.inflight.size > 0;
   const searchBlocked = state.batch.active || state.batch.preparing || anyInflight;
@@ -1801,7 +1804,7 @@ function renderLibraryBulkbar() {
   countRow.appendChild(el("strong", { text: count > 0 ? `已选 ${count} 项` : "未选择文件" }));
   if (count > 0) countRow.appendChild(el("span", { text: `其中 ${searchable.length} 项可搜索 · ${applicable.length} 项可应用` }));
   text.appendChild(countRow);
-  text.appendChild(el("div", { class: "bulk-hint", text: "勾选后可批量搜索候选、批量应用或批量重置；批量重置会二次确认并清空候选与已选作品。批量搜索仅针对待匹配、待确认、错误文件，批量应用仅针对可应用、已完成文件，并可按最低置信度比例筛选。" }));
+  text.appendChild(el("div", { class: "bulk-hint", text: "勾选后可批量搜索候选、批量应用、移入旧档或批量重置；批量重置会二次确认并清空候选与已选作品。批量搜索仅针对待匹配、待确认、错误文件，批量应用仅针对可应用、已完成文件，并可按最低置信度比例筛选。移入旧档仅针对待匹配文件，会移动到所在媒体目录的「旧档」文件夹。" }));
   info.appendChild(text);
 
   const actions = el("div", { class: "bulk-actions" });
@@ -1832,11 +1835,22 @@ function renderLibraryBulkbar() {
     disabled: count === 0 || state.batchResetSubmitting || state.batch.active || state.batch.preparing,
     title: count === 0 ? "请先勾选要重置的文件" : `清空所选 ${count} 个文件的候选、已选作品和匹配状态`,
   });
+  const archiveBtn = makeButton({
+    label: state.bulkArchiveSubmitting ? "正在移入…" : `移入旧档${archiveable.length ? `（${archiveable.length}）` : ""}`,
+    action: "bulk-archive",
+    icon: state.bulkArchiveSubmitting ? "" : "folder",
+    variant: "outline",
+    size: "sm",
+    disabled: archiveable.length === 0 || state.bulkArchiveSubmitting || state.batch.active || state.batch.preparing,
+    title: archiveable.length === 0 ? "仅待匹配状态的文件可移入旧档" : `把所选的 ${archiveable.length} 个待匹配文件移动到所在媒体目录的「旧档」文件夹`,
+  });
   if (state.batchApplySubmitting) applyBtn.prepend(el("span", { class: "spinner spinner-sm" }));
   if (state.batchResetSubmitting) resetBtn.prepend(el("span", { class: "spinner spinner-sm" }));
+  if (state.bulkArchiveSubmitting) archiveBtn.prepend(el("span", { class: "spinner spinner-sm" }));
   actions.append(
     searchBtn,
     applyBtn,
+    archiveBtn,
     resetBtn,
     makeButton({ label: "清除选择", action: "clear-selection", icon: "x", variant: "ghost", size: "sm", disabled: count === 0 }),
   );
@@ -3168,6 +3182,18 @@ function buildDrawerHero(file, work) {
       title: "在文件资源管理器中打开影片所在文件夹",
     }),
   );
+  if (asText(file?.status) === "unmatched") {
+    fileActions.appendChild(
+      makeButton({
+        label: "移入旧档",
+        action: "archive-file",
+        icon: "folder",
+        variant: "ghost",
+        size: "sm",
+        title: "移动到所在媒体目录的「旧档」文件夹",
+      }),
+    );
+  }
   const coverInput = el("input", {
     id: "drawer-cover-input",
     type: "file",
@@ -3986,6 +4012,49 @@ function openBulkResetConfirm() {
       "已经写入的 NFO、封面和剧照不会被删除，直到你重新应用。\n\n此操作不可撤销。",
     confirmLabel: "重置匹配",
     tone: "danger",
+    busy: false,
+    error: null,
+  });
+}
+
+function openArchiveFileConfirm() {
+  const d = state.drawer;
+  if (d.fileId === null || d.busy || d.searching) return;
+  const status = asText(d.detail?.file?.status);
+  if (status !== "unmatched") {
+    toast("仅待匹配的文件可以移入旧档。", "info");
+    return;
+  }
+  const filename = asText(d.detail?.file?.filename) || `文件 #${d.fileId}`;
+  openModal({
+    type: "confirm",
+    kind: "archive-file",
+    fileId: d.fileId,
+    title: "将此影片移入旧档？",
+    message: `将把「${filename}」移动到所在媒体目录下的「旧档」文件夹。\n\n文件夹会自动创建；不会删除文件，也不会改变匹配状态。`,
+    confirmLabel: "移入旧档",
+    busy: false,
+    error: null,
+  });
+}
+
+function openBulkArchiveConfirm() {
+  if (state.bulkArchiveSubmitting) return;
+  const files = selectedLibraryFiles().filter((file) => asText(file.status) === "unmatched");
+  const ids = files.map((file) => Number(file.id)).filter((id) => Number.isInteger(id) && id > 0);
+  if (!ids.length) {
+    toast("请先勾选待匹配的文件。", "info");
+    return;
+  }
+  openModal({
+    type: "confirm",
+    kind: "archive-files",
+    fileIds: ids,
+    title: `将 ${ids.length} 个待匹配影片移入旧档？`,
+    message:
+      `将把所选 ${ids.length} 个文件分别移动到所在媒体目录下的「旧档」文件夹，重名文件会自动追加序号。\n\n` +
+      "不会删除文件，也不会改变匹配状态。",
+    confirmLabel: "移入旧档",
     busy: false,
     error: null,
   });
@@ -6640,6 +6709,81 @@ async function confirmModalAction() {
     await resetCurrentFile(m.fileId);
     return;
   }
+  if (m.kind === "archive-file") {
+    m.busy = true;
+    m.error = null;
+    renderModal();
+    const id = m.fileId;
+    try {
+      const data = await api(`/api/files/${encodeURIComponent(id)}/archive`, {
+        method: "POST",
+        body: {},
+        timeoutMs: 30000,
+      });
+      state.modal = null;
+      state.modalRendered = false;
+      state.lastFocusBeforeModal = null;
+      renderModal();
+      if (state.drawer.fileId === id) {
+        state.drawer.detail = data;
+        state.drawer.busy = null;
+        state.drawer.actionError = null;
+        renderDrawer();
+      }
+      toast("已移入旧档。", "success");
+      scheduleMutationRefresh();
+    } catch (error) {
+      if (state.modal) {
+        state.modal.busy = false;
+        state.modal.error = errorMessage(error, "移入旧档失败");
+        renderModal();
+      }
+      toast(`移入旧档失败：${errorMessage(error)}`, "error");
+    }
+    return;
+  }
+  if (m.kind === "archive-files") {
+    m.busy = true;
+    m.error = null;
+    state.bulkArchiveSubmitting = true;
+    renderModal();
+    if (state.view === "library") renderLibraryBulkbar();
+    try {
+      const data = await api("/api/files/archive", {
+        method: "POST",
+        body: { fileIds: m.fileIds },
+        timeoutMs: 120000,
+      });
+      state.bulkArchiveSubmitting = false;
+      state.selected.clear();
+      state.modal = null;
+      state.modalRendered = false;
+      state.lastFocusBeforeModal = null;
+      renderModal();
+      if (state.view === "library") {
+        renderLibraryBulkbar();
+        renderLibraryList();
+      }
+      const skipped = Number(data?.skipped) || 0;
+      const failed = Number(data?.failed) || 0;
+      const extra = [skipped ? `跳过 ${skipped}` : "", failed ? `失败 ${failed}` : ""].filter(Boolean).join("，");
+      toast(
+        `已移入旧档 ${Number(data?.moved) || 0} 个文件${extra ? `（${extra}）` : ""}。`,
+        failed ? "warning" : "success",
+      );
+      scheduleMutationRefresh();
+    } catch (error) {
+      state.bulkArchiveSubmitting = false;
+      if (state.modal && state.modal.kind === "archive-files") {
+        state.modal.busy = false;
+        state.modal.error = errorMessage(error, "批量移入旧档失败");
+        renderModal();
+      }
+      if (state.view === "library") renderLibraryBulkbar();
+      toast(`批量移入旧档失败：${errorMessage(error)}`, "error");
+    }
+    return;
+  }
   if (m.kind === "delete-root") {
     m.busy = true;
     m.error = null;
@@ -6772,6 +6916,9 @@ function onViewClick(event) {
       break;
     case "bulk-reset":
       openBulkResetConfirm();
+      break;
+    case "bulk-archive":
+      openBulkArchiveConfirm();
       break;
     case "apply-all":
       openBatchApplyAllDialog();
@@ -7015,6 +7162,9 @@ function onDrawerClick(event) {
       break;
     case "ignore-file":
       ignoreCurrentFile();
+      break;
+    case "archive-file":
+      openArchiveFileConfirm();
       break;
     default:
       break;

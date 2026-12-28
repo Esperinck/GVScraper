@@ -516,6 +516,19 @@ export function titleSearchVariants(title) {
   return variants.length ? variants : [raw];
 }
 
+/** 判断标题是否带卷号（如 美尻犯1 / 美尻犯XII / 生撮り11 / Obscene Camera 001）。 */
+export function hasSeriesVolume(title) {
+  const variants = titleSearchVariants(title);
+  if (variants.length < 2) return false;
+  const compact = (value) => String(value || "").replace(/\s+/g, "");
+  const volume = compact(variants[0]);
+  if (!volume) return false;
+  return variants.slice(1).some((variant) => {
+    const compactVariant = compact(variant);
+    return compactVariant.length > 0 && compactVariant.length < volume.length && volume.startsWith(compactVariant);
+  });
+}
+
 export function bigrams(text) {
   const chars = [...String(text || "")];
   const result = new Map();

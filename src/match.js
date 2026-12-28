@@ -27,10 +27,25 @@ export function titleSimilarity(a, b) {
   let dice = diceCoefficient(na, nb);
   const shorter = na.length <= nb.length ? na : nb;
   const longer = na.length <= nb.length ? nb : na;
-  if (shorter.length >= 6 && longer.includes(shorter)) {
+  if (shorter.length >= 4 && includesTitleSegment(longer, shorter)) {
     dice = Math.max(dice, 0.9 + 0.1 * (shorter.length / longer.length));
   }
   return Math.min(1, dice);
+}
+
+/** 子串匹配时避免把卷号 1 当成 10 的前缀；只在数字两侧不存在额外数字时视为命中。 */
+function includesTitleSegment(longer, shorter) {
+  let from = 0;
+  for (;;) {
+    const index = longer.indexOf(shorter, from);
+    if (index === -1) return false;
+    const before = index > 0 ? longer[index - 1] : "";
+    const after = longer[index + shorter.length] || "";
+    const startOk = !/^\d/.test(shorter) || !/\d$/.test(before);
+    const endOk = !/\d$/.test(shorter) || !/^\d/.test(after);
+    if (startOk && endOk) return true;
+    from = index + 1;
+  }
 }
 
 function overlaps(parsedActors, candidateActors) {

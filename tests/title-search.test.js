@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { createApp } from "../src/app.js";
 import { listProviderInfo } from "../src/providers/index.js";
-import { normalizeTitleForCompare, titleSearchVariants } from "../src/parser.js";
+import { hasSeriesVolume, normalizeTitleForCompare, titleSearchVariants } from "../src/parser.js";
 import { scoreCandidate, titleSimilarity } from "../src/match.js";
 
 test("标题检索变体：去掉拉丁转写与英文副标题，保留卷号", () => {
@@ -71,6 +71,18 @@ test("系列卷号：阿拉伯数字、罗马数字与日语/汉字数字等价"
     normalizeTitleForCompare("生撮り 10"),
   );
   assert.equal(titleSimilarity("生撮り 10", "【Secret Film】 生撮り 10 -欲情少年密撮-"), 1);
+  // 标题长短不同、但系列名与卷号一致时仍应识别为高度相似。
+  assert.ok(titleSimilarity("美尻犯1", "secretfilm美尻犯1欲情少年密撮") >= 0.9);
+  assert.ok(titleSimilarity("生撮り10", "secretfilm生撮り10欲情少年密撮") >= 0.9);
+});
+
+test("系列标题带卷号识别：只对带数字/罗马数字/汉字卷号的标题生效", () => {
+  assert.equal(hasSeriesVolume("Bijirihan 美尻犯1"), true);
+  assert.equal(hasSeriesVolume("Raw Cam 生撮り11"), true);
+  assert.equal(hasSeriesVolume("美尻犯XII"), true);
+  assert.equal(hasSeriesVolume("Obscene Camera 001"), true);
+  assert.equal(hasSeriesVolume("DGS -男子学園スポーツ特待生-"), false);
+  assert.equal(hasSeriesVolume("20代限定 発展場スジ筋乱交"), false);
 });
 
 test("清理后的标题能让系列候选通过最低分过滤", () => {

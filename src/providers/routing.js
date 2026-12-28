@@ -1,4 +1,5 @@
 import { cleanCode, codeParts, codePrefixVariants, isCodeLike } from "../codes.js";
+import { hasSeriesVolume } from "../parser.js";
 
 // KO VIDEO 现行子厂牌前缀（实测 ko-video.com 各 label 页）+ 已知旧番号前缀。
 const KO_PREFIXES = [
@@ -10,6 +11,17 @@ const KO_PREFIXES = [
   "DE", "DG", "IND", "SST", "GD", "MD", "XXX", "ZER", "KE", "EA",
   "KOC",
 ];
+
+// 带卷号的系列标题在没有番号时，除通用来源外再查询这些官网，补全同一系列的不同来源。
+// 主要是收录 KO / Secret Film 等系列作品的站点；不广播到全部官网以免标题检索过慢。
+const SERIES_TITLE_PROVIDER_IDS = new Set([
+  "kocompany",
+  "ko_shop",
+  "kotube",
+  "hunk_channel",
+  "ck_download",
+  "mensrush",
+]);
 
 /**
  * 按来源补充路由信息。官方 provider 的 info.codePrefixes / titleKeywords 会与这里合并；
@@ -75,6 +87,17 @@ export function selectRoutedProviderIds({ providers, settings, parsed = {}, expl
     }
     if (title && meta.titleKeywords.some((keyword) => title.includes(keyword))) {
       result.push(provider.id);
+    }
+  }
+  // 无番号的系列标题（带卷号）需要更完整的数据源：除通用来源外查询收录该系列的主要官网，
+  // 例如 KO VIDEO / KO-SHOP / KO TUBE / HUNK / CK DOWNLOAD / Men's Rush。
+  if (!candidatePrefixes.size && title && hasSeriesVolume(parsed.title)) {
+    const included = new Set(result);
+    for (const provider of enabled) {
+      if (SERIES_TITLE_PROVIDER_IDS.has(provider.id) && !included.has(provider.id)) {
+        result.push(provider.id);
+        included.add(provider.id);
+      }
     }
   }
   // 纯标题且没有任何来源命中（例如通用来源被关闭、标题也不含厂牌关键词）时，

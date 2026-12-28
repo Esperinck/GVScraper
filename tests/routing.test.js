@@ -197,6 +197,10 @@ test("路由：生撮り / Secret Film / 美尻犯 标题会查询 KO TUBE", () 
     parsed: { code: "", title: "Bijirihan 美尻犯1" },
   });
   assert.ok(meshiri.includes("kotube"), meshiri.join(","));
+  assert.ok(meshiri.includes("kocompany"), meshiri.join(","));
+  assert.ok(meshiri.includes("ko_shop"), meshiri.join(","));
+  assert.ok(meshiri.includes("ck_download"), meshiri.join(","));
+  assert.ok(meshiri.includes("hunk_channel"), meshiri.join(","));
   assert.ok(actual.find((p) => p.id === "kotube").titleKeywords.includes("生撮り"));
   assert.ok(actual.find((p) => p.id === "kotube").titleKeywords.includes("美尻犯"));
 });

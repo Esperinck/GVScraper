@@ -1029,6 +1029,14 @@ export class Service {
   async _searchProvider(provider, queries, parsed, minScore) {
     let lastError = null;
     const providerId = provider.info?.id || "";
+    let collected = [];
+    const mergeRanked = (ranked) => {
+      if (!ranked.length) return collected;
+      collected = dedupeCandidates([...collected, ...ranked]).sort(
+        (a, b) => Number(b.score || 0) - Number(a.score || 0),
+      );
+      return collected;
+    };
     for (const query of queries) {
       let works;
       try {
@@ -1046,7 +1054,14 @@ export class Service {
         sourceName: provider.info.name,
       }));
       const ranked = rankCandidates(parsed, withSource, { minScore });
-      if (ranked.length) return { ranked, error: null };
+      if (ranked.length) {
+        // 番号查询命中即返回；标题变体则继续尝试更精确的写法，
+        // 直到出现高置信候选（例如 GV Wi Ki 需「生撮り 11」、KO TUBE 需「生撮り11」）。
+        if (isCodeLike(query)) return { ranked, error: null };
+        mergeRanked(ranked);
+        const best = Math.max(...ranked.map((item) => Number(item.score || 0)));
+        if (best >= 0.8) return { ranked: collected.slice(0, 20), error: null };
+      }
     }
     // 连字符不是所有来源的索引都一致：紧凑写法全部失败后，再尝试带连字符的
     // 官方写法。只在失败后追加，避免给正常命中的来源增加请求。
@@ -1073,6 +1088,7 @@ export class Service {
         if (ranked.length) return { ranked, error: null };
       }
     }
+    if (collected.length) return { ranked: collected.slice(0, 20), error: null };
     return { ranked: [], error: lastError };
   }
 

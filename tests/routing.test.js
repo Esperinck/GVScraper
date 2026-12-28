@@ -181,3 +181,15 @@ test("路由：纯标题且通用来源关闭时回退到全部启用来源", ()
   const ids = selectRoutedProviderIds({ providers: list, settings: onlyKo, parsed: { code: "", title: "美尻犯1" } });
   assert.deepEqual(ids, ["kocompany"]);
 });
+
+test("路由：生撮り / Secret Film 标题会查询 KO TUBE", () => {
+  const actual = listProviderInfo();
+  const allOn = { providers: Object.fromEntries(actual.map((p) => [p.id, { enabled: true }])) };
+  const ids = selectRoutedProviderIds({
+    providers: actual,
+    settings: allOn,
+    parsed: { code: "", title: "Raw Cam 生撮り11" },
+  });
+  assert.ok(ids.includes("kotube"), ids.join(","));
+  assert.ok(actual.find((p) => p.id === "kotube").titleKeywords.includes("生撮り"));
+});

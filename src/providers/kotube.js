@@ -28,7 +28,14 @@ export const info = Object.freeze({
   kind: "official",
   hosts: Object.freeze(["www.ko-tube.com", "ko-tube.com"]),
   codePrefixes: Object.freeze(["KT"]),
-  titleKeywords: Object.freeze(["KO TUBE", "KO-TUBE", "ケーオーチューブ", "TUBEオリジナル"]),
+  titleKeywords: Object.freeze([
+    "KO TUBE",
+    "KO-TUBE",
+    "ケーオーチューブ",
+    "TUBEオリジナル",
+    "Secret Film",
+    "生撮り",
+  ]),
 });
 
 const DEFAULT_BASE_URL = "https://www.ko-tube.com";

@@ -1,5 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import fsp from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { createApp } from "../src/app.js";
+import { listProviderInfo } from "../src/providers/index.js";
 import { normalizeTitleForCompare, titleSearchVariants } from "../src/parser.js";
 import { scoreCandidate, titleSimilarity } from "../src/match.js";
 
@@ -59,6 +65,12 @@ test("系列卷号：阿拉伯数字、罗马数字与日语/汉字数字等价"
   assert.equal(titleSimilarity("美尻犯10", "美尻犯X"), 1);
   // 普通英文单词不应当被当作罗马数字。
   assert.equal(normalizeTitleForCompare("MIX"), "mix");
+  // KO TUBE 等来源的标题带装饰前缀与副标题时，仍应与简洁标题等价。
+  assert.equal(
+    normalizeTitleForCompare("【Secret Film】 生撮り 10 -欲情少年密撮-"),
+    normalizeTitleForCompare("生撮り 10"),
+  );
+  assert.equal(titleSimilarity("生撮り 10", "【Secret Film】 生撮り 10 -欲情少年密撮-"), 1);
 });
 
 test("清理后的标题能让系列候选通过最低分过滤", () => {
@@ -72,4 +84,57 @@ test("清理后的标题能让系列候选通过最低分过滤", () => {
   const cleanedScore = scoreCandidate({ code: "", title: "美尻犯1", actors: [] }, candidate).score;
   assert.ok(noisyScore < 0.25);
   assert.ok(cleanedScore >= 0.5);
+});
+
+test("标题检索变体会继续尝试更精确的写法，直到出现高置信候选", async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gvscraper-title-multi-"));
+  const app = createApp({ dataDir: path.join(tmp, "data") });
+  try {
+    const mediaDir = path.join(tmp, "media");
+    await fsp.mkdir(mediaDir, { recursive: true });
+    await fsp.writeFile(path.join(mediaDir, "Raw Cam 生撮り11.mp4"), "demo");
+    const root = await app.service.addRoot(mediaDir);
+    const scan = app.service.startScan(root.id);
+    for (;;) {
+      const job = app.service.getJob(scan.id);
+      if (["done", "failed"].includes(job.status)) break;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    const file = app.service.listFiles({}).files[0];
+    app.service.updateSettings({
+      providers: Object.fromEntries(listProviderInfo().map((p) => [p.id, { enabled: p.id === "gvwiki" }])),
+    });
+    const calls = [];
+    const work = (externalId, code, title) => ({
+      externalId,
+      code,
+      title,
+      coverUrl: "",
+      fanartUrl: "",
+      sampleImages: [],
+      actors: [],
+      tags: [],
+      raw: { codes: code ? [code] : [] },
+    });
+    app.service.createProvider = () => ({
+      info: { id: "gvwiki", name: "GV Wi Ki", kind: "database", hosts: [] },
+      supportsUrl: () => false,
+      search: async (query) => {
+        calls.push(query);
+        if (query === "生撮り 11") return [work("low", "", "生撮り 19")];
+        if (query === "生撮り11") return [work("exact", "SFM218", "生撮り 11")];
+        return [];
+      },
+      fetchDetail: async () => {
+        throw new Error("not used");
+      },
+    });
+    const detail = await app.service.searchFile(file.id);
+    assert.ok(calls.includes("生撮り 11"));
+    assert.ok(calls.includes("生撮り11"));
+    assert.ok(detail.candidates.some((candidate) => candidate.title === "生撮り 11" && candidate.score >= 0.8));
+  } finally {
+    app.close();
+    await fsp.rm(tmp, { recursive: true, force: true });
+  }
 });

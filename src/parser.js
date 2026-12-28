@@ -431,7 +431,22 @@ export function normalizeNumeralsForCompare(text) {
 }
 
 export function normalizeTitleForCompare(title) {
-  const withoutParts = stripPartMarkers(String(title || "").normalize("NFKC"));
+  let text = String(title || "").normalize("NFKC").trim();
+  for (let i = 0; i < 3; i += 1) {
+    const next = text.replace(/^\s*(?:【[^】]*】|\[[^\]]*\]|\([^)]*\))\s*/, "");
+    if (!next || next === text) break;
+    text = next;
+  }
+  // 去掉结尾用破折号包住的副标题（例如「生撮り 10 -欲情少年密撮-」）。
+  // 需要放在 stripPartMarkers 之前：后者会先把首尾破折号清理掉。
+  const subtitleMatch = /^(.*?)\s*[-–—][^\-–—]{1,40}[-–—]\s*$/.exec(text);
+  if (subtitleMatch) {
+    const prefix = subtitleMatch[1].trim();
+    // 只有前缀足够长且包含日文/数字时才当作装饰副标题；
+    // 避免把 "DGS -男子学園スポーツ特待生-" 这类标题的主体截成 "DGS"。
+    if (prefix.length >= 4 && /[\u3040-\u30ff\u3400-\u9fff0-9０-９]/.test(prefix)) text = prefix;
+  }
+  const withoutParts = stripPartMarkers(text);
   const withNumerals = normalizeNumeralsForCompare(withoutParts);
   return hiraganaToKatakana(withNumerals.toLowerCase())
     .replace(/【[^】]*(?:off|割|限定|特典|予約|送料無料|ポイント)[^】]*】/gi, "")

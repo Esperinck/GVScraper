@@ -374,6 +374,8 @@ const KANJI_LARGE_UNITS = new Map([
 const KANJI_NUMERAL_CHARS = [...KANJI_DIGITS.keys(), ...KANJI_SMALL_UNITS.keys(), ...KANJI_LARGE_UNITS.keys()].join("");
 const KANJI_NUMERAL_RE = new RegExp(`[${KANJI_NUMERAL_CHARS}]+`, "g");
 const ROMAN_TOKEN_SKIP = new Set(["MIX", "CD", "CM", "MC", "DC", "MD", "DM", "DIVX", "XVID"]);
+// 常见英日标题写法对应：用于候选匹配归一以及生成标题检索变体。
+const TITLE_ALIAS_PAIRS = [["scoop", "スクープ"]];
 
 function romanToArabic(token) {
   let total = 0;
@@ -468,6 +470,7 @@ export function normalizeNumeralsForCompare(text) {
 
 export function normalizeTitleForCompare(title) {
   let text = String(title || "").normalize("NFKC").trim();
+  for (const [latin, japanese] of TITLE_ALIAS_PAIRS) text = text.split(japanese).join(latin);
   for (let i = 0; i < 3; i += 1) {
     const next = text.replace(/^\s*(?:【[^】]*】|\[[^\]]*\]|\([^)]*\))\s*/, "");
     if (!next || next === text) break;
@@ -523,7 +526,7 @@ export function titleSearchVariants(title) {
     push(base);
     push(core);
     push(raw);
-    return variants.length ? variants : [raw];
+    return expandTitleAliases(variants, raw);
   }
   let core = stripped
     // 去掉开头的拉丁词（如 Bijirihan / Secret File 075）。
@@ -560,7 +563,28 @@ export function titleSearchVariants(title) {
     }
   }
   for (const value of [spacedCore, core, ...numeralVariants, base, stripped, raw]) push(value);
-  return variants.length ? variants : [raw];
+  return expandTitleAliases(variants, raw);
+}
+
+function titleAliasVariants(value) {
+  const out = [];
+  for (const [latin, japanese] of TITLE_ALIAS_PAIRS) {
+    const latinRe = new RegExp(latin, "gi");
+    if (latinRe.test(value)) out.push(value.replace(latinRe, japanese));
+    if (value.includes(japanese)) out.push(value.split(japanese).join(latin));
+  }
+  return out;
+}
+
+function expandTitleAliases(variants, fallback) {
+  const output = [];
+  for (const variant of variants) {
+    if (!output.includes(variant)) output.push(variant);
+    for (const alias of titleAliasVariants(variant)) {
+      if (alias && alias !== variant && !output.includes(alias)) output.push(alias);
+    }
+  }
+  return output.length ? output : [fallback];
 }
 
 /** 判断标题是否带卷号（如 美尻犯1 / 美尻犯XII / 生撮り11 / Obscene Camera 001）。 */

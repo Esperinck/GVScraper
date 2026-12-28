@@ -80,6 +80,11 @@ test("系列卷号：阿拉伯数字、罗马数字与日语/汉字数字等价"
   // 标题长短不同、但系列名与卷号一致时仍应识别为高度相似。
   assert.ok(titleSimilarity("美尻犯1", "secretfilm美尻犯1欲情少年密撮") >= 0.9);
   assert.ok(titleSimilarity("生撮り10", "secretfilm生撮り10欲情少年密撮") >= 0.9);
+  // 英文标题与日文标题的已知别名：Scoop!! ↔ スクープ!!
+  const scoopVariants = titleSearchVariants("[koc] scoop!! 7");
+  assert.ok(scoopVariants.includes("スクープ!! 7"));
+  assert.ok(scoopVariants.includes("スクープ!!"));
+  assert.ok(titleSimilarity("scoop!! 7", "スクープ!!007 激うまデカマラFuck!") >= 0.9);
 });
 
 test("系列标题带卷号识别：只对带数字/罗马数字/汉字卷号的标题生效", () => {

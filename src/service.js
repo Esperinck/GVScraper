@@ -13,7 +13,7 @@ import { PoliteHttp } from "./http.js";
 import { chooseDefaultCandidate, dedupeCandidates, rankCandidates } from "./match.js";
 import { enrichCandidate, isSameWork } from "./merge.js";
 import { FOLDER_GROUP_MODES, buildOrganizationPlan } from "./organize.js";
-import { cleanSearchTitle, parseFilename } from "./parser.js";
+import { cleanSearchTitle, parseFilename, titleSearchVariants } from "./parser.js";
 import { probeDurationSeconds } from "./duration.js";
 import { localizeCandidateTags, localizeWorkTags } from "./localize.js";
 import { isPlaceholderImageUrl, normalizeImageContentType, sanitizeWorkImages } from "./images.js";
@@ -380,6 +380,7 @@ export class Service {
       total: 0,
       processed: 0,
       succeeded: 0,
+      noResult: 0,
       failed: 0,
       skipped: 0,
       current: "",
@@ -916,7 +917,10 @@ export class Service {
     if (parsed.code) queries.push(...codeQueryVariants(parsed.code));
     const title = String(parsed.title || "").trim();
     if (title && title.toLowerCase() !== String(parsed.code || "").toLowerCase()) {
-      queries.push(title.length > 100 ? title.slice(0, 100) : title);
+      for (const variant of titleSearchVariants(title)) {
+        const value = variant.length > 100 ? variant.slice(0, 100) : variant;
+        if (value && !queries.includes(value)) queries.push(value);
+      }
     }
     // 去重并限制关键词数量，避免异常文件名触发过量来源请求。
     return [...new Set(queries.filter(Boolean))].slice(0, 12);
@@ -1106,6 +1110,18 @@ export class Service {
     const queries = this._queriesFor(parsed, query);
     if (!queries.length) throw badRequest("文件名中没有可用的编号或标题，请手动输入关键词");
 
+    // 手动输入的标题关键词、以及去掉拉丁转写/卷号后的标题，都应参与候选评分；
+    // 否则文件名里的 "Bijirihan 美尻犯1" 这类前缀会把正确结果压到过滤线以下。
+    const explicitText = query && !isCodeLike(String(query).trim()) ? String(query).trim() : "";
+    let rankParsed = parsed;
+    if (explicitText) {
+      rankParsed = { ...parsed, title: explicitText };
+    } else if (!parsed.code) {
+      const variants = titleSearchVariants(parsed.title).filter((variant) => variant !== parsed.title);
+      const rankTitle = variants.sort((a, b) => b.length - a.length)[0];
+      if (rankTitle) rankParsed = { ...parsed, title: rankTitle };
+    }
+
     const rawCandidates = [];
     const errors = [];
     const verification = [];
@@ -1115,7 +1131,7 @@ export class Service {
     let successfulProviders = 0;
     const providerNames = new Map(providerInfos.map((p) => [p.id, p.name || p.id]));
     const providerInfoById = new Map(providerInfos.map((p) => [p.id, p]));
-    const runProviderSearch = async (pid, providerQueries, rankParsed = parsed) => {
+    const runProviderSearch = async (pid, providerQueries, rankForQuery = rankParsed) => {
       const info = providerInfoById.get(pid);
       if (this._providerCooldownActive(pid)) {
         return { pid, info, skipped: true };
@@ -1127,7 +1143,7 @@ export class Service {
           cache: this._providerCache(pid),
           ...this._providerAuthOptions(settings),
         });
-        const { ranked, error } = await this._searchProvider(provider, providerQueries, rankParsed, 0.2);
+        const { ranked, error } = await this._searchProvider(provider, providerQueries, rankForQuery, 0.2);
         return { pid, info, ranked, error };
       } catch (error) {
         return { pid, info, caughtError: error };
@@ -1138,7 +1154,7 @@ export class Service {
     // 其余来源仍并行请求；每个来源内部保留原队列与 delayMs，避免同站并发突刺。
     let phaseTwoIds = enabledIds;
     let phaseTwoQueries = queries;
-    let phaseTwoParsed = parsed;
+    let phaseTwoParsed = rankParsed;
     const providerOutcomes = [];
     const gvdbEnabled = enabledIds.includes("gvdb") && !this._providerCooldownActive("gvdb");
     if (gvdbEnabled) {
@@ -1160,7 +1176,7 @@ export class Service {
           if (title && !resolvedTitles.includes(title)) resolvedTitles.push(title);
         }
         phaseTwoQueries = [...new Set([...resolvedCodes, ...resolvedTitles, ...queries])].slice(0, 16);
-        phaseTwoParsed = { ...parsed, codes: resolvedCodes };
+        phaseTwoParsed = { ...rankParsed, codes: resolvedCodes };
         const expandedIds = new Set(phaseTwoIds);
         for (const code of resolvedCodes) {
           for (const pid of selectRoutedProviderIds({ providers: providerInfos, settings, parsed: { code, title: "" } })) {
@@ -1203,6 +1219,55 @@ export class Service {
       } else {
         successfulProviders += 1;
         if (info?.kind === "official" && ranked.length === 0) manufacturerNoResult = true;
+      }
+    }
+    // 无番号且首轮无结果时，用清理后的标题回退检索各官网（例如「美尻犯」系列）。
+    // 只对含日文的纯标题文件触发，避免普通番号检索扩大请求范围。
+    let titleFallback = null;
+    if (!rawCandidates.length && !parsed.code && !explicitText && /[\u3040-\u30ff\u3400-\u9fff]/.test(parsed.title || "")) {
+      const alreadyQueried = new Set(providerOutcomes.map((outcome) => outcome.pid));
+      const fallbackIds = enabledIds.filter(
+        (pid) =>
+          providerInfoById.get(pid)?.kind === "official" &&
+          !alreadyQueried.has(pid) &&
+          !this._providerCooldownActive(pid),
+      );
+      if (fallbackIds.length) {
+        const fallbackQueries = queries.slice(0, 3);
+        const fallbackErrors = [];
+        titleFallback = { providers: fallbackIds, queries: fallbackQueries };
+        const fallbackOutcomes = await Promise.all(
+          fallbackIds.map((pid) =>
+            runProviderSearch(
+              pid,
+              this._queriesForProvider(pid, fallbackQueries, providerInfoById.get(pid)),
+              rankParsed,
+            ),
+          ),
+        );
+        for (const outcome of fallbackOutcomes) {
+          const { pid, info, ranked = [], error, caughtError, skipped } = outcome;
+          if (skipped) {
+            skippedProviders.push(providerNames.get(pid) || pid);
+            continue;
+          }
+          rawCandidates.push(...ranked);
+          if (caughtError) {
+            fallbackErrors.push(`${pid}：${caughtError.message || caughtError}`);
+            const blocked = verificationFromProviderError(pid, providerNames.get(pid), caughtError, info);
+            if (blocked) verification.push(blocked);
+            this._markProviderFailure(pid, caughtError);
+          } else if (error) {
+            fallbackErrors.push(`${info?.name || providerNames.get(pid) || pid}：${error.message || error}`);
+            const blocked = verificationFromProviderError(pid, providerNames.get(pid), error, info);
+            if (blocked) verification.push(blocked);
+            this._markProviderFailure(pid, error);
+          } else {
+            successfulProviders += 1;
+            if (info?.kind === "official" && ranked.length === 0) manufacturerNoResult = true;
+          }
+        }
+        if (!rawCandidates.length && fallbackErrors.length) errors.push(...fallbackErrors);
       }
     }
     // 二次刮削：GVDB / GV WiKi 已识别正确番号但当前没有可用封面时，
@@ -1356,6 +1421,7 @@ export class Service {
         ...(verificationNotices.length ? { verification: verificationNotices } : {}),
         ...(matchedWorkId ? { enrichment: detail.work?.raw?.enrichment || null } : {}),
         ...(secondaryScrape ? { secondaryScrape } : {}),
+        ...(titleFallback ? { titleFallback } : {}),
       },
     );
     return detail;
@@ -1673,7 +1739,8 @@ export class Service {
           if (existing) existing.count = (existing.count || 1) + 1;
           else j.verification.push({ ...notice, fileId: id, filename: row.filename, count: 1 });
         }
-        j.succeeded += 1;
+        if (Array.isArray(detail.candidates) && detail.candidates.length) j.succeeded += 1;
+        else j.noResult += 1;
         } catch (error) {
           j.failed += 1;
           j.errors.push({ fileId: id, filename: row?.filename || null, message: error.message || String(error) });
@@ -1682,18 +1749,18 @@ export class Service {
         }
       }
       j.currentFileId = null;
-      j.message = j.cancelRequested
-        ? `批量抓取已取消：成功 ${j.succeeded}，失败 ${j.failed}，跳过 ${j.skipped}`
-        : `批量抓取完成：成功 ${j.succeeded}，失败 ${j.failed}，跳过 ${j.skipped}`;
+      const summaryText = `有结果 ${j.succeeded}，无结果 ${j.noResult}，失败 ${j.failed}，跳过 ${j.skipped}`;
+      j.message = j.cancelRequested ? `批量抓取已取消：${summaryText}` : `批量抓取完成：${summaryText}`;
       this.store.addOperation("search_batch", j.message, null, {
         total: ids.length,
         succeeded: j.succeeded,
+        noResult: j.noResult,
         failed: j.failed,
-      skipped: j.skipped,
-      errors: j.errors,
-      ...(j.verification.length ? { verification: j.verification } : {}),
+        skipped: j.skipped,
+        errors: j.errors,
+        ...(j.verification.length ? { verification: j.verification } : {}),
       });
-      return { succeeded: j.succeeded, failed: j.failed, skipped: j.skipped, errors: j.errors };
+      return { succeeded: j.succeeded, noResult: j.noResult, failed: j.failed, skipped: j.skipped, errors: j.errors };
     });
     return this._publicJob(job);
   }

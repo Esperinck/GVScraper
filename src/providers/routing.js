@@ -77,6 +77,9 @@ export function selectRoutedProviderIds({ providers, settings, parsed = {}, expl
       result.push(provider.id);
     }
   }
+  // 纯标题且没有任何来源命中（例如通用来源被关闭、标题也不含厂牌关键词）时，
+  // 退回全部已启用来源，让官方站点也能参与标题检索。
+  if (!result.length && !candidatePrefixes.size && title) return enabled.map((provider) => provider.id);
   return result;
 }
 

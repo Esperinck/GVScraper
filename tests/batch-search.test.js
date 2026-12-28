@@ -148,3 +148,39 @@ test("HTTP API：POST /api/search 启动后台批量抓取，刷新后仍可从 
     await fsp.rm(tmp, { recursive: true, force: true });
   }
 });
+
+test("后台批量抓取：无结果不计入成功，单独累计 noResult 并写入提示", async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gvscraper-batch-empty-"));
+  const app = createApp({ dataDir: path.join(tmp, "data") });
+  try {
+    const files = await seedFiles(app, ["KG301.mp4", "KG302.mp4"]);
+    const enabled = Object.fromEntries(
+      listProviderInfo().map((p) => [p.id, { enabled: p.id === "kocompany" }]),
+    );
+    app.service.updateSettings({ providers: enabled });
+    app.service.createProvider = () => ({
+      info: { id: "kocompany", name: "KO VIDEO", kind: "official", hosts: [] },
+      supportsUrl: () => false,
+      search: async () => [],
+      fetchDetail: async () => {
+        throw new Error("not used");
+      },
+    });
+    const job = app.service.startBatchSearch(files.map((file) => file.id));
+    const done = await waitJob(app, job.id);
+    assert.equal(done.status, "done", JSON.stringify(done));
+    assert.equal(done.processed, 2);
+    assert.equal(done.succeeded, 0);
+    assert.equal(done.noResult, 2);
+    assert.equal(done.failed, 0);
+    assert.match(done.message, /有结果 0/);
+    assert.match(done.message, /无结果 2/);
+    assert.equal(done.result.noResult, 2);
+    for (const file of app.service.listFiles({}).files) {
+      assert.equal(file.candidateCount, 0);
+    }
+  } finally {
+    app.close();
+    await fsp.rm(tmp, { recursive: true, force: true });
+  }
+});

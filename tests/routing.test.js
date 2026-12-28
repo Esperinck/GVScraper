@@ -172,3 +172,12 @@ test("路由：Men's Rush / Surugaya / Mandarake 分销来源接入注册表", (
   assert.ok(route("BOB-195").includes("mensrush"));
   assert.ok(route("KPP-1132").includes("inmu_wiki"));
 });
+
+test("路由：纯标题且通用来源关闭时回退到全部启用来源", () => {
+  const list = [{ id: "gvwiki", kind: "database" }, { id: "kocompany", kind: "official" }, { id: "gvdb", kind: "database" }];
+  const onlyKo = {
+    providers: { gvwiki: { enabled: false }, kocompany: { enabled: true }, gvdb: { enabled: false } },
+  };
+  const ids = selectRoutedProviderIds({ providers: list, settings: onlyKo, parsed: { code: "", title: "美尻犯1" } });
+  assert.deepEqual(ids, ["kocompany"]);
+});

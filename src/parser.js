@@ -354,6 +354,41 @@ export function normalizeTitleForCompare(title) {
     .replace(/[\p{P}\p{S}\s]+/gu, "");
 }
 
+/**
+ * 生成标题检索用的变体：去掉两端的拉丁转写/英文副标题，并尝试去掉卷号。
+ * 例如 "Bijirihan 美尻犯1" → ["美尻犯", "美尻犯1", "Bijirihan 美尻犯1"]。
+ */
+export function titleSearchVariants(title) {
+  const raw = String(title || "").normalize("NFKC").replace(/\s+/g, " ").trim();
+  if (!raw) return [];
+  const hasJapanese = /[\u3040-\u30ff\u3400-\u9fff]/.test(raw);
+  if (!hasJapanese) return [raw];
+  let core = raw
+    // 去掉开头的拉丁词（如 Bijirihan / Secret File 075）。
+    .replace(/^[A-Za-z][A-Za-z0-9\s'&+._–—:!\-]*?\s*(?=[\u3040-\u30ff\u3400-\u9fff])/, "")
+    .trim();
+  // 去掉结尾的拉丁副标题，但保留罗马数字卷号。
+  const trailing = /(?<=[\u3040-\u30ff\u3400-\u9fff0-9０-９）)」』】])\s*[-–—:]*\s*([A-Za-z][A-Za-z\s'&+._–—:!\-]*)$/.exec(core);
+  if (trailing) {
+    const tail = trailing[1].trim();
+    if (!/^[IVXLC]+$/i.test(tail) && !/^(?:ex|another)$/i.test(tail)) {
+      core = core.slice(0, trailing.index).trim();
+    }
+  }
+  if (!core) core = raw;
+  const base = core
+    .replace(/[\s._\-–—]*(?:ex|EX)?\s*[0-9０-９]+$/i, "")
+    .replace(/[\s._\-–—]*[IVXLC]+$/i, "")
+    .replace(/[\s._\-–—]*(?:another|アナザー)$/i, "")
+    .trim();
+  const variants = [];
+  for (const value of [base, core, raw]) {
+    const text = value.trim();
+    if (text && text.length <= 100 && !variants.includes(text)) variants.push(text);
+  }
+  return variants.length ? variants : [raw];
+}
+
 export function bigrams(text) {
   const chars = [...String(text || "")];
   const result = new Map();

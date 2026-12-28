@@ -138,7 +138,7 @@ const state = {
   inflight: new Map(),
   batch: {
     active: false, finished: false, cancelled: false, jobId: null, runId: 0, ids: [], index: 0, total: 0,
-    succeeded: 0, failed: 0, skipped: 0, currentId: null, currentName: "", cancelRequested: false,
+    succeeded: 0, noResult: 0, failed: 0, skipped: 0, currentId: null, currentName: "", cancelRequested: false,
     controller: null, errors: [], startedAt: null, finishedAt: null, preparing: false,
   },
   batchRunSeq: 0,
@@ -842,7 +842,9 @@ function jobFinishedToast(job) {
   const processed = num(job.processed, 0);
   const total = num(job.total, 0);
   if (job.status === "done") {
-    toast(job.message ? `${typeLabel}完成：${job.message}` : `${typeLabel}已完成（处理 ${processed}/${total}）。`, "success");
+    const noResult = job.type === "search" ? num(job.noResult, 0) : 0;
+    const hasIssue = num(job.failed, 0) > 0 || noResult > 0;
+    toast(asText(job.message) || `${typeLabel}已完成（处理 ${processed}/${total}）。`, hasIssue ? "warning" : "success");
   } else if (job.status === "failed") {
     toast(`${typeLabel}失败：${asText(job.message) || "请查看任务错误详情"}`, "error");
   } else if (job.status === "cancelled") {
@@ -1433,6 +1435,7 @@ function buildJobItem(job) {
   const total = num(job.total, 0);
   const processed = num(job.processed, 0);
   const succeeded = num(job.succeeded, 0);
+  const noResult = num(job.noResult, 0);
   const failed = num(job.failed, 0);
   const skipped = num(job.skipped, 0);
   const pct = jobProgressPercent(job);
@@ -1460,7 +1463,8 @@ function buildJobItem(job) {
 
   const info = el("div", { class: "job-info-row" });
   info.appendChild(el("span", { text: `已处理 ${processed}${total > 0 ? ` / ${total}` : ""}` }));
-  info.appendChild(el("span", { class: "is-ok", text: `成功 ${succeeded}` }));
+  info.appendChild(el("span", { class: "is-ok", text: `${job.type === "search" ? "有结果" : "成功"} ${succeeded}` }));
+  if (job.type === "search" && noResult > 0) info.appendChild(el("span", { text: `无结果 ${noResult}` }));
   if (failed > 0) info.appendChild(el("span", { class: "is-bad", text: `失败 ${failed}` }));
   if (skipped > 0) info.appendChild(el("span", { text: `跳过 ${skipped}` }));
   info.appendChild(el("span", { title: formatDateTime(job.startedAt || job.createdAt) }, job.startedAt ? `开始于 ${formatRelative(job.startedAt)}` : job.createdAt ? `创建于 ${formatRelative(job.createdAt)}` : ""));
@@ -2667,7 +2671,7 @@ async function fetchAllApplicableFiles() {
 }
 
 function batchProcessed() {
-  return state.batch.succeeded + state.batch.failed + state.batch.skipped;
+  return state.batch.succeeded + state.batch.noResult + state.batch.failed + state.batch.skipped;
 }
 
 function syncBatchFromJob(job) {
@@ -2686,6 +2690,7 @@ function syncBatchFromJob(job) {
     total: num(job.total, 0),
     index: num(job.processed, 0),
     succeeded: num(job.succeeded, 0),
+    noResult: num(job.noResult, 0),
     failed: num(job.failed, 0),
     skipped: num(job.skipped, 0),
     currentId: job.currentFileId ?? null,
@@ -2721,6 +2726,7 @@ function renderBatchDock() {
     total: batch.total,
     processed: batchProcessed(),
     succeeded: batch.succeeded,
+    noResult: batch.noResult,
     failed: batch.failed,
     skipped: batch.skipped,
     currentId: batch.currentId,
@@ -2781,7 +2787,7 @@ function renderBatchDock() {
       if (batch.errors.length > 2) card.appendChild(el("div", { class: "batch-stats", text: `另有 ${batch.errors.length - 2} 个文件失败，可在文件库筛选「错误」查看结果。` }));
     }
 
-    const stats = el("div", { class: "batch-stats" }, el("span", { class: "ok", text: `成功 ${batch.succeeded}` }), el("span", { class: "bad", text: `失败 ${batch.failed}` }), batch.skipped > 0 ? el("span", { class: "skip", text: `跳过 ${batch.skipped}` }) : null);
+    const stats = el("div", { class: "batch-stats" }, el("span", { class: "ok", text: `有结果 ${batch.succeeded}` }), batch.noResult > 0 ? el("span", { text: `无结果 ${batch.noResult}` }) : null, el("span", { class: "bad", text: `失败 ${batch.failed}` }), batch.skipped > 0 ? el("span", { class: "skip", text: `跳过 ${batch.skipped}` }) : null);
     card.appendChild(stats);
 
     const actions = el("div", { class: "batch-actions" });
@@ -2891,6 +2897,7 @@ function dismissBatch() {
   state.batch.total = 0;
   state.batch.index = 0;
   state.batch.succeeded = 0;
+  state.batch.noResult = 0;
   state.batch.failed = 0;
   state.batch.skipped = 0;
   state.batchDockOpen = false;

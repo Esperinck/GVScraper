@@ -1326,6 +1326,47 @@ button.activity-message:hover { color: var(--gold-bright); }
 .search-elapsed.is-slow { color: var(--amber); }
 
 .candidate-list { display: flex; flex-direction: column; gap: 12px; }
+.candidate-groups { display: flex; flex-direction: column; gap: 14px; }
+.candidate-source-group {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: rgba(15, 19, 25, 0.42);
+  overflow: hidden;
+}
+.candidate-source-group-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.028);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: background 0.16s ease;
+}
+.candidate-source-group-head:hover { background: rgba(255, 255, 255, 0.055); }
+.candidate-source-group-head:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.candidate-source-group-head .group-chevron { width: 14px; height: 14px; flex: 0 0 auto; color: var(--muted); }
+.candidate-source-group-head .count-pill { margin-left: 2px; }
+.candidate-source-group-meta {
+  margin-left: auto;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.candidate-source-group .candidate-list { padding: 12px; }
+.candidate-source-group-summary {
+  padding: 0 12px 10px;
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .candidate-card {
   position: relative;
   display: grid;

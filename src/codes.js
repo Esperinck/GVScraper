@@ -347,6 +347,18 @@ export function codePrefixVariants(raw) {
 }
 
 export function isCodeLike(raw) {
+  const text = String(raw ?? "").normalize("NFKC").trim();
+  // 含空格的英文标题（如 "Sperm Violence 10"）不是番号；否则会被误判成
+  // SPERMVIOLENCE 前缀 + 10，导致标题权重下降、搜索条数被压低。
+  if (!text) return false;
+  if (/\s/.test(text)) {
+    const tokens = text.split(/\s+/);
+    const firstHasDigit = /\d/.test(tokens[0]);
+    const spacedCode =
+      tokens.length === 2 && /^[A-Z]{2,10}$/.test(tokens[0]) && /^\d{1,8}[A-Za-z]?$/.test(tokens[1]);
+    // 保留 "Kbea312 1500K"（番号 + 码率噪声）与 "KUR 137" 这类输入。
+    if (!firstHasDigit && !spacedCode) return false;
+  }
   const parts = codeParts(raw);
   if (!parts || parts.number === null) return false;
   // 至少 2 位字母前缀，避免把 1080p、2024 等当编号。

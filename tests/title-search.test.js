@@ -85,6 +85,12 @@ test("系列卷号：阿拉伯数字、罗马数字与日语/汉字数字等价"
   assert.ok(scoopVariants.includes("スクープ!! 7"));
   assert.ok(scoopVariants.includes("スクープ!!"));
   assert.ok(titleSimilarity("scoop!! 7", "スクープ!!007 激うまデカマラFuck!") >= 0.9);
+  // 英文系列名与日文写法：Sperm Violence ↔ スペルマバイオレンス
+  const spermVariants = titleSearchVariants("[Deep] Sperm Violence 10");
+  assert.ok(spermVariants.includes("スペルマバイオレンス 10"));
+  assert.ok(spermVariants.includes("スペルマバイオレンス"));
+  assert.ok(titleSimilarity("Sperm Violence 10", "スペルマバイオレンス -第十章- 雄種淫乱汁") >= 0.9);
+  assert.equal(normalizeTitleForCompare("スペルマバイオレンス -第十七章-"), "spermviolence17");
 });
 
 test("系列标题带卷号识别：只对带数字/罗马数字/汉字卷号的标题生效", () => {

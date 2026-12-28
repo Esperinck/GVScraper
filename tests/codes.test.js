@@ -29,6 +29,10 @@ test("番号拆解：支持连字符、补零、版本字母与常见 KO 前缀"
   assert.equal(isCodeLike("PDR-019"), true);
   assert.equal(isCodeLike("ERS-139"), true);
   assert.equal(isCodeLike("1080p"), false);
+  // 含空格的英文标题不是番号，不能按 SPERMVIOLENCE + 10 误判。
+  assert.equal(isCodeLike("Sperm Violence 10"), false);
+  assert.equal(isCodeLike("Obscene Camera 001"), false);
+  assert.equal(isCodeLike("Raw Cam 生撮り10"), false);
 });
 
 test("文件名解析：KO 新旧番号写法都能识别", () => {

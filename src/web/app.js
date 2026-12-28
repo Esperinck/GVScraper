@@ -186,6 +186,7 @@ function createEmptyDrawer() {
     fileId: null, detail: null, loading: false, error: null, busy: null, searching: false,
     searchStartedAt: 0, searchTimer: null, searchAbort: null, actionError: null, query: "",
     importUrl: "", importError: null, nfoExpanded: false, applyResult: null, selectingIndex: null, openTarget: null,
+    collapsedSources: new Set(),
   };
 }
 
@@ -3432,7 +3433,7 @@ function buildCandidatesSection(drawerState, detail, status) {
   const title = el("h3", { class: "drawer-section-title" }, svgIcon("layers"), "候选对比");
   if (!drawerState.searching) title.appendChild(el("span", { class: "count-pill", text: String(candidates.length) }));
   head.appendChild(title);
-  head.appendChild(el("span", { class: "drawer-section-hint", text: drawerState.searching ? "正在比对来源结果" : "按置信度从高到低排列，请核对后选用" }));
+  head.appendChild(el("span", { class: "drawer-section-hint", text: drawerState.searching ? "正在比对来源结果" : "按数据源归类显示，点击来源标题可折叠/展开" }));
   section.appendChild(head);
   if (drawerState.searching) {
     section.appendChild(buildSearchLoader());
@@ -3442,12 +3443,63 @@ function buildCandidatesSection(drawerState, detail, status) {
     section.appendChild(buildCandidateEmptyState(status, detail));
     return section;
   }
-  const list = el("div", { class: "candidate-list" });
+  const groups = new Map();
   candidates.forEach((candidate, index) => {
-    list.appendChild(buildCandidateCard(candidate, index, detail.work || null, status, drawerState));
+    const source = asText(candidate?.source) || "unknown";
+    if (!groups.has(source)) {
+      groups.set(source, {
+        source,
+        sourceName: asText(candidate?.sourceName) || providerName(source),
+        items: [],
+      });
+    }
+    groups.get(source).items.push({ candidate, index });
   });
-  section.appendChild(list);
+  const groupWrap = el("div", { class: "candidate-groups" });
+  for (const group of groups.values()) {
+    groupWrap.appendChild(buildCandidateSourceGroup(group, detail.work || null, status, drawerState));
+  }
+  section.appendChild(groupWrap);
   return section;
+}
+
+function buildCandidateSourceGroup(group, work, status, drawerState) {
+  const collapsed = Boolean(drawerState.collapsedSources?.has(group.source));
+  const bestCandidate = group.items[0]?.candidate || null;
+  const bestPct = scorePercent(bestCandidate?.score, true);
+  const wrap = el("section", {
+    class: `candidate-source-group${collapsed ? " is-collapsed" : ""}`,
+    dataset: { source: group.source },
+  });
+  const header = el(
+    "button",
+    {
+      class: "candidate-source-group-head",
+      type: "button",
+      dataset: { action: "toggle-candidate-source", source: group.source },
+      "aria-expanded": collapsed ? "false" : "true",
+      title: collapsed ? "展开该来源的候选" : "收起该来源的候选",
+    },
+    svgIcon(collapsed ? "chevron-right" : "chevron-down", "group-chevron"),
+    sourceBadge(group.source, group.sourceName),
+    el("span", { class: "count-pill", text: String(group.items.length) }),
+    el("span", {
+      class: "candidate-source-group-meta",
+      text: `最高 ${bestPct === null ? "—" : `${bestPct}%`}`,
+    }),
+  );
+  wrap.appendChild(header);
+  if (collapsed) {
+    const bestTitle = asText(bestCandidate?.title);
+    if (bestTitle) wrap.appendChild(el("div", { class: "candidate-source-group-summary", text: bestTitle }));
+  } else {
+    const list = el("div", { class: "candidate-list" });
+    for (const { candidate, index } of group.items) {
+      list.appendChild(buildCandidateCard(candidate, index, work, status, drawerState));
+    }
+    wrap.appendChild(list);
+  }
+  return wrap;
 }
 
 function buildApplyResult(result) {
@@ -7135,6 +7187,16 @@ function onDrawerClick(event) {
     case "select-candidate":
       selectCandidate(Number(target.dataset.index));
       break;
+    case "toggle-candidate-source": {
+      const source = asText(target.dataset.source);
+      if (!source) break;
+      const collapsed = state.drawer.collapsedSources instanceof Set ? state.drawer.collapsedSources : new Set();
+      state.drawer.collapsedSources = collapsed;
+      if (collapsed.has(source)) collapsed.delete(source);
+      else collapsed.add(source);
+      renderDrawer();
+      break;
+    }
     case "toggle-nfo":
       state.drawer.nfoExpanded = !state.drawer.nfoExpanded;
       renderDrawer();

@@ -375,7 +375,10 @@ const KANJI_NUMERAL_CHARS = [...KANJI_DIGITS.keys(), ...KANJI_SMALL_UNITS.keys()
 const KANJI_NUMERAL_RE = new RegExp(`[${KANJI_NUMERAL_CHARS}]+`, "g");
 const ROMAN_TOKEN_SKIP = new Set(["MIX", "CD", "CM", "MC", "DC", "MD", "DM", "DIVX", "XVID"]);
 // 常见英日标题写法对应：用于候选匹配归一以及生成标题检索变体。
-const TITLE_ALIAS_PAIRS = [["scoop", "スクープ"]];
+const TITLE_ALIAS_PAIRS = [
+  ["scoop", "スクープ"],
+  ["sperm violence", "スペルマバイオレンス"],
+];
 
 function romanToArabic(token) {
   let total = 0;
@@ -478,17 +481,26 @@ export function normalizeTitleForCompare(title) {
   }
   // 去掉结尾用破折号包住的副标题（例如「生撮り 10 -欲情少年密撮-」）。
   // 需要放在 stripPartMarkers 之前：后者会先把首尾破折号清理掉。
-  const subtitleMatch = /^(.*?)\s*[-–—][^\-–—]{1,40}[-–—]\s*$/.exec(text);
+  const subtitleMatch = /^(.*?)\s*[-–—]([^\-–—]{1,40})[-–—]\s*$/.exec(text);
   if (subtitleMatch) {
     const prefix = subtitleMatch[1].trim();
+    const inner = subtitleMatch[2];
+    const hasVolumeMarker = /[0-9０-９〇零一二三四五六七八九十百千万億壱弐参]|第|章|話|巻|部|集|編|篇|回|弾/.test(inner);
     // 只有前缀足够长且包含日文/数字时才当作装饰副标题；
     // 避免把 "DGS -男子学園スポーツ特待生-" 这类标题的主体截成 "DGS"。
-    if (prefix.length >= 4 && /[\u3040-\u30ff\u3400-\u9fff0-9０-９]/.test(prefix)) text = prefix;
+    if (!hasVolumeMarker && prefix.length >= 4 && /[\u3040-\u30ff\u3400-\u9fff0-9０-９]/.test(prefix)) text = prefix;
   }
+  // 系列作品中用破折号包住的章节号（如「スペルマバイオレンス -第十章-」）是卷号，
+  // 不能当作可忽略的分部标记；先保留数字再交给 stripPartMarkers。
+  text = text.replace(
+    /[-–—]\s*第([0-9]+|[〇零一二三四五六七八九十百千万壱弐参]+)(?:章|話|巻|部|集|編|篇|回|弾)\s*[-–—]/g,
+    " $1 ",
+  );
   const withoutParts = stripPartMarkers(text);
   const withNumerals = normalizeNumeralsForCompare(withoutParts);
   return hiraganaToKatakana(withNumerals.toLowerCase())
     .replace(/【[^】]*(?:off|割|限定|特典|予約|送料無料|ポイント)[^】]*】/gi, "")
+    .replace(/第(\d+)(?:章|話|巻|部|集|編|篇|回|弾)/g, "$1")
     .replace(/(?<![0-9])0+([0-9])/g, "$1")
     .replace(/[\p{P}\p{S}\s]+/gu, "");
 }

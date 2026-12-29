@@ -493,7 +493,10 @@ export function normalizeTitleForCompare(title) {
     const hasVolumeMarker = /[0-9０-９〇零一二三四五六七八九十百千万億壱弐参]|第|章|話|巻|部|集|編|篇|回|弾/.test(inner);
     // 只有前缀足够长且包含日文/数字时才当作装饰副标题；
     // 避免把 "DGS -男子学園スポーツ特待生-" 这类标题的主体截成 "DGS"。
-    if (!hasVolumeMarker && prefix.length >= 4 && /[\u3040-\u30ff\u3400-\u9fff0-9０-９]/.test(prefix)) text = prefix;
+    // 日文系列名常常只有 2~3 个字（如「美尻犯 -淫肛密戯-」），同样要剥掉装饰副标题，
+    // 否则首卷「美尻犯」会被当成与「美尻犯1」不同的标题，输给「美尻犯X（第 10 卷）」。
+    const prefixHasJapanese = /[\u3040-\u30ff\u3400-\u9fff]/.test(prefix);
+    if (!hasVolumeMarker && (prefix.length >= 4 || (prefixHasJapanese && prefix.length >= 2)) && /[\u3040-\u30ff\u3400-\u9fff0-9０-９]/.test(prefix)) text = prefix;
   }
   // 系列作品中用破折号包住的章节号（如「スペルマバイオレンス -第十章-」）是卷号，
   // 不能当作可忽略的分部标记；先保留数字再交给 stripPartMarkers。

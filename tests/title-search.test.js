@@ -115,6 +115,29 @@ test("清理后的标题能让系列候选通过最低分过滤", () => {
   assert.ok(cleanedScore >= 0.5);
 });
 
+test("系列第一卷无编号：文件名补的 1/一 与作品标题省略卷号等价", () => {
+  assert.equal(titleSimilarity("美尻犯1", "美尻犯"), 1);
+  assert.equal(titleSimilarity("美尻犯一", "美尻犯"), 1);
+  assert.equal(titleSimilarity("美尻犯 1", "美尻犯"), 1);
+  assert.equal(titleSimilarity("生撮り 1", "【Secret Film】 生撮り"), 1);
+  // 首卷带装饰副标题：剥掉「-淫肛密戯-」后与补了 1 的文件名等价。
+  assert.equal(titleSimilarity("美尻犯1", "【Secret Film】 美尻犯 -淫肛密戯-"), 1);
+  // 明显不同的卷号不能靠首卷规则混在一起：第 1 卷不应压过第 10 卷太多。
+  assert.ok(titleSimilarity("美尻犯1", "美尻犯X") < titleSimilarity("美尻犯1", "【Secret Film】 美尻犯 -淫肛密戯-"));
+  // 反向：文件标题没写卷号，候选标题写了 1，同样视为同一部。
+  assert.equal(titleSimilarity("美尻犯", "美尻犯1"), 1);
+  // 其他卷号不能与无卷号标题等价。
+  assert.ok(titleSimilarity("美尻犯2", "美尻犯") < 0.9);
+  assert.ok(titleSimilarity("美尻犯1", "美尻犯2") < 0.9);
+  // 带番号的首卷因此可以达到自动选中阈值。
+  const scored = scoreCandidate(
+    { code: "KSF203", title: "美尻犯1", actors: [] },
+    { code: "KSF203", title: "美尻犯", codes: ["KSF203"], actors: [] },
+  );
+  assert.ok(scored.score >= 0.9, `score=${scored.score}`);
+  assert.ok(scored.reasons.some((reason) => reason.includes("首卷无编号")));
+});
+
 test("标题检索变体会继续尝试更精确的写法，直到出现高置信候选", async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gvscraper-title-multi-"));
   const app = createApp({ dataDir: path.join(tmp, "data") });

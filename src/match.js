@@ -19,11 +19,27 @@ export function diceCoefficient(a, b) {
   return (2 * overlap) / (totalA + totalB);
 }
 
+const TRAILING_VOLUME_RE = /^(.*?)(\d+)$/;
+
+/**
+ * 系列第一卷常常没有卷号，而文件名可能补上「1」或「一」。
+ * 归一化后「美尻犯1」与「美尻犯」应视为同一标题；其他卷号仍必须一致。
+ */
+export function isFirstVolumeEquivalent(a, b) {
+  const ma = TRAILING_VOLUME_RE.exec(String(a ?? ""));
+  const mb = TRAILING_VOLUME_RE.exec(String(b ?? ""));
+  if (ma && !mb) return Number(ma[2]) === 1 && ma[1] === b;
+  if (mb && !ma) return Number(mb[2]) === 1 && mb[1] === a;
+  return false;
+}
+
 export function titleSimilarity(a, b) {
   const na = normalizeTitleForCompare(a);
   const nb = normalizeTitleForCompare(b);
   if (!na || !nb) return 0;
   if (na === nb) return 1;
+  // 首卷无编号：文件名补的「1」/「一」与作品标题省略卷号等价。
+  if (isFirstVolumeEquivalent(na, nb)) return 1;
   let dice = diceCoefficient(na, nb);
   const shorter = na.length <= nb.length ? na : nb;
   const longer = na.length <= nb.length ? nb : na;
@@ -75,9 +91,15 @@ export function scoreCandidate(parsed, candidate) {
   const codeExact = fileKeys.length > 0 && fileKeys.some((key) => candidateCodes.keys.has(key));
   const compactFileCodes = new Set(fileCodeValues.map((code) => code.replace(/[^A-Z0-9]/g, "")));
   const sameCodeText = compactFileCodes.has(cleanCode(candidate.code || "").replace(/[^A-Z0-9]/g, ""));
-  const titleSim = titleSimilarity(parsed.title || "", candidate.title || "");
-  const actorMatches = overlaps(parsed.actors || [], candidate.actors || []);
   const normalizedFileTitle = normalizeTitleForCompare(parsed.title || "");
+  const normalizedCandidateTitle = normalizeTitleForCompare(candidate.title || "");
+  const titleSim = titleSimilarity(parsed.title || "", candidate.title || "");
+  // 首卷无编号：文件名补的「1」/「一」与作品标题省略卷号视为同卷。
+  const firstVolumeMatch =
+    titleSim >= 1 &&
+    normalizedFileTitle !== normalizedCandidateTitle &&
+    isFirstVolumeEquivalent(normalizedFileTitle, normalizedCandidateTitle);
+  const actorMatches = overlaps(parsed.actors || [], candidate.actors || []);
   const normalizedFileCode = normalizeTitleForCompare(cleanCode(parsed.code || ""));
   const meaningfulTitle =
     Boolean(normalizedFileTitle) &&
@@ -108,6 +130,7 @@ export function scoreCandidate(parsed, candidate) {
   if (titleSim >= 0.86) reasons.push(`标题高度相似 ${Math.round(titleSim * 100)}%`);
   else if (titleSim >= 0.5) reasons.push(`标题相似 ${Math.round(titleSim * 100)}%`);
   else if (titleSim > 0 && !codeExact) reasons.push(`标题相似度较低 ${Math.round(titleSim * 100)}%`);
+  if (firstVolumeMatch) reasons.push("首卷无编号：文件名补的 1 与无卷号标题视为同卷");
 
   if (actorMatches > 0) {
     let actorPart;

@@ -22,8 +22,8 @@ export const info = Object.freeze({
   hosts: Object.freeze(["md.gvdb.org", "gvdb.org"]),
   codePrefixes: Object.freeze(["COCODV", "COAT", "KG", "KPAN", "PDR", "KOC", "KDG", "KUCT", "ORCO", "COPGDV", "FC", "ACD", "ACST", "ACSM", "OCON"]),
   titleKeywords: Object.freeze([]),
-  // GVDB 全文检索按带连字符的写法建索引（ACM-022 能查到，ACM022 查不到），紧凑写法失败后用连字符写法兜底。
-  hyphenFallback: true,
+  // GVDB 全文检索按带连字符的写法建索引（ACM-022 能查到，ACM022 查不到）；
+  // 连字符兜底对所有来源统一生效（见 service._searchProvider）。
 });
 
 export class GvdbError extends Error {

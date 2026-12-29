@@ -27,8 +27,8 @@ export const info = Object.freeze({
   // 其他代销厂牌（JUS / CAPY / GONA / HAR / FANS 等）各有官方站，默认不纳入路由以免重复请求。
   codePrefixes: Object.freeze(["MR", "GT", "TOU", "RSA", "CAPY", "BOB", "ACM"]),
   titleKeywords: Object.freeze(["メンズラッシュ", "Men's Rush", "Men's Rush.TV", "mensrush", "GET-film", "ゲットフィルム"]),
-  // 站内搜索按商品 ID 子串匹配（ACM-022_DL），紧凑写法 ACM022 查不到，用带连字符的官方写法兜底。
-  hyphenFallback: true,
+  // 站内搜索按商品 ID 子串匹配（ACM-022_DL），紧凑写法 ACM022 查不到；
+  // 连字符兜底对所有来源统一生效（见 service._searchProvider）。
 });
 
 const DEFAULT_BASE_URL = "https://www.mensrush.tv";

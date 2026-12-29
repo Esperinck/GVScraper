@@ -80,7 +80,7 @@ test("ONA COLLE 详情解析：官方商品链接、商品说明与缺少官链�
   );
 });
 
-test("ONA COLLE：标题关键词可路由，番号不参与路由", () => {
+test("ONA COLLE：标题关键词可路由；番号检索同样遍历全部来源", () => {
   const providers = listProviderInfo();
   const settings = {
     providers: Object.fromEntries(providers.map((provider) => [provider.id, { enabled: true }])),
@@ -96,6 +96,6 @@ test("ONA COLLE：标题关键词可路由，番号不参与路由", () => {
     settings,
     parsed: { code: "OC-392", title: "" },
   });
-  assert.ok(!byCode.includes("onacolle"));
+  assert.ok(byCode.includes("onacolle"));
   assert.equal(providers.find((provider) => provider.id === "onacolle").group, "japan");
 });

@@ -3508,7 +3508,7 @@ function buildSearchSection(drawerState, work) {
   }
   form.append(wrap, btn);
   section.appendChild(form);
-  section.appendChild(el("p", { class: "field-hint", text: "系统会按番号前缀路由到对应官网，并用 GV WiKi / GVDB 等通用来源交叉补全；耗时可能为 10–60 秒，手动输入标题时会查询全部启用来源；检索期间可以继续查看或取消等待。" }));
+  section.appendChild(el("p", { class: "field-hint", text: "按番号检索会遍历所有已启用来源（不再只查登记过前缀的来源），紧凑写法查不到时会再用带连字符写法兜底；耗时可能为 30–90 秒，检索期间可以继续查看或取消等待。" }));
   return section;
 }
 

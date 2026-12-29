@@ -1,4 +1,4 @@
-﻿import { cleanCode, codeParts, codePrefixVariants, isCodeLike } from "../codes.js";
+import { cleanCode, codeParts, codePrefixVariants, isCodeLike } from "../codes.js";
 import { hasSeriesVolume } from "../parser.js";
 
 // KO VIDEO 现行子厂牌前缀（实测 ko-video.com 各 label 页）+ 已知旧番号前缀。
@@ -54,7 +54,8 @@ export function routeMeta(providerInfo) {
 /**
  * 选出本次搜索应该请求的来源集合。
  * - 明确手动输入非番号关键词：查询全部已启用来源；
- * - 有番号：按前缀路由到对应官网 + 通用来源（gvwiki/gvdb）；
+ * - 有番号：查询全部已启用来源（不按来源登记的前缀过滤，避免漏掉未登记的来源，
+ *   例如 ACM 只登记在部分站点，但 Men's Rush 也有数据）；
  * - 只有标题：通用来源 + titleKeywords 命中的官网。
  */
 export function selectRoutedProviderIds({ providers, settings, parsed = {}, explicitQuery = "" }) {
@@ -67,7 +68,10 @@ export function selectRoutedProviderIds({ providers, settings, parsed = {}, expl
   if (textQuery && !isCodeLike(textQuery)) return enabled.map((p) => p.id);
 
   const codeSource = textQuery && isCodeLike(textQuery) ? textQuery : parsed.code || "";
-  const candidatePrefixes = new Set(codeSource ? codePrefixVariants(codeSource) : []);
+  // 番号检索：遍历全部已启用来源，不按登记前缀筛选。
+  if (codeSource) return enabled.map((p) => p.id);
+
+  const candidatePrefixes = new Set();
   const title = String(parsed.title || "").toLowerCase();
   const result = [];
   for (const provider of enabled) {

@@ -46,7 +46,7 @@ async function scanOne(app, filename) {
   return app.service.listFiles({}).files[0];
 }
 
-test("未登记番号前缀：首轮无结果时回退查询官网并补上候选", async () => {
+test("未登记番号前缀：首轮即遍历全部已启用来源并命中官网", async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gvscraper-official-fallback-"));
   const app = createApp({ dataDir: path.join(tmp, "data") });
   try {
@@ -56,12 +56,18 @@ test("未登记番号前缀：首轮无结果时回退查询官网并补上候�
         listProviderInfo().map((p) => [p.id, { enabled: ["gvdb", "mensrush", "hunk_channel"].includes(p.id) }]),
       ),
     });
-    const queries = [];
+    const queries = { gvdb: [], hunk_channel: [], mensrush: [] };
     const providers = {
-      gvdb: fakeProvider("gvdb", "GVDB", "database", async () => []),
-      hunk_channel: fakeProvider("hunk_channel", "HUNK CHANNEL", "official", async () => []),
+      gvdb: fakeProvider("gvdb", "GVDB", "database", async (query) => {
+        queries.gvdb.push(query);
+        return [];
+      }),
+      hunk_channel: fakeProvider("hunk_channel", "HUNK CHANNEL", "official", async (query) => {
+        queries.hunk_channel.push(query);
+        return [];
+      }),
       mensrush: fakeProvider("mensrush", "Men's Rush.tv", "official", async (query) => {
-        queries.push(query);
+        queries.mensrush.push(query);
         if (!/IST-?001/i.test(query)) return [];
         return [work("IST-001", "人気AV男優上原千明登場！美顔面美ボディ！これぞプロオナニスト！！")];
       }),
@@ -72,13 +78,13 @@ test("未登记番号前缀：首轮无结果时回退查询官网并补上候�
     assert.equal(detail.candidates[0].source, "mensrush");
     assert.equal(detail.candidates[0].code, "IST-001");
     assert.ok(detail.candidates[0].score >= 0.9);
-    assert.ok(queries.length > 0, "官网应收到番号回退查询");
+    assert.ok(queries.mensrush.length > 0, "官网应收到番号查询（首轮即遍历全部来源）");
+    assert.ok(queries.hunk_channel.length > 0, "未登记前缀的官网同样在首轮被查询");
     const operations = app.service.store.db
       .prepare("SELECT detail_json FROM operations WHERE type = 'search' AND file_id = ? ORDER BY id DESC LIMIT 1")
       .get(file.id);
     const opDetail = JSON.parse(operations.detail_json || "{}");
-    assert.ok(opDetail.officialFallback, "操作记录应包含官网回退信息");
-    assert.ok(opDetail.officialFallback.providers.includes("mensrush"));
+    assert.equal(opDetail.officialFallback, undefined, "番号检索已覆盖全部来源，不再有单独的官网回退阶段");
   } finally {
     app.close();
     await fsp.rm(tmp, { recursive: true, force: true });

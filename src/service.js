@@ -1081,20 +1081,20 @@ export class Service {
   _queriesForProvider(providerId, queries, providerInfo) {
     const info = providerInfo || listProviderInfo().find((item) => item.id === providerId);
     if (!info) return queries;
-    // 只有官方来源需要把现行 K 前缀排在旧前缀前；资料库/分销源应保留
-    // 原始查询顺序（例如 PDR38 不应被改写成先查 KPAN038）。
-    if (info.kind !== "official") return queries;
     const prefixes = routeMeta(info).prefixes;
-    if (!prefixes.length) return queries;
     const ranked = queries.map((query, index) => {
       let priority = 3;
       if (isCodeLike(query)) {
         const normalized = cleanCode(query).replace(/[^A-Z0-9]/g, "");
         const matched = prefixes.some((prefix) => normalized === prefix || normalized.startsWith(prefix));
-        if (matched) {
-          priority = normalized.startsWith("K") ? 0 : 1;
-          // HUNK 站内搜索 KPP 系列时需要带连字符的原写法；优先尝试，避免先发无效查询。
-          if (providerId === "hunk_channel" && /^KPP/.test(normalized) && query.includes("-")) priority = -1;
+        if (!prefixes.length || matched) {
+          // 各站检索索引普遍按带连字符的官方写法建立（ACM-022、KPP-1132、GV-…），
+          // 带连字符的写法排在任何紧凑写法之前，对所有来源生效。
+          priority = query.includes("-") ? 0 : 1;
+          if (info.kind === "official" && normalized.startsWith("K")) priority -= 1;
+        } else if (query.includes("-")) {
+          // 未登记前缀的连字符写法仍排在标题之前。
+          priority = 2;
         }
       } else {
         priority = 2;
@@ -1200,8 +1200,9 @@ export class Service {
       }
     }
     // 连字符不是所有来源的索引都一致：紧凑写法全部失败后，再尝试带连字符的
-    // 官方写法。只在失败后追加，避免给正常命中的来源增加请求。
-    if (!lastError && parsed?.code && provider.info?.hyphenFallback === true) {
+    // 官方写法。只在失败后追加，避免给正常命中的来源增加请求；
+    // 对所有来源生效，不依赖单个来源的开关。
+    if (!lastError && parsed?.code) {
       const attempted = new Set(queries);
       for (const query of codeHyphenVariants(parsed.code)) {
         if (attempted.has(query)) continue;
@@ -1380,7 +1381,7 @@ export class Service {
     if (!rawCandidates.length && !parsed.code && !explicitText) {
       const alreadyQueried = new Set(providerOutcomes.map((outcome) => outcome.pid));
       const fallbackIds = providerInfos
-        .filter((info) => providerEnabledBySettings(info, settings) && info.kind === "official")
+        .filter((info) => providerEnabledBySettings(info, settings))
         .map((info) => info.id)
         .filter((pid) => !alreadyQueried.has(pid) && !this._providerCooldownActive(pid));
       if (fallbackIds.length) {
@@ -1421,54 +1422,6 @@ export class Service {
         if (fallbackErrors.length) titleFallback.errors = fallbackErrors;
       }
     }
-    // 番号前缀没有登记在任何官网（例如 WEWE797 / IST-001 / GL-089 / DIG-109）时，
-    // 首轮只会查通用资料库；这里用番号回退查询其余已启用的官网，
-    // 官网站内检索通常能直接命中这类未登记前缀的番号。
-    let officialFallback = null;
-    if (!rawCandidates.length && parsed.code && !explicitText) {
-      const alreadyQueried = new Set(providerOutcomes.map((outcome) => outcome.pid));
-      const fallbackIds = providerInfos
-        .filter((info) => providerEnabledBySettings(info, settings) && info.kind === "official")
-        .map((info) => info.id)
-        .filter((pid) => !alreadyQueried.has(pid) && !this._providerCooldownActive(pid));
-      if (fallbackIds.length) {
-        const fallbackQueries = queries.slice(0, 6);
-        const fallbackErrors = [];
-        officialFallback = { providers: fallbackIds, queries: fallbackQueries };
-        const fallbackOutcomes = await Promise.all(
-          fallbackIds.map((pid) =>
-            runProviderSearch(
-              pid,
-              this._queriesForProvider(pid, fallbackQueries, providerInfoById.get(pid)),
-              rankParsed,
-            ),
-          ),
-        );
-        for (const outcome of fallbackOutcomes) {
-          const { pid, info, ranked = [], error, caughtError, skipped } = outcome;
-          if (skipped) {
-            skippedProviders.push(providerNames.get(pid) || pid);
-            continue;
-          }
-          // 官网检索对未知前缀可能返回同名号以外的结果，只用置信度足够的命中。
-          rawCandidates.push(...ranked.filter((candidate) => Number(candidate.score || 0) >= 0.5));
-          if (caughtError) {
-            fallbackErrors.push(`${pid}：${caughtError.message || caughtError}`);
-            const blocked = verificationFromProviderError(pid, providerNames.get(pid), caughtError, info);
-            if (blocked) verification.push(blocked);
-            this._markProviderFailure(pid, caughtError);
-          } else if (error) {
-            fallbackErrors.push(`${info?.name || providerNames.get(pid) || pid}：${error.message || error}`);
-            const blocked = verificationFromProviderError(pid, providerNames.get(pid), error, info);
-            if (blocked) verification.push(blocked);
-            this._markProviderFailure(pid, error);
-          } else {
-            successfulProviders += 1;
-          }
-        }
-        if (fallbackErrors.length) officialFallback.errors = fallbackErrors;
-      }
-    }
     // 二次刮削：GVDB / GV WiKi 已识别正确番号但当前没有可用封面时，
     // 仅在“文件名番号错误”或“厂商页面首轮搜索无结果”的情况下，用发现的番号重跑厂商来源。
     const hasCover = rawCandidates.some((candidate) => candidate.coverUrl && !isPlaceholderImageUrl(candidate.coverUrl));
@@ -1501,6 +1454,7 @@ export class Service {
           actors: (master.actors || []).map((actor) => (typeof actor === "string" ? actor : actor?.name)).filter(Boolean),
         };
         const routedIds = selectRoutedProviderIds({ providers: providerInfos, settings, parsed: secondaryParsed });
+        // 二次刮削的目的就是补厂商官网的封面：只在这里挑官网（首轮番号检索已覆盖全部来源）。
         const officialIds = routedIds.filter((pid) => providerInfoById.get(pid)?.kind === "official");
         const codeQueries = this._queriesFor({ code, title: "" }, "");
         const titleQueries = this._queriesFor({ code: "", title: master.title || parsed.title || "" }, "");
@@ -1622,7 +1576,6 @@ export class Service {
         ...(matchedWorkId ? { enrichment: detail.work?.raw?.enrichment || null } : {}),
         ...(secondaryScrape ? { secondaryScrape } : {}),
         ...(titleFallback ? { titleFallback } : {}),
-        ...(officialFallback ? { officialFallback } : {}),
       },
     );
     return detail;

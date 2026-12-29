@@ -81,7 +81,8 @@ function setupProviders(app, { kotube = false } = {}) {
     kocompany: fakeProvider("kocompany", "KO VIDEO", "official", async (query) => {
       calls.kocompany.push(query);
       if (kotube === "no-result-then-cover") {
-        return calls.kocompany.length === 1 ? [] : [koCandidate("https://example.com/kg532-cover.jpg")];
+        // 首轮（含连字符兜底 KG-532）都无结果，二次刮削才用 GV 番号补出封面。
+        return calls.kocompany.length <= 2 ? [] : [koCandidate("https://example.com/kg532-cover.jpg")];
       }
       if (kotube === "title-only") {
         return query === TITLE ? [koCandidate("https://example.com/kg532-cover.jpg")] : [];
@@ -122,7 +123,7 @@ test("二次刮削：番号正确但厂商页无结果时，用 GV 番号重试�
     const file = await scanOne(app, "KG532.mp4");
     const calls = setupProviders(app, { kotube: "no-result-then-cover" });
     const detail = await app.service.searchFile(file.id);
-    assert.equal(calls.kocompany.length, 2, "应在厂商首轮无结果后进行第二次番号搜索");
+    assert.equal(calls.kocompany.length, 3, "首轮（含连字符兜底）无结果后，二次刮削再查一次并补出封面");
     assert.equal(detail.work?.coverUrl, "https://example.com/kg532-cover.jpg");
     assert.equal(detail.work?.source, "kocompany");
     const op = app.service.store.listOperations(20).find((item) => item.type === "search" && item.fileId === file.id);

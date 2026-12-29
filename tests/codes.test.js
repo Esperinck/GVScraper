@@ -10,6 +10,7 @@ import {
   codeQueryVariants,
   codesEquivalent,
   isCodeLike,
+  stripSalesSuffix,
 } from "../src/codes.js";
 import { scoreCandidate } from "../src/match.js";
 import { parseFilename } from "../src/parser.js";
@@ -238,4 +239,27 @@ test("KPP 与 CAPY 不按同号硬合并：避免 KPP-1006 ↔ CAPY-1005 这类�
   const variants = codeQueryVariants("CAPY-1005");
   assert.ok(!variants.includes("KPP1005"));
   assert.ok(!variants.includes("KPP-1005"));
+});
+
+test("Achilles Matrix：ACM 与 AXVN 是同一作品的不同前缀写法，销售后缀不进入番号", () => {
+  assert.equal(codesEquivalent("ACM022", "AXVN022"), true);
+  assert.equal(codesEquivalent("ACM-155", "AXVN-155"), true);
+  assert.equal(codesEquivalent("ACM-022", "ACM-023"), false);
+  assert.ok(codeQueryVariants("ACM022").includes("AXVN022"));
+  assert.ok(codeHyphenVariants("ACM022").includes("AXVN-022"));
+  assert.ok(codeHyphenVariants("ACM022").includes("ACM-022"));
+  // 商品 ID 末尾的 _DL / _DVD 等销售介质后缀在解析、比较时都要去掉。
+  assert.equal(cleanCode("ACM-022_DL"), "ACM-022");
+  assert.equal(cleanCode("kke0022_dvd"), "KKE0022");
+  assert.equal(parseFilename("【Mix】Acm022.mp4").code, "ACM022");
+  assert.equal(parseFilename("【Mix】ACM-022_DL.mp4").code, "ACM-022");
+  assert.equal(codeMatchesWork("KKE0022", { code: "KKE0022_DVD" }), true);
+});
+
+test("stripSalesSuffix：去掉编号末尾的 _DL / _DVD / _BD 等销售后缀", () => {
+  assert.equal(stripSalesSuffix("ACM-022_DL"), "ACM-022");
+  assert.equal(stripSalesSuffix("KKE0022_DVD"), "KKE0022");
+  assert.equal(stripSalesSuffix("KPAN121B_DVD"), "KPAN121B");
+  assert.equal(stripSalesSuffix("CR-0961_DL"), "CR-0961");
+  assert.equal(stripSalesSuffix("WEBS013-HD"), "WEBS013-HD");
 });

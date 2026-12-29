@@ -90,7 +90,8 @@ test("info 与 supportsUrl：仅接受 mensrush.tv 两个官方主机", () => {
   assert.equal(info.mode, "按需查询");
   assert.equal(info.homepage, "https://www.mensrush.tv/");
   assert.deepEqual([...info.hosts], ["www.mensrush.tv", "mensrush.tv"]);
-  assert.deepEqual([...info.codePrefixes], ["MR", "GT", "TOU", "RSA", "CAPY", "BOB"]);
+  assert.deepEqual([...info.codePrefixes], ["MR", "GT", "TOU", "RSA", "CAPY", "BOB", "ACM"]);
+  assert.equal(info.hyphenFallback, true, "站内检索按 ACM-022_DL 子串匹配，紧凑写法查不到要兜底连字符写法");
   for (const keyword of ["メンズラッシュ", "Men's Rush", "GET-film"]) {
     assert.ok(info.titleKeywords.includes(keyword), `titleKeywords 应包含 ${keyword}`);
   }

@@ -6,7 +6,9 @@
 // - 站内搜索（?s=）只检索博客文章、不检索作品，所以番号检索用 product-sitemap.xml 建立
 //   slug → 作品页映射（找不到时才猜 /product/<番号>/），标题检索遍历 /video/ 列表页（全站 4 页）。
 //
-// 番号取自作品页 slug：axvn155 / axvn155-7 / axvn001 → AXVN-155、AXVN-155、AXVN-001。
+// 番号取自作品页 slug：axvn155 / axvn155-7 / axvn001。站内 slug 前缀是 AXVN，
+// 但 Men's Rush / GVDB 对同一作品写作 ACM-155（实测 001–155 逐号对应），
+// 所以主番号输出 ACM-155，另外把 AXVN-155 作为同一作品的别名番号一起给出。
 
 export const info = Object.freeze({
   id: "achilles_matrix",
@@ -18,7 +20,7 @@ export const info = Object.freeze({
   kind: "official",
   hosts: Object.freeze(["achilles-matrix.com", "www.achilles-matrix.com"]),
   imageHosts: Object.freeze(["achilles-matrix.com", "www.achilles-matrix.com"]),
-  codePrefixes: Object.freeze(["AXVN"]),
+  codePrefixes: Object.freeze(["ACM", "AXVN"]),
   titleKeywords: Object.freeze(["ACHILLES", "AXVN"]),
 });
 
@@ -136,18 +138,41 @@ function slugFromUrl(value) {
   return match ? decodeURIComponent(match[1]).toLowerCase() : "";
 }
 
-/** 作品页 slug → 番号：axvn155 / axvn155-7 / axvn001 → AXVN-155 / AXVN-155 / AXVN-001。 */
-export function codeFromSlug(slug) {
-  const match = /^([A-Za-z]{2,6})[\s_-]*(\d{1,5})(?:[\s_-].*)?$/.exec(String(slug ?? "").trim());
-  if (!match) return "";
-  return `${match[1].toUpperCase()}-${match[2].padStart(3, "0")}`;
+function parseSlugParts(value) {
+  const match = /^([A-Za-z]{2,6})[\s_-]*(\d{1,5})(?:[\s_-].*)?$/.exec(String(value ?? "").trim());
+  if (!match) return null;
+  return {
+    prefix: match[1].toUpperCase(),
+    digits: match[2],
+    number: Number(match[2]),
+    padded: match[2].padStart(3, "0"),
+  };
 }
 
-/** 番号/ slug 的紧凑比较键：AXVN-155、axvn155-7 → AXVN155。 */
+// 同一作品在 Men's Rush / GVDB 里的番号前缀（ACM）；站内 slug 与官网写法是 AXVN。
+function canonicalPrefix(prefix) {
+  return prefix === "AXVN" ? "ACM" : prefix;
+}
+
+/** 作品页 slug → 主番号：axvn155 / axvn155-7 / axvn001 → ACM-155 / ACM-155 / ACM-001。 */
+export function codeFromSlug(slug) {
+  const parts = parseSlugParts(slug);
+  if (!parts) return "";
+  return `${canonicalPrefix(parts.prefix)}-${parts.padded}`;
+}
+
+/** 站内 slug 写法（AXVN-155），与 ACM-155 是同一作品的别名番号。 */
+export function siteCodeFromSlug(slug) {
+  const parts = parseSlugParts(slug);
+  if (!parts || parts.prefix !== "AXVN") return "";
+  return `AXVN-${parts.padded}`;
+}
+
+/** 番号/ slug 的紧凑比较键：ACM-155、AXVN155、axvn155-7 → ACM155。 */
 function compactKey(value) {
-  const match = /^([A-Za-z]{2,6})[\s_-]*(\d{1,5})(?:[\s_-].*)?$/.exec(String(value ?? "").trim());
-  if (!match) return "";
-  return `${match[1].toUpperCase()}${Number(match[2])}`;
+  const parts = parseSlugParts(value);
+  if (!parts) return "";
+  return `${canonicalPrefix(parts.prefix)}${parts.number}`;
 }
 
 export function supportsUrl(url) {
@@ -264,6 +289,10 @@ export function parseDetail(html, pageUrl = "", baseUrl = DEFAULT_BASE_URL) {
   const source = String(html ?? "");
   const slug = slugFromUrl(pageUrl);
   const code = codeFromSlug(slug);
+  const siteCode = siteCodeFromSlug(slug);
+  const codes = [];
+  pushUnique(codes, code);
+  pushUnique(codes, siteCode);
   const heading =
     /<div\b[^>]*class=["']h3["'][^>]*>([\s\S]*?)<\/div>/i.exec(source)?.[1] ||
     /<h3\b[^>]*class=["'][^"']*panel-title-name[^"']*["'][^>]*>([\s\S]*?)<\/h3>/i.exec(source)?.[1] ||
@@ -288,7 +317,7 @@ export function parseDetail(html, pageUrl = "", baseUrl = DEFAULT_BASE_URL) {
     externalId: code || slug || title,
     sourceUrl: pageUrl || (slug ? detailUrl(slug, baseUrl) : ""),
     code,
-    codes: code ? [code] : [],
+    codes,
     title: title || code,
     originalTitle: title || code,
     plot: fragmentText(rows["内容"] || ""),
@@ -307,7 +336,8 @@ export function parseDetail(html, pageUrl = "", baseUrl = DEFAULT_BASE_URL) {
     raw: {
       slug: slug || null,
       productCode: code || null,
-      codes: code ? [code] : [],
+      codes,
+      siteCode: siteCode || null,
       seriesLabel: rawSeries || null,
       workTitle: workTitle || null,
       price: textOf(rows["価格"] || "") || null,
@@ -535,7 +565,12 @@ export function createProvider(options = {}) {
         // 列表页失败时继续尝试直接猜地址
       }
     }
-    if (!url) url = new URL(`/product/${compact.toLowerCase()}/`, baseUrl).href;
+    if (!url) {
+      // 兜底猜地址：站内 slug 是 axvn + 三位补零（axvn022）；带 -7 后缀的 slug 只能靠索引/列表命中。
+      const parts = parseSlugParts(code);
+      const slugGuess = parts ? `axvn${parts.padded}` : compact.toLowerCase();
+      url = new URL(`/product/${slugGuess}/`, baseUrl).href;
+    }
     let work;
     try {
       work = await readDetail(url);

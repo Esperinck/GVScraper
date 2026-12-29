@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { isPlaceholderImageUrl } from "./images.js";
+import { stripSalesSuffix } from "./codes.js";
 
 const SCHEMA = `
 PRAGMA journal_mode = WAL;
@@ -173,6 +174,52 @@ export class Store {
     if (!columns.includes("duration_seconds")) {
       this.db.exec("ALTER TABLE files ADD COLUMN duration_seconds INTEGER");
     }
+    this.normalizeSalesSuffixedCodes();
+  }
+
+  /**
+   * 一次性清理历史数据：旧版本把销售介质后缀一起写进了番号（ko_shop 的 KKE0022_DVD、
+   * Men's Rush 商品 ID 的 ACM-022_DL）。番号本体只保留 KKE0022 / ACM-022。
+   */
+  normalizeSalesSuffixedCodes() {
+    let changed = 0;
+    const works = this.db.prepare("SELECT id, code FROM works WHERE instr(code, '_') > 0").all();
+    const updateWork = this.db.prepare("UPDATE works SET code = ? WHERE id = ?");
+    for (const row of works) {
+      const next = stripSalesSuffix(String(row.code || "")).toUpperCase();
+      if (next && next !== row.code) {
+        updateWork.run(next, row.id);
+        changed += 1;
+      }
+    }
+    const files = this.db
+      .prepare("SELECT id, candidates_json FROM files WHERE candidates_json IS NOT NULL AND (instr(candidates_json, '_DL') > 0 OR instr(candidates_json, '_DVD') > 0 OR instr(candidates_json, '_BD') > 0 OR instr(candidates_json, '_WEB') > 0)")
+      .all();
+    const updateFile = this.db.prepare("UPDATE files SET candidates_json = ? WHERE id = ?");
+    for (const row of files) {
+      let list;
+      try {
+        list = JSON.parse(row.candidates_json);
+      } catch {
+        continue;
+      }
+      if (!Array.isArray(list)) continue;
+      let touched = false;
+      for (const candidate of list) {
+        if (!candidate || typeof candidate !== "object") continue;
+        const before = String(candidate.code || "");
+        const next = stripSalesSuffix(before).toUpperCase();
+        if (next !== before) {
+          candidate.code = next;
+          touched = true;
+        }
+      }
+      if (touched) {
+        updateFile.run(JSON.stringify(list), row.id);
+        changed += 1;
+      }
+    }
+    return changed;
   }
 
   close() {
@@ -253,7 +300,7 @@ export class Store {
       source_name: sourceName || work.sourceName || work.source || "",
       external_id: String(work.externalId || work.sourceUrl || work.code || work.title),
       source_url: work.sourceUrl || "",
-      code: String(work.code || "").toUpperCase(),
+        code: stripSalesSuffix(String(work.code || "")).toUpperCase(),
       title: String(work.title || "").trim(),
       original_title: String(work.originalTitle || work.title || "").trim(),
       plot: String(work.plot || "").trim(),

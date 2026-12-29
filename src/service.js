@@ -12,6 +12,7 @@ import {
   codeQueryVariants,
   codesEquivalent,
   isCodeLike,
+  stripSalesSuffix,
   workCodeKeys,
 } from "./codes.js";
 import { nowIso, safeJsonArray, workRowToPublic } from "./db.js";
@@ -122,7 +123,8 @@ function normalizeStoredCandidate(candidate) {
     sourceName: String(candidate.sourceName || candidate.source || ""),
     externalId: String(candidate.externalId || ""),
     sourceUrl: String(candidate.sourceUrl || ""),
-    code: String(candidate.code || "").toUpperCase(),
+    // 商品编号末尾的销售介质后缀（ACM-022_DL、KKE0022_DVD 等）不进入番号本体。
+    code: stripSalesSuffix(String(candidate.code || "")).toUpperCase(),
     title: String(candidate.title || "").trim(),
     originalTitle: String(candidate.originalTitle || candidate.title || "").trim(),
     plot: String(candidate.plot || "").trim(),

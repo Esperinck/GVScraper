@@ -27,6 +27,9 @@ const MATCH_PREFIX_PAIRS = [
   ["FRZ", "GVFRZ"],
   ["COB", "GVCOB"],
   ["OAV", "GVOAV"],
+  // Achilles Matrix：官网 slug 用 AXVN（axvn155），Men's Rush / GVDB 同一作品写作 ACM-155。
+  // 实测 001–155 逐号对应，仅前缀写法不同。
+  ["ACM", "AXVN"],
 ];
 
 // G@MES 官网的 GV- 系列。新增系列时只在这里登记；路由、搜索关键词和匹配键
@@ -87,12 +90,23 @@ export function cleanCode(raw) {
   let value = String(raw ?? "").normalize("NFKC").trim();
   value = value.replace(/^[\s[【「『(（]+|[\s\]】」』)）]+$/g, "").trim();
   value = value.replace(/[\s\u3000]+/g, "");
+  value = stripSalesSuffix(value);
+  return value.toUpperCase();
+}
+
+/**
+ * 去掉编号末尾的销售介质后缀（_DVD / _DL / _BD / _WEB / _RENTAL …）。
+ * Men's Rush 的商品 ID 是 ACM-022_DL、KO-SHOP 的番号是 KKE0022_DVD，
+ * 展示、入库与比较时都只保留 ACM-022 / KKE0022 本体。
+ */
+export function stripSalesSuffix(value) {
+  let out = String(value ?? "");
   let previous;
   do {
-    previous = value;
-    value = value.replace(SALES_SUFFIX_RE, "");
-  } while (value !== previous);
-  return value.toUpperCase();
+    previous = out;
+    out = out.replace(SALES_SUFFIX_RE, "");
+  } while (out !== previous);
+  return out;
 }
 
 /**

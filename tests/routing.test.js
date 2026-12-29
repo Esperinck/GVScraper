@@ -135,6 +135,10 @@ test("路由：Men's Rush / Surugaya / Mandarake 分销来源接入注册表", (
   const allOn = { providers: Object.fromEntries(actual.map((p) => [p.id, { enabled: true }])) };
   const route = (code, title = "") => selectRoutedProviderIds({ providers: actual, settings: allOn, parsed: { code, title } });
   assert.ok(route("MR-KR2430").includes("mensrush"));
+  // Achilles Matrix 的作品在 Men's Rush 是 ACM-022_DL，在自己的官网是 axvn022。
+  assert.ok(route("ACM022").includes("mensrush"));
+  assert.ok(route("ACM022").includes("achilles_matrix"));
+  assert.ok(route("AXVN155").includes("achilles_matrix"));
   assert.ok(route("GT-2863").includes("mensrush"));
   assert.ok(route("TOU-120").includes("mensrush"));
   assert.ok(route("KPAN-043").includes("surugaya"));

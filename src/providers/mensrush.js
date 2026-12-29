@@ -23,9 +23,12 @@ export const info = Object.freeze({
   kind: "official",
   hosts: Object.freeze(["www.mensrush.tv", "mensrush.tv"]),
   // 站点自有厂牌「メンズラッシュ」（MR-KR / MR-ON / MR-NK / MR-TK）与 GET-film（GT、TOU）。
+  // ACM 是 Achilles Matrix（官网 slug 写作 AXVN，站内商品 ID 形如 ACM-022_DL）。
   // 其他代销厂牌（JUS / CAPY / GONA / HAR / FANS 等）各有官方站，默认不纳入路由以免重复请求。
-  codePrefixes: Object.freeze(["MR", "GT", "TOU", "RSA", "CAPY", "BOB"]),
+  codePrefixes: Object.freeze(["MR", "GT", "TOU", "RSA", "CAPY", "BOB", "ACM"]),
   titleKeywords: Object.freeze(["メンズラッシュ", "Men's Rush", "Men's Rush.TV", "mensrush", "GET-film", "ゲットフィルム"]),
+  // 站内搜索按商品 ID 子串匹配（ACM-022_DL），紧凑写法 ACM022 查不到，用带连字符的官方写法兜底。
+  hyphenFallback: true,
 });
 
 const DEFAULT_BASE_URL = "https://www.mensrush.tv";

@@ -259,21 +259,42 @@ function mediaUrlFromImageInfo(rawAttr) {
 }
 
 // 主封面在带 wixui-image 的容器里：新页是 wow-image 的 data-image-info，旧页直接是 <img>。
-function extractCoverUrl(html) {
+// 新版 Wix Studio 页面（例如 /dvds/099）不再输出 wixui-image 容器，封面图只留在 og:image 与
+// 一张 alt 为作品名的 <img> 里，因此再加两步兜底。
+export function extractCoverUrl(html, title = "") {
   const marker = /class\s*=\s*["'][^"']*\bwixui-image\b[^"']*["']/i.exec(html);
-  if (!marker) return "";
-  const chunk = html.slice(marker.index, marker.index + 4000);
-  const info = /data-image-info="([^"]*)"/i.exec(chunk);
-  if (info) {
-    const url = mediaUrlFromImageInfo(info[1]);
+  if (marker) {
+    const chunk = html.slice(marker.index, marker.index + 4000);
+    const info = /data-image-info="([^"]*)"/i.exec(chunk);
+    if (info) {
+      const url = mediaUrlFromImageInfo(info[1]);
+      if (url) return url;
+    }
+    const img = /<img\b[^>]*\bsrc="([^"]+)"/i.exec(chunk);
+    const url = img ? baseMediaUrl(img[1]) : "";
     if (url) return url;
   }
-  const img = /<img\b[^>]*\bsrc="([^"]+)"/i.exec(chunk);
-  return img ? baseMediaUrl(img[1]) : "";
+  // 兜底 1：og:image（Wix 会同时给媒体原图地址）。
+  const ogImage = baseMediaUrl(metaContent(html, "og:image"));
+  if (ogImage) return ogImage;
+  // 兜底 2：alt 与作品名一致的那张封面图（新布局的封面 <img alt="作品名" src="...">）。
+  const wantedAlt = collapseWhitespace(title);
+  if (wantedAlt) {
+    for (const match of html.matchAll(/<img\b[^>]*>/gi)) {
+      const tag = match[0];
+      const alt = /\balt="([^"]*)"/i.exec(tag);
+      if (!alt || collapseWhitespace(decodeEntities(alt[1])) !== wantedAlt) continue;
+      const src = /\bsrc="([^"]+)"/i.exec(tag);
+      if (!src) continue;
+      const url = baseMediaUrl(src[1]);
+      if (url) return url;
+    }
+  }
+  return "";
 }
 
 // 样例图：旧式 wixui-gallery__item 里带 data-image-info；新式 pro-gallery 的 data-hook=item-container 里是 <img>。
-function extractGallery(html) {
+export function extractGallery(html) {
   const urls = [];
   const add = (url) => {
     if (url && !urls.includes(url)) urls.push(url);
@@ -293,6 +314,14 @@ function extractGallery(html) {
     const img = /<img\b[^>]*\bsrc="([^"]+)"/i.exec(chunk);
     if (img) add(baseMediaUrl(img[1]));
     index += 20;
+  }
+  // 新版 Wix Studio 图库：图片节点自带 data-hook="gallery-item-image-img"，
+  // 该属性在 <img> 标签内部，直接扫整枚标签更稳。
+  for (const match of html.matchAll(/<img\b[^>]*>/gi)) {
+    const tag = match[0];
+    if (!/data-hook=["']gallery-item-image-img["']/i.test(tag)) continue;
+    const src = /\bsrc=["']([^"']+)["']/i.exec(tag);
+    if (src) add(baseMediaUrl(src[1]));
   }
   return urls;
 }
@@ -452,7 +481,7 @@ function parseDetailHtml(html, { baseUrl, sourceUrl, expectedCode = "" }) {
   const fields = layout === "dvds" ? parseDvdsLayout(lines) : parseLegacyLayout(lines);
   const code = fields.code || expectedCode;
 
-  const coverUrl = extractCoverUrl(text);
+  const coverUrl = extractCoverUrl(text, title);
   const gallery = extractGallery(text).filter((url) => url !== coverUrl);
   const sampleImages = gallery;
 

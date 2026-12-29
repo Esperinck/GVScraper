@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 
-import { createProvider, info, normalizeCode, supportsUrl } from "../src/providers/bravo.js";
+import {
+  createProvider,
+  extractCoverUrl,
+  extractGallery,
+  info,
+  normalizeCode,
+  supportsUrl,
+} from "../src/providers/bravo.js";
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/bravo/${name}`, import.meta.url), "utf8");
 const F = {
@@ -382,4 +389,35 @@ test("参数校验：delayMs/timeoutMs/baseUrl/fetchImpl 非法时明确报错",
   assert.equal(typeof custom.search, "function");
   assert.equal(typeof custom.fetchDetail, "function");
   assert.equal(typeof custom.supportsUrl, "function");
+});
+
+// /dvds/099 这类新版 Wix Studio 页面没有 wixui-image 容器：封面只在 og:image 与 alt=作品名的 <img> 里，
+// 图库节点改成带 data-hook="gallery-item-image-img" 的 <img>。
+const NEW_LAYOUT_HTML = `<!DOCTYPE html><html><head>
+<meta property="og:image" content="https://static.wixstatic.com/media/3b5bfe_7a7b375d5bbb48a6acd4c71621e977ea~mv2.jpg/v1/fill/w_998,h_635,al_c,q_85/BR-099soldout.jpg">
+</head><body>
+<img src="https://static.wixstatic.com/media/11062b_63b1ed2e773e4f6088d3b1ff2f087d16f000.jpg/v1/fill/w_288,h_162,al_c,q_80,enc_avif/11062b_63b1ed2e773e4f6088d3b1ff2f087d16f000.jpg" alt="">
+<img sizes="42px" src="https://static.wixstatic.com/media/3b5bfe_a6977e0b270847ef96c44cb345a9c047~mv2.jpg/v1/fill/w_42,h_42,al_c,q_80/3b5bfe_a6977e0b270847ef96c44cb345a9c047~mv2.jpg" alt="">
+<img src="https://static.wixstatic.com/media/3b5bfe_7a7b375d5bbb48a6acd4c71621e977ea~mv2.jpg/v1/fill/w_751,h_476,al_c,q_80,usm_0.66_1.00_0.01,enc_avif,quality_auto/br281jk_998_635.jpg" alt="恋するケツマン男子❤︎" style="object-fit:cover" fetchpriority="high">
+<img id="3b5bfe_15c1dc1779c14405822f8277bdff62d8mv2" class="gallery-item-visible gallery-item gallery-item-preloaded" data-hook="gallery-item-image-img" data-idx="0" src="https://static.wixstatic.com/media/3b5bfe_15c1dc1779c14405822f8277bdff62d8~mv2.jpg/v1/fit/w_945,h_532,q_90,enc_avif,quality_auto/3b5bfe_15c1dc1779c14405822f8277bdff62d8~mv2.jpg" alt="" loading="eager">
+<img id="3b5bfe_1dd64aca38bf4f2dbef4e9eaa287b03dmv2" class="gallery-item-visible gallery-item gallery-item-preloaded" data-hook="gallery-item-image-img" data-idx="1" src="https://static.wixstatic.com/media/3b5bfe_1dd64aca38bf4f2dbef4e9eaa287b03d~mv2.jpg/v1/fit/w_945,h_532,q_90,enc_avif,quality_auto/3b5bfe_1dd64aca38bf4f2dbef4e9eaa287b03d~mv2.jpg" alt="" loading="eager">
+</body></html>`;
+
+test("新版 Wix Studio 详情页（/dvds/099）：没有 wixui-image 时用 og:image 兜底封面，并读出图库", () => {
+  const title = "恋するケツマン男子❤︎";
+  assert.equal(
+    extractCoverUrl(NEW_LAYOUT_HTML, title),
+    "https://static.wixstatic.com/media/3b5bfe_7a7b375d5bbb48a6acd4c71621e977ea~mv2.jpg",
+  );
+  // 没有 og:image 时按 alt=作品名 找封面图。
+  const withoutOg = NEW_LAYOUT_HTML.replace(/<meta property="og:image"[^>]*>/, "");
+  assert.equal(
+    extractCoverUrl(withoutOg, title),
+    "https://static.wixstatic.com/media/3b5bfe_7a7b375d5bbb48a6acd4c71621e977ea~mv2.jpg",
+  );
+  // 新图库节点 data-hook="gallery-item-image-img"。
+  assert.deepEqual(extractGallery(NEW_LAYOUT_HTML), [
+    "https://static.wixstatic.com/media/3b5bfe_15c1dc1779c14405822f8277bdff62d8~mv2.jpg",
+    "https://static.wixstatic.com/media/3b5bfe_1dd64aca38bf4f2dbef4e9eaa287b03d~mv2.jpg",
+  ]);
 });

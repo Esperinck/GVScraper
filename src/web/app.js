@@ -43,6 +43,7 @@ const VIEW_META = {
 
 const STATUS_META = {
   unmatched: { label: "待匹配" },
+  noresult: { label: "无结果" },
   candidates: { label: "待确认" },
   ready: { label: "可应用" },
   applied: { label: "已完成" },
@@ -53,6 +54,7 @@ const STATUS_META = {
 const LIBRARY_TABS = [
   { status: "all", label: "全部", countKey: "totalFiles" },
   { status: "unmatched", label: "待匹配", countKey: "unmatched" },
+  { status: "noresult", label: "无结果", countKey: "noresult" },
   { status: "candidates", label: "待确认", countKey: "candidates" },
   { status: "ready", label: "可应用", countKey: "ready" },
   { status: "applied", label: "已完成", countKey: "applied" },
@@ -68,11 +70,11 @@ const JOB_STATUS_META = {
   cancelled: { label: "已取消" },
 };
 
-const SEARCHABLE_STATUSES = new Set(["unmatched", "candidates", "error"]);
-const IMPORTABLE_STATUSES = new Set(["unmatched", "candidates", "error"]);
+const SEARCHABLE_STATUSES = new Set(["unmatched", "noresult", "candidates", "error"]);
+const IMPORTABLE_STATUSES = new Set(["unmatched", "noresult", "candidates", "error"]);
 const APPLYABLE_STATUSES = new Set(["ready", "applied"]);
 const ACTIVE_JOB_STATUSES = new Set(["queued", "running"]);
-const VALID_LIBRARY_STATUSES = new Set(["all", "unmatched", "candidates", "ready", "applied", "ignored", "error"]);
+const VALID_LIBRARY_STATUSES = new Set(["all", "unmatched", "noresult", "candidates", "ready", "applied", "ignored", "error"]);
 
 const DEFAULT_SETTINGS = {
   providers: { gvwiki: { enabled: true }, kocompany: { enabled: true } },
@@ -452,6 +454,7 @@ function normalizeStats(raw) {
   return {
     totalFiles: num(src.totalFiles, 0),
     unmatched: num(src.unmatched, 0),
+    noresult: num(src.noresult, 0),
     candidates: num(src.candidates, 0),
     ready: num(src.ready, 0),
     applied: num(src.applied, 0),
@@ -1225,7 +1228,7 @@ function buildHero() {
   const stats = state.stats || normalizeStats({});
   const hasRoots = state.roots.items.length > 0;
   const enabledProviders = getEnabledProviders();
-  const pendingCount = stats.unmatched + stats.errors;
+  const pendingCount = stats.unmatched + stats.errors + stats.noresult;
   const scanDisabled = state.scanSubmitting || !state.roots.loaded || !hasRoots;
   const scanTitle = state.scanSubmitting
     ? "正在启动扫描任务"
@@ -1242,8 +1245,8 @@ function buildHero() {
       : !state.stats
         ? "正在读取片库状态"
         : pendingCount === 0
-          ? "没有待匹配或错误状态的文件"
-          : `批量抓取 ${pendingCount} 个待匹配或错误文件`;
+          ? "没有待匹配、错误或无结果的文件"
+          : `批量抓取 ${pendingCount} 个待匹配、错误或无结果文件`;
 
   const subtitle = !state.stats
     ? "正在读取片库状态…"
@@ -1354,6 +1357,7 @@ function buildStatsGrid() {
   const cards = [
     { key: "totalFiles", status: "all", tone: "neutral", icon: "film", label: "媒体文件", hint: stats ? `作品 ${fmtInt(stats.works)} · 演员 ${fmtInt(stats.actors)}` : "正在读取" },
     { key: "unmatched", status: "unmatched", tone: "slate", icon: "clock", label: "待匹配", hint: "等待抓取候选" },
+    { key: "noresult", status: "noresult", tone: "dim", icon: "search", label: "无结果", hint: "已抓取但没有候选" },
     { key: "candidates", status: "candidates", tone: "amber", icon: "layers", label: "待确认", hint: "等待人工选用" },
     { key: "ready", status: "ready", tone: "blue", icon: "check-circle", label: "可应用", hint: "已选用，待写入" },
     { key: "applied", status: "applied", tone: "green", icon: "save", label: "已完成", hint: "NFO 与图片已写入" },
@@ -1390,6 +1394,7 @@ function buildProgressPanel() {
     ["ready", "可应用", stats.ready],
     ["candidates", "待确认", stats.candidates],
     ["unmatched", "待匹配", stats.unmatched],
+    ["noresult", "无结果", stats.noresult],
     ["ignored", "已忽略", stats.ignored],
     ["errors", "错误", stats.errors],
   ];
@@ -1833,7 +1838,7 @@ function renderLibraryBulkbar() {
   const selectedFiles = items.filter((file) => state.selected.has(fileKey(file)));
   const searchable = selectedFiles.filter((file) => isSearchableStatus(asText(file.status)));
   const applicable = selectedFiles.filter((file) => isApplyableStatus(asText(file.status)));
-  const archiveable = selectedFiles.filter((file) => asText(file.status) === "unmatched");
+  const archiveable = selectedFiles.filter((file) => ["unmatched", "noresult"].includes(asText(file.status)));
   const count = selectedFiles.length;
   const anyInflight = state.inflight.size > 0;
   const searchBlocked = state.batch.active || state.batch.preparing || anyInflight;
@@ -1842,7 +1847,7 @@ function renderLibraryBulkbar() {
     : anyInflight
       ? "有单个检索正在进行，请稍候"
       : searchable.length === 0
-        ? "仅待匹配、待确认或错误状态的文件可搜索候选"
+        ? "仅待匹配、无结果、待确认或错误状态的文件可搜索候选"
         : `为所选的 ${searchable.length} 个文件批量搜索候选`;
   const applyTitle = state.batchApplySubmitting
     ? "正在启动批量应用任务"
@@ -1858,7 +1863,7 @@ function renderLibraryBulkbar() {
   countRow.appendChild(el("strong", { text: count > 0 ? `已选 ${count} 项` : "未选择文件" }));
   if (count > 0) countRow.appendChild(el("span", { text: `其中 ${searchable.length} 项可搜索 · ${applicable.length} 项可应用` }));
   text.appendChild(countRow);
-  text.appendChild(el("div", { class: "bulk-hint", text: "勾选后可批量搜索候选、批量应用、移入旧档或批量重置；批量重置会二次确认并清空候选与已选作品。批量搜索仅针对待匹配、待确认、错误文件，批量应用仅针对可应用、已完成文件，并可按最低置信度比例筛选。移入旧档仅针对待匹配文件，会移动到所在媒体目录的「旧档」文件夹。" }));
+  text.appendChild(el("div", { class: "bulk-hint", text: "勾选后可批量搜索候选、批量应用、移入旧档或批量重置；批量重置会二次确认并清空候选与已选作品。批量搜索仅针对待匹配、无结果、待确认、错误文件，批量应用仅针对可应用、已完成文件，并可按最低置信度比例筛选。移入旧档仅针对待匹配、无结果文件，会移动到所在媒体目录的「旧档」文件夹。" }));
   info.appendChild(text);
 
   const actions = el("div", { class: "bulk-actions" });
@@ -1896,7 +1901,7 @@ function renderLibraryBulkbar() {
     variant: "outline",
     size: "sm",
     disabled: archiveable.length === 0 || state.bulkArchiveSubmitting || state.batch.active || state.batch.preparing,
-    title: archiveable.length === 0 ? "仅待匹配状态的文件可移入旧档" : `把所选的 ${archiveable.length} 个待匹配文件移动到所在媒体目录的「旧档」文件夹`,
+    title: archiveable.length === 0 ? "仅待匹配或无结果状态的文件可移入旧档" : `把所选的 ${archiveable.length} 个待匹配/无结果文件移动到所在媒体目录的「旧档」文件夹`,
   });
   if (state.batchApplySubmitting) applyBtn.prepend(el("span", { class: "spinner spinner-sm" }));
   if (state.batchResetSubmitting) resetBtn.prepend(el("span", { class: "spinner spinner-sm" }));
@@ -2872,29 +2877,166 @@ function renderBatchDock() {
   root.replaceChildren(wrapper);
 }
 
-async function startPendingBatchFetch() {
+function openBatchFetchModal() {
   if (state.batch.active || state.batch.preparing) return;
   if (state.inflight.size > 0) {
     toast("有单个检索正在进行，请稍候再试。", "info");
     return;
   }
-  state.batch.preparing = true;
-  if (state.view === "dashboard") renderDashboardView();
-  if (state.view === "library") renderLibraryBulkbar();
+  const stats = state.stats || normalizeStats({});
+  openModal({
+    type: "batch-fetch",
+    busy: false,
+    error: null,
+    includeUnmatched: true,
+    includeError: true,
+    includeNoResult: false,
+    counts: {
+      unmatched: stats.unmatched,
+      error: stats.errors,
+      noresult: stats.noresult,
+    },
+  });
+}
+
+function buildBatchFetchModal(m) {
+  const busy = Boolean(m.busy);
+  const counts = asObject(m.counts);
+  const dialog = el("form", {
+    id: "batch-fetch-form",
+    class: "modal-dialog",
+    role: "dialog",
+    "aria-modal": "true",
+    "aria-labelledby": "modal-title",
+    "aria-describedby": "modal-message",
+    novalidate: true,
+    tabindex: "-1",
+  });
+  const head = el("div", { class: "modal-head" });
+  head.appendChild(el("span", { class: "modal-icon", "aria-hidden": "true" }, svgIcon("sparkles")));
+  head.appendChild(
+    el(
+      "div",
+      { class: "modal-title-wrap" },
+      el("h2", { class: "modal-title", id: "modal-title", text: "全局刮削 · 选择文件分类" }),
+      el(
+        "p",
+        {
+          class: "modal-desc",
+          id: "modal-message",
+          text: "勾选本次要抓取候选的文件分类。待匹配与错误默认勾选；已经抓取过但没有候选的「无结果」文件默认不勾选，需要时再勾上重新检索。",
+        },
+      ),
+    ),
+  );
+  head.appendChild(el("button", { class: "icon-btn modal-close", type: "button", dataset: { action: "close-modal" }, "aria-label": "关闭弹窗", disabled: busy }, svgIcon("x")));
+  dialog.appendChild(head);
+
+  const body = el("div", { class: "modal-body" });
+  const options = el("div", { class: "modal-options" });
+  const addCheckboxRow = (id, key, checked, title, desc) => {
+    const row = el("label", { class: "checkbox-row", for: id });
+    const inputOptions = {
+      id,
+      class: "checkbox",
+      type: "checkbox",
+      checked: Boolean(checked),
+      disabled: busy,
+    };
+    if (id === "batch-fetch-unmatched") inputOptions.dataset = { modalFocus: "1" };
+    const input = el("input", inputOptions);
+    input.addEventListener("change", () => {
+      if (state.modal && state.modal.type === "batch-fetch") state.modal[key] = input.checked;
+    });
+    row.append(
+      input,
+      el(
+        "span",
+        { class: "checkbox-row-text" },
+        el("span", { class: "checkbox-row-title", text: title }),
+        el("span", { class: "checkbox-row-desc", text: desc }),
+      ),
+    );
+    return row;
+  };
+  options.appendChild(
+    addCheckboxRow("batch-fetch-unmatched", "includeUnmatched", m.includeUnmatched, `待匹配（${fmtInt(counts.unmatched || 0)}）`, "从未抓取过候选的文件"),
+  );
+  options.appendChild(
+    addCheckboxRow("batch-fetch-error", "includeError", m.includeError, `错误（${fmtInt(counts.error || 0)}）`, "上次抓取时来源异常、未完成检索的文件"),
+  );
+  options.appendChild(
+    addCheckboxRow(
+      "batch-fetch-noresult",
+      "includeNoResult",
+      m.includeNoResult,
+      `无结果（${fmtInt(counts.noresult || 0)}）`,
+      "已经抓取过但所有来源都没有候选的文件；勾选后会用当前设置重新抓一次。",
+    ),
+  );
+  body.appendChild(options);
+  body.appendChild(
+    el(
+      "div",
+      { class: "inline-alert is-error modal-error", id: "modal-error", role: "alert", hidden: !m.error },
+      svgIcon("alert-circle"),
+      el("div", { class: "inline-alert-content", text: asText(m.error) }),
+    ),
+  );
+  dialog.appendChild(body);
+
+  const footer = el("div", { class: "modal-footer" });
+  footer.appendChild(el("button", { class: "btn btn-ghost", type: "button", dataset: { action: "close-modal" }, disabled: busy, text: "取消" }));
+  const submit = el("button", { class: "btn btn-primary", type: "submit", disabled: busy });
+  if (busy) {
+    submit.appendChild(el("span", { class: "spinner spinner-sm" }));
+    submit.appendChild(document.createTextNode("正在整理列表…"));
+  } else {
+    submit.appendChild(svgIcon("sparkles"));
+    submit.appendChild(document.createTextNode("开始抓取"));
+  }
+  footer.appendChild(submit);
+  dialog.appendChild(footer);
+  return dialog;
+}
+
+async function handleBatchFetchSubmit() {
+  const m = state.modal;
+  if (!m || m.type !== "batch-fetch" || m.busy) return;
+  const statuses = [];
+  if (m.includeUnmatched) statuses.push("unmatched");
+  if (m.includeError) statuses.push("error");
+  if (m.includeNoResult) statuses.push("noresult");
+  if (!statuses.length) {
+    m.error = "请至少勾选一个文件分类。";
+    renderModal();
+    return;
+  }
+  m.busy = true;
+  m.error = null;
+  renderModal();
   try {
-    const items = await fetchFilesForBatch("unmatched,error");
+    const items = await fetchFilesForBatch(statuses.join(","));
     if (!items.length) {
-      toast("没有待抓取的文件（待匹配或错误状态）。", "info");
+      if (state.modal && state.modal.type === "batch-fetch") {
+        state.modal.busy = false;
+        state.modal.error = "所选分类下没有需要抓取的文件。";
+        renderModal();
+      }
       return;
     }
-    state.batch.preparing = false;
+    state.modal = null;
+    state.modalRendered = false;
+    state.lastFocusBeforeModal = null;
+    renderModal();
     await beginBatchSearch(items);
   } catch (error) {
+    if (state.modal && state.modal.type === "batch-fetch") {
+      state.modal.busy = false;
+      state.modal.error = errorMessage(error, "准备批量抓取失败");
+      renderModal();
+    }
     toast(`准备批量抓取失败：${errorMessage(error)}`, "error");
-  } finally {
-    state.batch.preparing = false;
-    if (state.view === "dashboard") renderDashboardView();
-    if (state.view === "library") renderLibraryBulkbar();
   }
 }
 
@@ -3236,7 +3378,7 @@ function buildDrawerHero(file, work) {
       title: "在文件资源管理器中打开影片所在文件夹",
     }),
   );
-  if (asText(file?.status) === "unmatched") {
+  if (["unmatched", "noresult"].includes(asText(file?.status))) {
     fileActions.appendChild(
       makeButton({
         label: "移入旧档",
@@ -4137,8 +4279,8 @@ function openArchiveFileConfirm() {
   const d = state.drawer;
   if (d.fileId === null || d.busy || d.searching) return;
   const status = asText(d.detail?.file?.status);
-  if (status !== "unmatched") {
-    toast("仅待匹配的文件可以移入旧档。", "info");
+  if (!["unmatched", "noresult"].includes(status)) {
+    toast("仅待匹配或无结果的文件可以移入旧档。", "info");
     return;
   }
   const filename = asText(d.detail?.file?.filename) || `文件 #${d.fileId}`;
@@ -4156,17 +4298,17 @@ function openArchiveFileConfirm() {
 
 function openBulkArchiveConfirm() {
   if (state.bulkArchiveSubmitting) return;
-  const files = selectedLibraryFiles().filter((file) => asText(file.status) === "unmatched");
+  const files = selectedLibraryFiles().filter((file) => ["unmatched", "noresult"].includes(asText(file.status)));
   const ids = files.map((file) => Number(file.id)).filter((id) => Number.isInteger(id) && id > 0);
   if (!ids.length) {
-    toast("请先勾选待匹配的文件。", "info");
+    toast("请先勾选待匹配或无结果的文件。", "info");
     return;
   }
   openModal({
     type: "confirm",
     kind: "archive-files",
     fileIds: ids,
-    title: `将 ${ids.length} 个待匹配影片移入旧档？`,
+    title: `将 ${ids.length} 个待匹配/无结果影片移入旧档？`,
     message:
       `将把所选 ${ids.length} 个文件分别移动到所在媒体目录下的「旧档」文件夹，重名文件会自动追加序号。\n\n` +
       "不会删除文件，也不会改变匹配状态。",
@@ -5990,6 +6132,8 @@ function renderModal() {
     ? buildAddRootModal(m)
     : m.type === "batch-apply"
       ? buildBatchApplyModal(m)
+      : m.type === "batch-fetch"
+        ? buildBatchFetchModal(m)
       : m.type === "ck-login"
         ? buildCkLoginModal(m)
       : m.type === "gvwiki-settings"
@@ -7012,7 +7156,7 @@ function onViewClick(event) {
       startScan(target.dataset.rootId);
       break;
     case "batch-fetch-dashboard":
-      startPendingBatchFetch();
+      openBatchFetchModal();
       break;
     case "open-library-status": {
       const status = VALID_LIBRARY_STATUSES.has(target.dataset.status) ? target.dataset.status : "all";
@@ -7375,6 +7519,9 @@ function onModalSubmit(event) {
   } else if (form instanceof HTMLFormElement && form.id === "batch-apply-form") {
     event.preventDefault();
     confirmBatchApplyModal();
+  } else if (form instanceof HTMLFormElement && form.id === "batch-fetch-form") {
+    event.preventDefault();
+    handleBatchFetchSubmit();
   } else if (form instanceof HTMLFormElement && form.id === "ck-login-form") {
     event.preventDefault();
     handleCkLoginSubmit();

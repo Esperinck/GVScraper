@@ -38,7 +38,7 @@ import { routeMeta, selectRoutedProviderIds } from "./providers/routing.js";
 import { scanRoots } from "./scan.js";
 import { TtlMap } from "./cache.js";
 
-const FILE_STATUSES = new Set(["unmatched", "candidates", "ready", "applied", "ignored", "error"]);
+const FILE_STATUSES = new Set(["unmatched", "noresult", "candidates", "ready", "applied", "ignored", "error"]);
 const SEARCH_RESULT_LIMIT = 6;
 // 精确番号查询只需要最相关的少量候选；减少来源详情页预抓，显著缩短单文件耗时。
 const CODE_SEARCH_RESULT_LIMIT = 3;
@@ -1531,7 +1531,8 @@ export class Service {
       }
     } else {
       // 只要至少一个来源正常完成了检索，其他来源的 403/限流不应把“无结果”误标成整体错误。
-      status = successfulProviders === 0 && (errors.length > 0 || skippedProviders.length > 0) ? "error" : "unmatched";
+      // 检索过但没有候选的文件单独归为「无结果」，与从未检索过的「待匹配」区分开。
+      status = successfulProviders === 0 && (errors.length > 0 || skippedProviders.length > 0) ? "error" : "noresult";
       if (errors.length && successfulProviders > 0) {
         errorText = `${errors.join("；")}（其他来源已完成检索，未找到候选）`;
       } else if (errors.length) {
@@ -1859,16 +1860,16 @@ export class Service {
     return { moved: true, path: targetVideo, archiveDir, warnings, from: row.path };
   }
 
-  /** 将单个待匹配文件移动到所在媒体目录的「旧档」文件夹。 */
+  /** 将单个待匹配 / 无结果文件移动到所在媒体目录的「旧档」文件夹。 */
   async archiveFile(id) {
     const row = this.getFileRow(id);
-    if (row.match_status !== "unmatched") throw badRequest("仅待匹配的文件可以移入旧档");
+    if (!["unmatched", "noresult"].includes(row.match_status)) throw badRequest("仅待匹配或无结果的文件可以移入旧档");
     const result = await this._moveRowToArchive(row);
     if (result.skipped) throw badRequest("该文件已经在旧档文件夹中");
     return this.getFileDetail(row.id);
   }
 
-  /** 批量将待匹配文件移动到各自媒体目录的「旧档」文件夹。 */
+  /** 批量将待匹配 / 无结果文件移动到各自媒体目录的「旧档」文件夹。 */
   async archiveFiles(fileIds) {
     if (!Array.isArray(fileIds)) throw badRequest("fileIds 必须是数组");
     const ids = [...new Set(fileIds.map((value) => Number(value)).filter((id) => Number.isInteger(id) && id > 0))];
@@ -1884,7 +1885,7 @@ export class Service {
     const movedPaths = [];
     const errors = [];
     for (const row of rows) {
-      if (row.match_status !== "unmatched") {
+      if (!["unmatched", "noresult"].includes(row.match_status)) {
         skipped += 1;
         continue;
       }
@@ -2412,7 +2413,7 @@ export class Service {
   }
 
   dashboard() {
-    const counts = { total: 0, unmatched: 0, candidates: 0, ready: 0, applied: 0, ignored: 0, error: 0 };
+    const counts = { total: 0, unmatched: 0, noresult: 0, candidates: 0, ready: 0, applied: 0, ignored: 0, error: 0 };
     for (const row of this.store.db.prepare("SELECT match_status AS status, COUNT(*) AS n FROM files GROUP BY match_status").all()) {
       counts[row.status] = row.n;
       counts.total += row.n;
@@ -2444,6 +2445,7 @@ export class Service {
       stats: {
         totalFiles: counts.total,
         unmatched: counts.unmatched,
+        noresult: counts.noresult,
         candidates: counts.candidates,
         ready: counts.ready,
         applied: counts.applied,

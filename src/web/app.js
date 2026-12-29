@@ -138,6 +138,7 @@ const state = {
   libraryAbort: null,
   selected: new Set(),
   inflight: new Map(),
+  heroProvidersOpen: false,
   batch: {
     active: false, finished: false, cancelled: false, jobId: null, runId: 0, ids: [], index: 0, total: 0,
     succeeded: 0, noResult: 0, failed: 0, skipped: 0, currentId: null, currentName: "", cancelRequested: false,
@@ -1265,7 +1266,57 @@ function buildHero() {
 
   const meta = el("div", { class: "hero-meta" }, el("span", { class: "hero-meta-label", text: "已启用来源" }));
   if (enabledProviders.length) {
-    for (const p of enabledProviders) meta.appendChild(el("span", { class: "provider-chip", text: asText(p.name) || asText(p.id) || "未命名来源" }));
+    const kindLabels = { official: "厂商", distributor: "分销商", database: "资料库", other: "其他" };
+    const kindOrder = ["official", "distributor", "database", "other"];
+    const kindOf = (provider) => {
+      const value = asText(provider?.kind).toLowerCase();
+      return /^[a-z]+$/.test(value) ? value : "database";
+    };
+    const byKind = new Map();
+    for (const provider of enabledProviders) {
+      const kind = kindOf(provider);
+      const bucket = byKind.get(kind) || [];
+      bucket.push(provider);
+      byKind.set(kind, bucket);
+    }
+    meta.appendChild(el("span", { class: "hero-provider-total", text: `共 ${enabledProviders.length} 个` }));
+    for (const kind of kindOrder) {
+      const list = byKind.get(kind);
+      if (!list || !list.length) continue;
+      meta.appendChild(
+        el("span", { class: `hero-provider-tag is-${kind}`, text: `${kindLabels[kind] || "其他"} ${list.length}` }),
+      );
+    }
+    const open = state.heroProvidersOpen === true;
+    const toggle = el("button", {
+      class: `hero-provider-toggle${open ? " is-open" : ""}`,
+      type: "button",
+      "aria-expanded": open ? "true" : "false",
+      dataset: { action: "toggle-hero-providers" },
+      title: open ? "收起来源列表" : "展开来源列表",
+    });
+    toggle.appendChild(el("span", { text: open ? "收起" : "查看来源" }));
+    toggle.appendChild(svgIcon("chevron-down", "hero-provider-toggle-icon"));
+    meta.appendChild(toggle);
+    if (open) {
+      const panel = el("div", { class: "hero-provider-panel" });
+      for (const kind of kindOrder) {
+        const list = byKind.get(kind);
+        if (!list || !list.length) continue;
+        const names = list
+          .map((provider) => asText(provider.name) || asText(provider.id) || "未命名来源")
+          .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+        panel.appendChild(
+          el(
+            "div",
+            { class: "hero-provider-group" },
+            el("span", { class: `hero-provider-group-title is-${kind}`, text: `${kindLabels[kind] || "其他"}（${list.length}）` }),
+            el("span", { class: "hero-provider-group-names", text: names.join(" · ") }),
+          ),
+        );
+      }
+      meta.appendChild(panel);
+    }
   } else {
     meta.appendChild(el("span", { text: "尚未启用任何来源" }));
     meta.appendChild(makeButton({ label: "前往设置", action: "navigate-view", icon: "", variant: "ghost", size: "sm", dataset: { view: "settings" } }));
@@ -6959,6 +7010,10 @@ function onViewClick(event) {
     }
     case "navigate-view":
       navigateTo(target.dataset.view);
+      break;
+    case "toggle-hero-providers":
+      state.heroProvidersOpen = !state.heroProvidersOpen;
+      renderDashboardView();
       break;
     case "refresh-files":
       loadLibraryFiles({ showSkeleton: true });

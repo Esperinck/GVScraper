@@ -709,6 +709,56 @@ img { max-width: 100%; display: block; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 20px; }
 .hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 17px; color: var(--faint); font-size: 11.5px; }
 .hero-meta-label { margin-right: 3px; }
+.hero-provider-total { color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.hero-provider-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 23px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-soft);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.hero-provider-tag::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); }
+.hero-provider-tag.is-distributor::before { background: var(--muted); }
+.hero-provider-tag.is-database::before { background: var(--green); }
+.hero-provider-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 23px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+.hero-provider-toggle:hover { border-color: var(--gold); color: var(--text); }
+.hero-provider-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.hero-provider-toggle-icon { width: 12px; height: 12px; transition: transform 0.16s ease; }
+.hero-provider-toggle.is-open .hero-provider-toggle-icon { transform: rotate(180deg); }
+.hero-provider-panel {
+  flex-basis: 100%;
+  margin-top: 9px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(15, 19, 25, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.hero-provider-group { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 11.5px; }
+.hero-provider-group-title { color: var(--muted); white-space: nowrap; }
+.hero-provider-group-names { color: var(--text-soft); line-height: 1.65; word-break: break-word; }
 .provider-chip { display: inline-flex; align-items: center; gap: 6px; height: 23px; padding: 0 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.045); border: 1px solid var(--line); color: var(--text-soft); font-size: 11px; }
 .provider-chip::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
 
@@ -1863,6 +1913,9 @@ body.drawer-open .batch-dock, body.modal-open .batch-dock { z-index: 65; }
   .bulk-actions .btn { flex: 1 1 auto; }
   .strip-job { flex-wrap: wrap; }
   .strip-job .btn { flex: 0 0 auto; }
+
+  /* 已启用来源：窄屏下分组标题与名称上下排列 */
+  .hero-provider-group { grid-template-columns: 1fr; gap: 2px; }
 
   /* 文件表格 → 卡片列表 */
   .file-table-wrap { background: transparent; border: 0; box-shadow: none; overflow: visible; }

@@ -1377,6 +1377,54 @@ export class Service {
         if (fallbackErrors.length) titleFallback.errors = fallbackErrors;
       }
     }
+    // 番号前缀没有登记在任何官网（例如 WEWE797 / IST-001 / GL-089 / DIG-109）时，
+    // 首轮只会查通用资料库；这里用番号回退查询其余已启用的官网，
+    // 官网站内检索通常能直接命中这类未登记前缀的番号。
+    let officialFallback = null;
+    if (!rawCandidates.length && parsed.code && !explicitText) {
+      const alreadyQueried = new Set(providerOutcomes.map((outcome) => outcome.pid));
+      const fallbackIds = providerInfos
+        .filter((info) => providerEnabledBySettings(info, settings) && info.kind === "official")
+        .map((info) => info.id)
+        .filter((pid) => !alreadyQueried.has(pid) && !this._providerCooldownActive(pid));
+      if (fallbackIds.length) {
+        const fallbackQueries = queries.slice(0, 6);
+        const fallbackErrors = [];
+        officialFallback = { providers: fallbackIds, queries: fallbackQueries };
+        const fallbackOutcomes = await Promise.all(
+          fallbackIds.map((pid) =>
+            runProviderSearch(
+              pid,
+              this._queriesForProvider(pid, fallbackQueries, providerInfoById.get(pid)),
+              rankParsed,
+            ),
+          ),
+        );
+        for (const outcome of fallbackOutcomes) {
+          const { pid, info, ranked = [], error, caughtError, skipped } = outcome;
+          if (skipped) {
+            skippedProviders.push(providerNames.get(pid) || pid);
+            continue;
+          }
+          // 官网检索对未知前缀可能返回同名号以外的结果，只用置信度足够的命中。
+          rawCandidates.push(...ranked.filter((candidate) => Number(candidate.score || 0) >= 0.5));
+          if (caughtError) {
+            fallbackErrors.push(`${pid}：${caughtError.message || caughtError}`);
+            const blocked = verificationFromProviderError(pid, providerNames.get(pid), caughtError, info);
+            if (blocked) verification.push(blocked);
+            this._markProviderFailure(pid, caughtError);
+          } else if (error) {
+            fallbackErrors.push(`${info?.name || providerNames.get(pid) || pid}：${error.message || error}`);
+            const blocked = verificationFromProviderError(pid, providerNames.get(pid), error, info);
+            if (blocked) verification.push(blocked);
+            this._markProviderFailure(pid, error);
+          } else {
+            successfulProviders += 1;
+          }
+        }
+        if (fallbackErrors.length) officialFallback.errors = fallbackErrors;
+      }
+    }
     // 二次刮削：GVDB / GV WiKi 已识别正确番号但当前没有可用封面时，
     // 仅在“文件名番号错误”或“厂商页面首轮搜索无结果”的情况下，用发现的番号重跑厂商来源。
     const hasCover = rawCandidates.some((candidate) => candidate.coverUrl && !isPlaceholderImageUrl(candidate.coverUrl));
@@ -1529,6 +1577,7 @@ export class Service {
         ...(matchedWorkId ? { enrichment: detail.work?.raw?.enrichment || null } : {}),
         ...(secondaryScrape ? { secondaryScrape } : {}),
         ...(titleFallback ? { titleFallback } : {}),
+        ...(officialFallback ? { officialFallback } : {}),
       },
     );
     return detail;

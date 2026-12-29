@@ -148,6 +148,8 @@ function acceptableCode(raw) {
   if (!code) return false;
   const lower = code.toLowerCase();
   if (NOISE_SET.has(lower) || KNOWN_NOT_CODES.has(lower)) return false;
+  // 「Climax1 Bst144」这类文件名把分部序号写成 Climax1，不能当成番号吃掉真正的 BST144。
+  if (/^(?:climax|scene|clip|file|part|disc|disk|cd|vol|ep)\d{1,2}$/.test(lower)) return false;
   if (/^(?:19|20)\d{2}$/.test(code)) return false;
   if (/^\d+$/.test(code)) return false;
   return CODE_ONLY_RE.test(code);

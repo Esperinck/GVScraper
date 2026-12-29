@@ -75,6 +75,7 @@ export const DEFAULT_SETTINGS = {
   folderPerWork: false,
   folderTemplate: "{code} {title}",
   folderGroupBy: "none",
+  folderSeriesSubfolder: false,
 };
 
 export function resolvePaths(dataDir) {

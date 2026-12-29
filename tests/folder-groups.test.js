@@ -259,3 +259,87 @@ test("应用：厂牌分组 + 独立作品文件夹 + 移动目标目录，影�
     await fsp.rm(tmp, { recursive: true, force: true });
   }
 });
+
+test("应用：厂牌分组 + 系列子文件夹，跨来源与缺厂牌的同系列文件合并到同一目录", async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gvscraper-series-sub-"));
+  const mediaDir = path.join(tmp, "media");
+  const organizedDir = path.join(tmp, "organized");
+  await fsp.mkdir(mediaDir, { recursive: true });
+  await fsp.writeFile(path.join(mediaDir, "美尻犯IX.mp4"), "demo");
+  await fsp.writeFile(path.join(mediaDir, "美尻犯XIV.mp4"), "demo");
+  const app = createApp({ dataDir: path.join(tmp, "data") });
+  try {
+    const root = await app.service.addRoot(mediaDir);
+    const job = app.service.startScan(root.id);
+    for (;;) {
+      const j = app.service.getJob(job.id);
+      if (["done", "failed"].includes(j.status)) break;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    const files = app.service.listFiles({}).files;
+    const specs = [
+      {
+        file: files.find((f) => f.filename === "美尻犯IX.mp4"),
+        work: {
+          source: "kotube",
+          sourceName: "KO TUBE",
+          externalId: "ko-tube-9",
+          code: "",
+          title: "【Secret Film】 美尻犯IX -淫肛密戯-",
+          label: "Secret Film",
+          studio: "KO COMPANY",
+          series: "",
+          tags: [],
+        },
+      },
+      {
+        file: files.find((f) => f.filename === "美尻犯XIV.mp4"),
+        work: {
+          source: "ko_shop",
+          sourceName: "KO-SHOP",
+          externalId: "ko-shop-14",
+          code: "KSF147_DVD",
+          title: "美尻犯 XIV",
+          label: "",
+          studio: "KOカンパニー",
+          series: "美尻犯",
+          tags: [],
+        },
+      },
+    ];
+    for (const spec of specs) {
+      assert.ok(spec.file, "应扫描到文件");
+      const workId = app.service.store.upsertWork(spec.work, spec.work.sourceName);
+      app.service.store.db
+        .prepare("UPDATE files SET matched_work_id = ?, match_status = 'ready', confidence = 0.99 WHERE id = ?")
+        .run(workId, spec.file.id);
+    }
+    app.service.http.buffer = async () => ({ buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]), contentType: "image/jpeg" });
+    app.service.updateSettings({
+      folderPerWork: false,
+      folderGroupBy: "label",
+      folderSeriesSubfolder: true,
+      renameEnabled: false,
+      moveEnabled: true,
+      moveToDir: organizedDir,
+      downloadPoster: false,
+      downloadFanart: false,
+    });
+    const targetDir = path.join(organizedDir, "SECRET FILM", "美尻犯");
+    for (const spec of specs) {
+      const applied = await app.service.applyFile(spec.file.id, {});
+      assert.deepEqual(applied.organization.groupPath, ["SECRET FILM", "美尻犯"]);
+      assert.equal(applied.file.path, path.join(targetDir, spec.file.filename));
+      assert.ok(fs.existsSync(applied.file.path));
+    }
+    assert.equal(fs.existsSync(path.join(mediaDir, "美尻犯IX.mp4")), false);
+    assert.equal(fs.existsSync(path.join(mediaDir, "美尻犯XIV.mp4")), false);
+    // 再次应用保持幂等，不会再多套一层。
+    const again = await app.service.applyFile(specs[0].file.id, {});
+    assert.equal(again.file.path, path.join(targetDir, "美尻犯IX.mp4"));
+    assert.equal(again.organization.videoChanged, false);
+  } finally {
+    app.close();
+    await fsp.rm(tmp, { recursive: true, force: true });
+  }
+});

@@ -619,6 +619,7 @@ export function hasSeriesVolume(title) {
 export function inferSeriesName(title) {
   let text = String(title || "").normalize("NFKC").trim();
   if (!text) return "";
+  let evidence = false;
   for (let i = 0; i < 3; i += 1) {
     const next = text.replace(/^\s*(?:【[^】]*】|\[[^\]]*\]|\([^)]*\))\s*/, "");
     if (!next || next === text) break;
@@ -627,21 +628,50 @@ export function inferSeriesName(title) {
   // 去掉不包含卷号/数字信息的破折号副标题，例如「-淫肛密戯-」。
   text = text.replace(/\s*[-–—]([^\-–—]{1,40})[-–—]\s*/g, (whole, inner) => {
     const hasVolumeMarker = /[0-9０-９〇零一二三四五六七八九十百千万億壱弐参]|第|章|話|巻|部|集|編|篇|回|弾/.test(inner);
+    if (!hasVolumeMarker) evidence = true;
     return hasVolumeMarker ? whole : " ";
   });
   for (let i = 0; i < 3; i += 1) {
     const next = text.replace(/^(?:ANOTHER|Secret\s*File\s*\d+|The)\s+/i, "").trim();
     if (!next || next === text) break;
     text = next;
+    evidence = true;
   }
   // 有「第N章」等章节标记时，取章节号之前的系列名。
-  text = text.replace(/\s*第[0-9０-９〇零一二三四五六七八九十百千万億壱弐参]+(?:章|話|巻|部|集|編|篇|回|弾).*$/u, "").trim();
+  {
+    const next = text.replace(/\s*第[0-9０-９〇零一二三四五六七八九十百千万億壱弐参]+(?:章|話|巻|部|集|編|篇|回|弾).*$/u, "").trim();
+    if (next && next !== text) {
+      text = next;
+      evidence = true;
+    }
+  }
   // 「美尻犯EX V」「美尻犯EX9」等 EX 卷从 EX 开始截断。
-  text = text.replace(/(?<=[\u3040-\u30ff\u3400-\u9fff])\s*EX\s*(?=[0-9０-９IVXLC一二三四五六七八九十])[\s\S]*$/i, "").trim();
+  {
+    const next = text.replace(
+      /(?<=[\u3040-\u30ff\u3400-\u9fff])\s*EX\s*(?=[0-9０-９IVXLC一二三四五六七八九十])[\s\S]*$/i,
+      "",
+    ).trim();
+    if (next && next !== text) {
+      text = next;
+      evidence = true;
+    }
+  }
   // 去掉末尾卷号（阿拉伯数字 / 罗马数字 / 汉字数字）。
-  text = text.replace(/\s*(?:第\s*)?(?:[0-9０-９]+|[IVXLC]+|[〇零一二三四五六七八九十百千万億壱弐参]+)\s*$/u, "").trim();
+  {
+    const next = text.replace(
+      /\s*(?:第\s*)?(?:[0-9０-９]+|[IVXLC]+|[〇零一二三四五六七八九十百千万億壱弐参]+)\s*$/u,
+      "",
+    ).trim();
+    if (next && next !== text) {
+      text = next;
+      evidence = true;
+    }
+  }
   text = text.replace(/\s*(?:another|アナザー)$/i, "").trim();
   text = text.replace(/^[\s._\-–—:：]+|[\s._\-–—:：]+$/g, "").replace(/\s+/g, " ").trim();
+  // 没有任何卷号/章节/副标题证据时不做推断，避免把整条标题当系列名；
+  // 纯拉丁字母的结果更像番号前缀（KUR、KPAN），同样不当作系列名。
+  if (!evidence || /^[A-Za-z]+$/.test(text)) return "";
   return [...text].length >= 2 ? text : "";
 }
 

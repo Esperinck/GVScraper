@@ -358,3 +358,145 @@ test("按作品系列分组：美尻犯不同来源与标题写法归入同一�
     assert.equal(plan.targetDir, path.join(base, "美尻犯"));
   }
 });
+
+test("厂牌分组下再按系列建立二级文件夹", () => {
+  const base = path.resolve("library");
+  const organized = path.join(base, "organized");
+  const row = { path: path.join(base, "美尻犯XIV.mp4"), filename: "美尻犯XIV.mp4", ext: ".mp4" };
+  const works = [
+    {
+      ...sampleWork,
+      source: "kocompany",
+      code: "KSF214",
+      title: "裏美尻犯",
+      series: "美尻犯",
+      label: "Secret Film",
+      studio: "KO",
+    },
+    {
+      ...sampleWork,
+      source: "ko_shop",
+      code: "KSF147_DVD",
+      title: "美尻犯 XIV",
+      series: "Secret Film",
+      label: "Secret Film",
+      studio: "KOカンパニー",
+    },
+    {
+      ...sampleWork,
+      source: "gvwiki",
+      code: "",
+      title: "【Secret Film】 美尻犯XIII -淫肛密戯-",
+      series: "-",
+      label: "Secret Film",
+      studio: "KO VIDEO",
+    },
+  ];
+  for (const work of works) {
+    const plan = buildOrganizationPlan({
+      row,
+      work,
+      settings: {
+        folderGroupBy: "label",
+        folderSeriesSubfolder: true,
+        folderPerWork: false,
+        moveEnabled: true,
+        moveToDir: organized,
+        renameEnabled: false,
+      },
+    });
+    assert.deepEqual(plan.groupPath, ["SECRET FILM", "美尻犯"]);
+    assert.equal(plan.targetDir, path.join(organized, "SECRET FILM", "美尻犯"));
+  }
+  const perWork = buildOrganizationPlan({
+    row,
+    work: { ...works[0], code: "KSF214", codes: [], raw: { codes: ["KSF214"] } },
+    settings: {
+      folderGroupBy: "label",
+      folderSeriesSubfolder: true,
+      folderPerWork: true,
+      folderTemplate: "{code} {title}",
+      moveEnabled: true,
+      moveToDir: organized,
+      renameEnabled: false,
+    },
+  });
+  assert.equal(
+    perWork.targetDir,
+    path.join(organized, "SECRET FILM", "美尻犯", "KSF214 + SF214 裏美尻犯"),
+  );
+});
+
+test("厂牌缺失或挂在副厂牌的同系列作品，仍归入系列主厂牌目录", () => {
+  const base = path.resolve("library");
+  const organized = path.join(base, "organized");
+  const row = { path: path.join(base, "美尻犯X.mp4"), filename: "美尻犯X.mp4", ext: ".mp4" };
+  const settings = {
+    folderGroupBy: "label",
+    folderSeriesSubfolder: true,
+    folderPerWork: false,
+    moveEnabled: true,
+    moveToDir: organized,
+    renameEnabled: false,
+    knownGroupLabels: ["Secret Film", "S. STAR", "KO-VIDEO", "KOカンパニー", "KO COMPANY"],
+    seriesLabelMap: { 美尻犯: "Secret Film" },
+    seriesCounts: { 美尻犯: 30 },
+  };
+  const works = [
+    // GV Wi Ki：label 为空，series 正常。
+    { source: "gvwiki", title: "美尻犯X", series: "美尻犯", label: "", studio: "KO-VIDEO" },
+    // GVDB：series 是占位符。
+    { source: "gvdb", title: "美尻犯 XI", series: "-", label: "", studio: "KO-VIDEO" },
+    // KO-SHOP：series 填的是厂牌，label 为空。
+    { source: "ko_shop", title: "美尻犯 XIV", series: "Secret Film", label: "", studio: "KOカンパニー" },
+    // KO TUBE：副厂牌 S. STAR 的 ANOTHER 篇。
+    {
+      source: "kotube",
+      title: "【SUPER STAR】 ANOTHER 美尻犯 -廣木ヒロキ-",
+      series: "",
+      label: "S. STAR",
+      studio: "KO COMPANY",
+    },
+    // KO TUBE：标题里只有厂牌标签与作品名。
+    { source: "kotube", title: "【Secret Film】 美尻犯II -淫肛密戯-", series: "", label: "Secret Film", studio: "KO COMPANY" },
+  ];
+  for (const work of works) {
+    const plan = buildOrganizationPlan({ row, work: { ...sampleWork, ...work }, settings });
+    assert.deepEqual(plan.groupPath, ["SECRET FILM", "美尻犯"], `work=${work.title}`);
+    assert.equal(plan.targetDir, path.join(organized, "SECRET FILM", "美尻犯"), `work=${work.title}`);
+  }
+});
+
+test("系列子文件夹：单部独有推断名与同名系列都不额外建目录", () => {
+  const base = path.resolve("library");
+  const organized = path.join(base, "organized");
+  const row = { path: path.join(base, "x.mp4"), filename: "x.mp4", ext: ".mp4" };
+  const baseSettings = {
+    folderGroupBy: "label",
+    folderSeriesSubfolder: true,
+    folderPerWork: false,
+    moveEnabled: true,
+    moveToDir: organized,
+    renameEnabled: false,
+    knownGroupLabels: ["Secret Film", "BACK SNIPER"],
+    seriesLabelMap: {},
+  };
+
+  // 全库只有这一部作品用到的推断系列名：不单独成夹。
+  const single = buildOrganizationPlan({
+    row,
+    work: { ...sampleWork, title: "美尻犯X", series: "美尻犯", label: "Secret Film", studio: "KO" },
+    settings: { ...baseSettings, seriesCounts: { 美尻犯: 1 } },
+  });
+  assert.deepEqual(single.groupPath, ["SECRET FILM"]);
+  assert.equal(single.targetDir, path.join(organized, "SECRET FILM"));
+
+  // 系列名与上一级厂牌同名：不重复建一层同名目录。
+  const same = buildOrganizationPlan({
+    row,
+    work: { ...sampleWork, title: "BACK SNIPER 12", series: "BACK SNIPER", label: "BACK SNIPER", studio: "BACK SNIPER" },
+    settings: { ...baseSettings, seriesCounts: { backsniper: 3 } },
+  });
+  assert.deepEqual(same.groupPath, ["BACK SNIPER"]);
+  assert.equal(same.targetDir, path.join(organized, "BACK SNIPER"));
+});

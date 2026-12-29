@@ -31,6 +31,9 @@ export const FOLDER_GROUP_MODES = ["none", "label", "studio", "codeSeries", "ser
 
 const WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i;
 
+// 系列名过长通常是标题被误当作系列，作为文件夹名没有意义。
+const MAX_SERIES_NAME_LENGTH = 30;
+
 function actorNames(work) {
   return (Array.isArray(work?.actors) ? work.actors : [])
     .map((actor) => (typeof actor === "string" ? actor : actor?.name))
@@ -265,7 +268,7 @@ function inferredFolderGroup(work) {
  * - studio：制作商；
  * - codeSeries：优先使用新番号的字母前缀（KPAN019 → KPAN、BR-099 → BR）。
  */
-export function resolveFolderGroupName(work, groupBy) {
+export function resolveFolderGroupName(work, groupBy, settings = {}) {
   const mode = FOLDER_GROUP_MODES.includes(String(groupBy || "")) ? String(groupBy) : "none";
   if (mode === "none") return "";
   let raw = "";
@@ -281,14 +284,21 @@ export function resolveFolderGroupName(work, groupBy) {
     raw = codeParts(preferred)?.prefix || String(preferred || "").replace(/[-_].*$/, "");
     fallback = "未分类系列";
   } else if (mode === "series") {
+    const title = work?.title || work?.originalTitle || "";
     const series = usableGroupValue(work?.series);
-    const label = usableGroupValue(work?.label);
-    // 某些来源把厂牌名塞进 series 字段（如 Secret Film），不能直接当作系列名。
-    if (series && series !== label) raw = series;
-    else raw = inferSeriesName(work?.title || work?.originalTitle || "");
-    fallback = "未分类系列";
+    const seriesKey = groupAliasKey(series);
+    // 某些来源把厂牌名塞进 series 字段（如 Secret Film / S. STAR / KOカンパニー），
+    // 这类值与厂牌、制作商或库中已知分组同名，不能当作系列名，改为从标题推断。
+    const labelLike = Boolean(seriesKey) && labelVocabularyKeys(work, settings).has(seriesKey);
+    // series 字段只是把标题原样重复一遍时同样不可用。
+    const titleLike = Boolean(seriesKey) && seriesKey === groupAliasKey(title);
+    if (series && !labelLike && !titleLike && [...series].length <= MAX_SERIES_NAME_LENGTH) raw = series;
+    else raw = inferSeriesName(title);
+    // 作为分组下的系列子文件夹时（seriesFallback: ""）没有依据就不建文件夹。
+    fallback = settings.seriesFallback === "" ? "" : "未分类系列";
   }
   const display = mode === "codeSeries" || mode === "series" ? raw || fallback : canonicalGroupName(raw, fallback);
+  if (!display) return "";
   return sanitizePathComponent(display, { maxLength: 80, fallback });
 }
 
@@ -298,25 +308,62 @@ function samePath(left, right) {
   return process.platform === "win32" || process.platform === "darwin" ? a.toLowerCase() === b.toLowerCase() : a === b;
 }
 
-function knownGroupDirectoryKeys(work) {
+function matchesTrailingSegments(dir, segments) {
+  const normalize = (value) =>
+    process.platform === "win32" || process.platform === "darwin"
+      ? String(value).toLowerCase()
+      : String(value);
+  let current = path.resolve(dir);
+  for (let index = segments.length - 1; index >= 0; index -= 1) {
+    if (normalize(path.basename(current)) !== normalize(segments[index])) return false;
+    const parent = path.dirname(current);
+    if (parent === current) return false;
+    current = parent;
+  }
+  return true;
+}
+
+function addGroupAliasKeys(keys, value) {
+  const raw = normalizeGroupText(value);
+  if (!raw) return;
+  const key = groupAliasKey(raw);
+  if (!key) return;
+  keys.add(key);
+  const display = FOLDER_GROUP_ALIAS_LOOKUP.get(key);
+  if (!display) return;
+  for (const group of FOLDER_GROUP_ALIASES) {
+    if (group.display !== display) continue;
+    for (const alias of group.keys) keys.add(groupAliasKey(alias));
+  }
+}
+
+/** 系列名的比较键：忽略大小写、空白与标点，便于系列→厂牌映射查找。 */
+export function seriesGroupKey(value) {
+  return groupAliasKey(value);
+}
+
+function labelVocabularyKeys(work, settings = {}) {
   const keys = new Set();
-  const add = (name) => {
-    const raw = normalizeGroupText(name);
-    if (!raw) return;
-    const key = groupAliasKey(raw);
-    keys.add(key);
-    const display = FOLDER_GROUP_ALIAS_LOOKUP.get(key);
-    if (!display) return;
-    for (const group of FOLDER_GROUP_ALIASES) {
-      if (group.display !== display) continue;
-      for (const alias of group.keys) keys.add(groupAliasKey(alias));
-    }
-  };
-  add(work?.label);
-  add(work?.studio);
+  addGroupAliasKeys(keys, work?.label);
+  addGroupAliasKeys(keys, work?.studio);
+  addGroupAliasKeys(keys, inferredFolderGroup(work));
+  for (const value of Array.isArray(settings.knownGroupLabels) ? settings.knownGroupLabels : []) {
+    addGroupAliasKeys(keys, value);
+  }
+  return keys;
+}
+
+function knownGroupDirectoryKeys(work, settings = {}) {
+  const keys = new Set();
+  addGroupAliasKeys(keys, work?.label);
+  addGroupAliasKeys(keys, work?.studio);
+  // 库中已出现过的厂牌/制作商名，用于识别旧目录与判断 series 字段是否其实是厂牌。
+  for (const value of Array.isArray(settings.knownGroupLabels) ? settings.knownGroupLabels : []) {
+    addGroupAliasKeys(keys, value);
+  }
   for (const mode of FOLDER_GROUP_MODES) {
     if (mode === "none") continue;
-    add(resolveFolderGroupName(work, mode));
+    addGroupAliasKeys(keys, resolveFolderGroupName(work, mode, settings));
   }
   return keys;
 }
@@ -337,9 +384,10 @@ export function buildOrganizationPlan({ row, work, settings = {} }) {
   const folderPerWork = settings.folderPerWork === true;
   const stripTitlePromotions = settings.stripTitlePromotions !== false;
   const folderGroupBy = FOLDER_GROUP_MODES.includes(String(settings.folderGroupBy || "")) ? String(settings.folderGroupBy) : "none";
+  const folderSeriesSubfolder = settings.folderSeriesSubfolder === true && folderGroupBy !== "none";
   const currentDir = path.dirname(row.path);
   const partInfo = parsePartInfo(row.filename || row.path) || parsePartInfo(path.basename(row.path));
-  const knownGroupKeys = knownGroupDirectoryKeys(work);
+  const knownGroupKeys = knownGroupDirectoryKeys(work, settings);
   let baseDir = currentDir;
   if (moveEnabled) {
     const rawTarget = String(settings.moveToDir || "").trim();
@@ -348,7 +396,29 @@ export function buildOrganizationPlan({ row, work, settings = {} }) {
   }
 
   let folderName = null;
-  let groupName = folderGroupBy !== "none" ? resolveFolderGroupName(work, folderGroupBy) : null;
+  let seriesGroupName = folderSeriesSubfolder
+    ? resolveFolderGroupName(work, "series", { ...settings, seriesFallback: "" })
+    : "";
+  // 只为多个作品共用的系列建子文件夹；单部作品独有的推断名不单独成夹，避免一层无意义目录。
+  if (seriesGroupName && settings.seriesCounts && typeof settings.seriesCounts === "object") {
+    const shared = Number(settings.seriesCounts[seriesGroupKey(seriesGroupName)] || 0);
+    if (!(shared >= 2)) seriesGroupName = "";
+  }
+  // 同系列统一归入该系列的主厂牌目录：来源缺失厂牌、或个别作品挂在副厂牌时，
+  // 仍与系列里其他作品合并到同一个厂牌\系列 目录。
+  const seriesLabelMap =
+    settings.seriesLabelMap && typeof settings.seriesLabelMap === "object" ? settings.seriesLabelMap : null;
+  const seriesLabel =
+    folderSeriesSubfolder && folderGroupBy === "label" && seriesGroupName && seriesLabelMap
+      ? String(seriesLabelMap[seriesGroupKey(seriesGroupName)] || "").trim()
+      : "";
+  const groupWork = seriesLabel ? { ...work, label: seriesLabel } : work;
+  if (seriesLabel) addGroupAliasKeys(knownGroupKeys, seriesLabel);
+  const primaryGroupName = folderGroupBy !== "none" ? resolveFolderGroupName(groupWork, folderGroupBy, settings) : "";
+  // 系列名与上一级分组同名（如标为系列但其实等于厂牌）时不重复建一层同名目录。
+  if (seriesGroupName && groupAliasKey(seriesGroupName) === groupAliasKey(primaryGroupName)) seriesGroupName = "";
+  const groupSegments = [primaryGroupName, seriesGroupName].filter(Boolean);
+  const groupName = groupSegments.length ? groupSegments[groupSegments.length - 1] : null;
   let targetDir = baseDir;
   if (folderPerWork) {
     const folderTemplate = String(settings.folderTemplate || "{code} {title}").trim() || "{code} {title}";
@@ -356,36 +426,57 @@ export function buildOrganizationPlan({ row, work, settings = {} }) {
       maxLength: 100,
       fallback: choosePreferredCode(work) || "未命名作品",
     });
-    const nested = groupName ? path.join(baseDir, groupName, folderName) : path.join(baseDir, folderName);
+    const nested = groupSegments.length
+      ? path.join(baseDir, ...groupSegments, folderName)
+      : path.join(baseDir, folderName);
     if (!moveEnabled && path.basename(currentDir) === folderName) {
       const parentDir = path.dirname(currentDir);
-      if (!groupName) {
+      if (!groupSegments.length) {
         targetDir = currentDir;
-      } else if (path.basename(parentDir) === groupName) {
+      } else if (matchesTrailingSegments(parentDir, groupSegments)) {
         targetDir = currentDir;
       } else {
         // 旧结构可能已经在别的分组目录下；识别已知分组名后回到共同根目录再建新分组。
         const rootDir = knownGroupKeys.has(groupAliasKey(path.basename(parentDir))) ? path.dirname(parentDir) : parentDir;
-        targetDir = path.join(rootDir, groupName, folderName);
+        targetDir = path.join(rootDir, ...groupSegments, folderName);
       }
+    } else if (
+      !moveEnabled &&
+      groupSegments.length &&
+      matchesTrailingSegments(currentDir, groupSegments)
+    ) {
+      targetDir = path.join(currentDir, folderName);
+    } else if (
+      !moveEnabled &&
+      groupSegments.length &&
+      path.basename(currentDir) === groupSegments[0]
+    ) {
+      targetDir = path.join(currentDir, ...groupSegments.slice(1), folderName);
     } else {
       targetDir = nested;
     }
-  } else if (groupName) {
+  } else if (groupSegments.length) {
     if (moveEnabled) {
-      targetDir = path.join(baseDir, groupName);
+      targetDir = path.join(baseDir, ...groupSegments);
     } else {
       const parentDir = path.dirname(currentDir);
-      if (path.basename(currentDir) === groupName) {
+      if (matchesTrailingSegments(currentDir, groupSegments)) {
         targetDir = currentDir;
-      } else if (knownGroupKeys.has(groupAliasKey(path.basename(currentDir)))) {
-        // 旧分组目录别名（如 KO-VIDEO → KO VIDEO）回到同级再建规范分组目录。
-        targetDir = path.join(parentDir, groupName);
-      } else if (knownGroupKeys.has(groupAliasKey(path.basename(parentDir)))) {
-        // 关闭独立作品文件夹时，把影片从作品文件夹移到分组目录。
-        targetDir = path.join(path.dirname(parentDir), groupName);
+      } else if (groupSegments.length === 1) {
+        const singleGroup = groupSegments[0];
+        if (knownGroupKeys.has(groupAliasKey(path.basename(currentDir)))) {
+          // 旧分组目录别名（如 KO-VIDEO → KO VIDEO）回到同级再建规范分组目录。
+          targetDir = path.join(parentDir, singleGroup);
+        } else if (knownGroupKeys.has(groupAliasKey(path.basename(parentDir)))) {
+          // 关闭独立作品文件夹时，把影片从作品文件夹移到分组目录。
+          targetDir = path.join(path.dirname(parentDir), singleGroup);
+        } else {
+          targetDir = path.join(baseDir, singleGroup);
+        }
+      } else if (path.basename(currentDir) === groupSegments[0]) {
+        targetDir = path.join(currentDir, ...groupSegments.slice(1));
       } else {
-        targetDir = path.join(baseDir, groupName);
+        targetDir = path.join(baseDir, ...groupSegments);
       }
     }
   }
@@ -427,6 +518,7 @@ export function buildOrganizationPlan({ row, work, settings = {} }) {
     targetPath,
     folderName,
     groupName,
+    groupPath: groupSegments,
     folderGroupBy,
     part: partInfo || null,
     moveRequested: moveEnabled || folderPerWork || Boolean(groupName),

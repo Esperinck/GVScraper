@@ -21,7 +21,7 @@ import { applyWorkToFile, buildNfo, replaceNfoGenres } from "./export.js";
 import { PoliteHttp } from "./http.js";
 import { chooseDefaultCandidate, dedupeCandidates, rankCandidates, scoreCandidate } from "./match.js";
 import { enrichCandidate, isSameWork } from "./merge.js";
-import { FOLDER_GROUP_MODES, buildOrganizationPlan } from "./organize.js";
+import { FOLDER_GROUP_MODES, buildOrganizationPlan, resolveFolderGroupName, seriesGroupKey } from "./organize.js";
 import { cleanSearchTitle, parseFilename, titleSearchVariants } from "./parser.js";
 import { probeDurationSeconds } from "./duration.js";
 import { localizeCandidateTags, localizeWorkTags } from "./localize.js";
@@ -209,6 +209,67 @@ export class Service {
     return { settings, providers, groups };
   }
 
+  /**
+   * 整理分组用的厂牌词表 + 系列→主厂牌映射（按厂牌出现次数取众数）。
+   * - knownGroupLabels：库中出现过的厂牌/制作商名，用来识别 series 字段是否其实是厂牌名，
+   *   也用来识别旧分组目录（如 KO VIDEO / SECRET FILM / S. STAR）。
+   * - seriesLabelMap：同一系列里个别来源缺厂牌或挂在副厂牌时，仍归入系列的主厂牌目录。
+   * 结果按 works 表的数量与最后更新时间缓存，写入新作品后自动失效。
+   */
+  getOrganizationVocabulary() {
+    const stats = this.store.db.prepare("SELECT COUNT(*) AS n, MAX(updated_at) AS t FROM works").get();
+    const cacheKey = `${stats?.n || 0}|${stats?.t || ""}`;
+    if (this._organizationVocabulary && this._organizationVocabulary.cacheKey === cacheKey) {
+      return this._organizationVocabulary;
+    }
+    const rows = this.store.db.prepare("SELECT DISTINCT label, studio FROM works").all();
+    const known = new Set();
+    for (const row of rows) {
+      for (const value of [row.label, row.studio]) {
+        const text = String(value || "").trim();
+        if (text && text !== "-") known.add(text);
+      }
+    }
+    const knownGroupLabels = [...known];
+    const works = this.store.db.prepare("SELECT title, original_title, series, label FROM works").all();
+    const buckets = new Map();
+    const vocabulary = { knownGroupLabels, seriesFallback: "" };
+    const seriesCounts = {};
+    for (const work of works) {
+      const seriesName = resolveFolderGroupName(work, "series", vocabulary);
+      if (seriesName) {
+        const seriesKey = seriesGroupKey(seriesName);
+        if (seriesKey) seriesCounts[seriesKey] = (seriesCounts[seriesKey] || 0) + 1;
+      }
+      const label = String(work.label || "").trim();
+      if (!label || label === "-") continue;
+      const key = seriesGroupKey(seriesName);
+      if (!key) continue;
+      const bucket = buckets.get(key) || new Map();
+      bucket.set(label, (bucket.get(label) || 0) + 1);
+      buckets.set(key, bucket);
+    }
+    const seriesLabelMap = {};
+    for (const [key, bucket] of buckets) {
+      const [best] = [...bucket.entries()].sort(
+        (a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), "ja"),
+      );
+      seriesLabelMap[key] = best[0];
+    }
+    this._organizationVocabulary = { cacheKey, knownGroupLabels, seriesFallback: "", seriesLabelMap, seriesCounts };
+    return this._organizationVocabulary;
+  }
+
+  /** 整理（分组文件夹）需要的设置：用户设置 + 厂牌词表 + 系列→厂牌映射。 */
+  getOrganizationSettings(overrides = {}) {
+    const settings = { ...this.getSettings(), ...overrides };
+    const vocabulary = this.getOrganizationVocabulary();
+    settings.knownGroupLabels = vocabulary.knownGroupLabels;
+    settings.seriesLabelMap = vocabulary.seriesLabelMap;
+    settings.seriesCounts = vocabulary.seriesCounts;
+    return settings;
+  }
+
   updateSettings(patch) {
     if (!patch || typeof patch !== "object" || Array.isArray(patch)) throw badRequest("设置格式无效");
     const current = this.getSettings();
@@ -256,7 +317,7 @@ export class Service {
       if (!Number.isFinite(n) || n < 0.5 || n > 1) throw badRequest("自动选中阈值需在 0.5–1 之间");
       clean.minAutoScore = Math.round(n * 100) / 100;
     }
-    for (const key of ["downloadPoster", "downloadFanart", "translateTags", "renameEnabled", "stripTitlePromotions", "moveEnabled", "folderPerWork", "lanAccess"]) {
+    for (const key of ["downloadPoster", "downloadFanart", "translateTags", "renameEnabled", "stripTitlePromotions", "moveEnabled", "folderPerWork", "folderSeriesSubfolder", "lanAccess"]) {
       if (patch[key] !== undefined) {
         if (typeof patch[key] !== "boolean") throw badRequest(`${key} 必须是布尔值`);
         clean[key] = patch[key];
@@ -858,7 +919,7 @@ export class Service {
       let base = row.path.slice(0, row.path.length - row.ext.length);
       if (row.match_status === "ready") {
         try {
-          const plan = buildOrganizationPlan({ row, work, settings: this.getSettings() });
+          const plan = buildOrganizationPlan({ row, work, settings: this.getOrganizationSettings() });
           base = plan.targetPath.slice(0, plan.targetPath.length - row.ext.length);
         } catch {
           // 未配置完整时预览保持当前文件名；真正应用时会给出明确配置错误。
@@ -1807,7 +1868,7 @@ export class Service {
     if (!row.matched_work_id) throw badRequest("尚未为该文件选择作品");
     const work = this._localizeWork(this.store.getWork(row.matched_work_id));
     if (!work) throw badRequest("关联的作品记录不存在，请重新搜索");
-    const settings = this.getSettings();
+    const settings = this.getOrganizationSettings();
     const opts = {
       writeNfo: options.writeNfo !== false,
       downloadPoster: options.downloadPoster ?? settings.downloadPoster,
@@ -1821,6 +1882,10 @@ export class Service {
       folderPerWork: options.folderPerWork ?? settings.folderPerWork,
       folderTemplate: options.folderTemplate ?? settings.folderTemplate,
       folderGroupBy: options.folderGroupBy ?? settings.folderGroupBy,
+      folderSeriesSubfolder: options.folderSeriesSubfolder ?? settings.folderSeriesSubfolder,
+      knownGroupLabels: settings.knownGroupLabels,
+      seriesLabelMap: settings.seriesLabelMap,
+      seriesCounts: settings.seriesCounts,
     };
     const result = await applyWorkToFile({
       store: this.store,

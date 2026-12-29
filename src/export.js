@@ -324,6 +324,10 @@ export async function applyWorkToFile({ store, paths, http, fileId, work, option
     folderPerWork: options.folderPerWork === true,
     folderTemplate: options.folderTemplate,
     folderGroupBy: options.folderGroupBy,
+    folderSeriesSubfolder: options.folderSeriesSubfolder === true,
+    knownGroupLabels: options.knownGroupLabels,
+    seriesLabelMap: options.seriesLabelMap,
+    seriesCounts: options.seriesCounts,
   };
   if (!opts.writeNfo && !opts.downloadPoster && !opts.downloadFanart) {
     throw new AppError(400, "NOTHING_TO_WRITE", "没有启用任何输出（NFO/封面/剧照）");
@@ -459,6 +463,7 @@ export async function applyWorkToFile({ store, paths, http, fileId, work, option
     renamed: path.basename(row.path) !== path.basename(targetVideoPath),
     folderName: plan.folderName || null,
     groupName: plan.groupName || null,
+    groupPath: plan.groupPath || [],
     videoChanged: needsVideoMove,
   };
   store.addOperation(

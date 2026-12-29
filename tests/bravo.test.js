@@ -11,6 +11,7 @@ import {
   normalizeCode,
   supportsUrl,
 } from "../src/providers/bravo.js";
+import { allProviderImageHosts } from "../src/providers/index.js";
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/bravo/${name}`, import.meta.url), "utf8");
 const F = {
@@ -420,4 +421,9 @@ test("新版 Wix Studio 详情页（/dvds/099）：没有 wixui-image 时用 og:
     "https://static.wixstatic.com/media/3b5bfe_15c1dc1779c14405822f8277bdff62d8~mv2.jpg",
     "https://static.wixstatic.com/media/3b5bfe_1dd64aca38bf4f2dbef4e9eaa287b03d~mv2.jpg",
   ]);
+});
+
+test("BRAVO WORKS：封面所在 Wix 静态 CDN 已加入图片代理白名单", () => {
+  assert.ok(info.imageHosts.includes("static.wixstatic.com"));
+  assert.ok(allProviderImageHosts().includes("static.wixstatic.com"));
 });

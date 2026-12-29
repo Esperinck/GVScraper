@@ -17,6 +17,9 @@ export const info = Object.freeze({
   mode: "按需查询",
   kind: "official",
   hosts: Object.freeze(["www.bravo-japan.com", "bravo-japan.com"]),
+  // 页面里的封面与样例图都托管在 Wix 静态 CDN 上，必须一并放行，否则界面上的封面代理
+  // （/api/image）会以「不允许代理该域名的图片」拒绝加载，看起来就像没抓到封面。
+  imageHosts: Object.freeze(["static.wixstatic.com"]),
   codePrefixes: Object.freeze(["BR"]),
   titleKeywords: Object.freeze(["BRAVO WORKS", "BRAVO-WORKS", "BRAVO!"]),
 });

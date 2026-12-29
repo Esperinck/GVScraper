@@ -383,6 +383,8 @@ const ROMAN_TOKEN_SKIP = new Set(["MIX", "CD", "CM", "MC", "DC", "MD", "DM", "DI
 const TITLE_ALIAS_PAIRS = [
   ["scoop", "スクープ"],
   ["sperm violence", "スペルマバイオレンス"],
+  // KO DEEP 的「猥褻カメラ」系列：海外/英文片名常写作 Obscene Camera。
+  ["obscene camera", "猥褻カメラ"],
 ];
 
 function romanToArabic(token) {

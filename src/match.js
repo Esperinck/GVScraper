@@ -20,6 +20,32 @@ export function diceCoefficient(a, b) {
 }
 
 const TRAILING_VOLUME_RE = /^(.*?)(\d+)$/;
+// 同系列但卷号不同时，标题相似度的上限：Dice 对「obscenecamera1」/「obscenecamera10」
+// 仍有 0.96，若不显式压下去就会把别的卷自动选中。
+const VOLUME_MISMATCH_CAP = 0.35;
+
+/** 取归一化标题末尾的卷号；纯数字标题没有系列名，不当作卷号。 */
+function trailingVolume(text) {
+  const match = TRAILING_VOLUME_RE.exec(String(text ?? ""));
+  if (!match || !match[1]) return null;
+  return { base: match[1], volume: Number(match[2]) };
+}
+
+/**
+ * 两个归一化标题是否属于同一系列的不同卷。
+ * 只看系列名（去掉末尾卷号）是否相近，卷号本身必须不同。
+ */
+export function volumesConflict(a, b) {
+  const left = trailingVolume(a);
+  const right = trailingVolume(b);
+  if (!left || !right) return false;
+  if (left.volume === right.volume) return false;
+  if (left.base === right.base) return true;
+  const shorter = left.base.length <= right.base.length ? left.base : right.base;
+  const longer = left.base.length <= right.base.length ? right.base : left.base;
+  if (shorter.length >= 4 && includesTitleSegment(longer, shorter)) return true;
+  return diceCoefficient(left.base, right.base) >= 0.8;
+}
 
 /**
  * 系列第一卷常常没有卷号，而文件名可能补上「1」或「一」。
@@ -46,6 +72,8 @@ export function titleSimilarity(a, b) {
   if (shorter.length >= 4 && includesTitleSegment(longer, shorter)) {
     dice = Math.max(dice, 0.9 + 0.1 * (shorter.length / longer.length));
   }
+  // 同系列不同卷是两部作品：「Obscene Camera 001」不能因为和「猥褻カメラ010」共享系列名而拿高分。
+  if (volumesConflict(na, nb)) dice = Math.min(dice, VOLUME_MISMATCH_CAP);
   return Math.min(1, dice);
 }
 
@@ -94,6 +122,7 @@ export function scoreCandidate(parsed, candidate) {
   const normalizedFileTitle = normalizeTitleForCompare(parsed.title || "");
   const normalizedCandidateTitle = normalizeTitleForCompare(candidate.title || "");
   const titleSim = titleSimilarity(parsed.title || "", candidate.title || "");
+  const volumeConflict = volumesConflict(normalizedFileTitle, normalizedCandidateTitle);
   // 首卷无编号：文件名补的「1」/「一」与作品标题省略卷号视为同卷。
   const firstVolumeMatch =
     titleSim >= 1 &&
@@ -130,6 +159,7 @@ export function scoreCandidate(parsed, candidate) {
   if (titleSim >= 0.86) reasons.push(`标题高度相似 ${Math.round(titleSim * 100)}%`);
   else if (titleSim >= 0.5) reasons.push(`标题相似 ${Math.round(titleSim * 100)}%`);
   else if (titleSim > 0 && !codeExact) reasons.push(`标题相似度较低 ${Math.round(titleSim * 100)}%`);
+  if (volumeConflict) reasons.push("卷号不同：同系列的另一卷");
   if (firstVolumeMatch) reasons.push("首卷无编号：文件名补的 1 与无卷号标题视为同卷");
 
   if (actorMatches > 0) {

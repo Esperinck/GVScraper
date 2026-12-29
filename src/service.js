@@ -21,7 +21,7 @@ import { applyWorkToFile, buildNfo, replaceNfoGenres } from "./export.js";
 import { PoliteHttp } from "./http.js";
 import { chooseDefaultCandidate, dedupeCandidates, rankCandidates, scoreCandidate } from "./match.js";
 import { enrichCandidate, isSameWork } from "./merge.js";
-import { FOLDER_GROUP_MODES, buildOrganizationPlan, resolveFolderGroupName, seriesGroupKey } from "./organize.js";
+import { FOLDER_GROUP_LEVELS, FOLDER_GROUP_MODES, buildOrganizationPlan, resolveFolderGroupName, seriesGroupKey } from "./organize.js";
 import { cleanSearchTitle, parseFilename, titleSearchVariants } from "./parser.js";
 import { probeDurationSeconds } from "./duration.js";
 import { localizeCandidateTags, localizeWorkTags } from "./localize.js";
@@ -231,9 +231,32 @@ export class Service {
       }
     }
     const knownGroupLabels = [...known];
+    // 同一分组/系列的多种写法按归一化键合并，统一使用库中出现最多的那一种作为目录名。
+    const nameCounts = new Map();
+    const countName = (value) => {
+      const display = String(value || "").trim();
+      if (!display || display === "-") return;
+      const key = seriesGroupKey(display);
+      if (!key) return;
+      const bucket = nameCounts.get(key) || new Map();
+      bucket.set(display, (bucket.get(display) || 0) + 1);
+      nameCounts.set(key, bucket);
+    };
+    for (const row of rows) {
+      countName(row.label);
+      countName(row.studio);
+    }
+    for (const row of this.store.db.prepare("SELECT series FROM works").all()) countName(row.series);
+    const groupNames = {};
+    for (const [key, bucket] of nameCounts) {
+      const [best] = [...bucket.entries()].sort(
+        (a, b) => b[1] - a[1] || b[0].length - a[0].length || String(a[0]).localeCompare(String(b[0]), "ja"),
+      );
+      groupNames[key] = best[0];
+    }
     const works = this.store.db.prepare("SELECT title, original_title, series, label FROM works").all();
     const buckets = new Map();
-    const vocabulary = { knownGroupLabels, seriesFallback: "" };
+    const vocabulary = { knownGroupLabels, seriesFallback: "", groupNames };
     const seriesCounts = {};
     for (const work of works) {
       const seriesName = resolveFolderGroupName(work, "series", vocabulary);
@@ -256,7 +279,7 @@ export class Service {
       );
       seriesLabelMap[key] = best[0];
     }
-    this._organizationVocabulary = { cacheKey, knownGroupLabels, seriesFallback: "", seriesLabelMap, seriesCounts };
+    this._organizationVocabulary = { cacheKey, knownGroupLabels, groupNames, seriesFallback: "", seriesLabelMap, seriesCounts };
     return this._organizationVocabulary;
   }
 
@@ -265,6 +288,7 @@ export class Service {
     const settings = { ...this.getSettings(), ...overrides };
     const vocabulary = this.getOrganizationVocabulary();
     settings.knownGroupLabels = vocabulary.knownGroupLabels;
+    settings.groupNames = vocabulary.groupNames;
     settings.seriesLabelMap = vocabulary.seriesLabelMap;
     settings.seriesCounts = vocabulary.seriesCounts;
     return settings;
@@ -360,6 +384,24 @@ export class Service {
       const value = String(patch.folderGroupBy || "none");
       if (!FOLDER_GROUP_MODES.includes(value)) throw badRequest("上级分组方式只能是 none / label / studio / codeSeries / series");
       clean.folderGroupBy = value;
+      // 旧版的单级分组设置同时写成层级列表，新版的 folderGroupPath 是层级来源。
+      clean.folderGroupPath = value === "none" ? [] : [value];
+    }
+    if (patch.folderGroupPath !== undefined) {
+      if (!Array.isArray(patch.folderGroupPath)) throw badRequest("文件夹分类层级必须是数组");
+      const levels = [];
+      for (const item of patch.folderGroupPath) {
+        const value = String(item || "");
+        if (!value || value === "none") continue;
+        if (!FOLDER_GROUP_LEVELS.includes(value)) {
+          throw badRequest("文件夹分类层级只能是 studio / label / series / codeSeries");
+        }
+        if (!levels.includes(value)) levels.push(value);
+      }
+      if (levels.length > 3) throw badRequest("文件夹分类最多三层（" + FOLDER_GROUP_LEVELS.join(" / ") + "）");
+      clean.folderGroupPath = levels;
+      clean.folderGroupBy = levels[0] || "none";
+      clean.folderSeriesSubfolder = levels.slice(1).includes("series");
     }
     const merged = deepMerge(current, clean);
     if (merged.renameEnabled && !String(merged.renameTemplate || "").trim()) throw badRequest("已启用重命名，请填写重命名模板");
@@ -1933,7 +1975,9 @@ export class Service {
       folderTemplate: options.folderTemplate ?? settings.folderTemplate,
       folderGroupBy: options.folderGroupBy ?? settings.folderGroupBy,
       folderSeriesSubfolder: options.folderSeriesSubfolder ?? settings.folderSeriesSubfolder,
+      folderGroupPath: options.folderGroupPath ?? settings.folderGroupPath,
       knownGroupLabels: settings.knownGroupLabels,
+      groupNames: settings.groupNames,
       seriesLabelMap: settings.seriesLabelMap,
       seriesCounts: settings.seriesCounts,
     };

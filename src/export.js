@@ -325,7 +325,9 @@ export async function applyWorkToFile({ store, paths, http, fileId, work, option
     folderTemplate: options.folderTemplate,
     folderGroupBy: options.folderGroupBy,
     folderSeriesSubfolder: options.folderSeriesSubfolder === true,
+    folderGroupPath: options.folderGroupPath,
     knownGroupLabels: options.knownGroupLabels,
+    groupNames: options.groupNames,
     seriesLabelMap: options.seriesLabelMap,
     seriesCounts: options.seriesCounts,
   };

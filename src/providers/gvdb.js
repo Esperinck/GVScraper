@@ -41,6 +41,8 @@ const DEFAULT_USER_AGENT =
 const SUPPORTED_HOSTS = new Set(info.hosts.map((host) => host.toLowerCase()));
 const MAX_RESULTS = 20;
 const MAX_ACTOR_CARDS = 6;
+const MAX_TITLE_ACTOR_CARDS = 20;
+const MAX_SEARCH_PAGES = 5;
 const MAX_CODE_VARIANTS = 6;
 const SUMMARY_LOOKAHEAD = 500;
 
@@ -485,6 +487,24 @@ function actorNameScore(name, query) {
   return 0;
 }
 
+function normalizeTitleText(value) {
+  return String(value ?? "").normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/**
+ * 关键词是否为作品标题的一部分；多词查询要求每个词都出现在标题里。
+ * GVDB 的 ?s= 搜索同时命中演员名与作品标题，非演员名查询要靠这个来筛选作品。
+ */
+function workTitleMatches(title, query) {
+  const text = normalizeTitleText(title);
+  const rawQuery = normalizeTitleText(query);
+  if (!text || !rawQuery) return false;
+  const compactQuery = rawQuery.replace(/\s+/g, "");
+  if (compactQuery && text.replace(/\s+/g, "").includes(compactQuery)) return true;
+  const tokens = rawQuery.split(" ").filter(Boolean);
+  return tokens.length > 1 && tokens.every((token) => text.includes(token));
+}
+
 function codeRank(work, query) {
   const normalized = cleanCode(query);
   const codes = work.raw?.codes || [];
@@ -627,6 +647,50 @@ export function createProvider(options = {}) {
     return cards;
   }
 
+  /**
+   * 关键词搜索的完整结果：WordPress 搜索页有分页，标题检索（例如「猥褻カメラ」）
+   * 往往要翻到第 2、3 页才能集齐所有版本的演员卡。只跟随搜索页里的「下一页」链接。
+   */
+  async function loadAllSearchCards(query) {
+    const seen = new Set();
+    const cards = [];
+    let url = searchUrl(query);
+    const visited = new Set();
+    for (let page = 0; page < MAX_SEARCH_PAGES && url && !visited.has(url); page += 1) {
+      visited.add(url);
+      const key = `gvdb:${baseHref}:searchhtml:${url}`;
+      let html = cache.get(key);
+      if (typeof html !== "string") {
+        html = await getHtml(url);
+        cache.set(key, html);
+      }
+      for (const card of parseSearchCards(html, baseHref)) {
+        if (seen.has(card.id)) continue;
+        seen.add(card.id);
+        cards.push(card);
+      }
+      url = nextSearchPageUrl(html, baseHref);
+    }
+    return cards;
+  }
+
+  function nextSearchPageUrl(html, baseHref) {
+    for (const match of String(html ?? "").matchAll(/<a\b[^>]*>/gi)) {
+      const tag = match[0];
+      if (!/class=["'][^"']*\bpage-numbers\b[^"']*["']/i.test(tag)) continue;
+      if (!/\bnext\b/i.test(tag)) continue;
+      const href = /\bhref=["']([^"']+)["']/i.exec(tag);
+      if (!href) continue;
+      try {
+        const url = new URL(href[1], baseHref);
+        if (SUPPORTED_HOSTS.has(url.hostname.toLowerCase())) return url.href;
+      } catch {
+        // 忽略无法解析的链接
+      }
+    }
+    return "";
+  }
+
   async function loadActorPage(id) {
     const key = `gvdb:${baseHref}:actor:${id}`;
     const cached = cache.get(key);
@@ -730,20 +794,37 @@ export function createProvider(options = {}) {
   }
 
   async function searchByName(query, limit) {
-    const cards = await loadSearchCards(query);
+    const cards = await loadAllSearchCards(query);
     const matched = [];
+    const titleMatched = [];
     for (const card of cards) {
       const score = actorNameScore(card.name, query);
       if (score > 0) matched.push({ card, score });
+      // ?s= 也会按作品标题命中演员卡（例如「猥褻カメラ」命中多位演员的出演列表），
+      // 这些卡只在作品标题本身匹配时才收录对应作品，不再只认演员名。
+      else if (workTitleMatches(card.summaryText, query)) titleMatched.push(card);
     }
-    if (!matched.length) return [];
+    if (!matched.length && !titleMatched.length) return [];
     matched.sort((a, b) => b.score - a.score);
 
     const entries = [];
-    for (const { card } of matched.slice(0, MAX_ACTOR_CARDS)) {
+    const nameCards = matched.slice(0, MAX_ACTOR_CARDS).map((item) => item.card);
+    const titleCards = titleMatched.slice(0, MAX_TITLE_ACTOR_CARDS);
+    const nameIds = new Set(nameCards.map((card) => card.id));
+    const queue = [];
+    const queuedIds = new Set();
+    for (const card of [...nameCards, ...titleCards]) {
+      if (queuedIds.has(card.id)) continue;
+      queuedIds.add(card.id);
+      queue.push(card);
+    }
+    const titleOnly = new Set(titleCards.filter((card) => !nameIds.has(card.id)).map((card) => card.id));
+    for (const card of queue) {
       const actor = await loadActorPage(card.id);
       const actorName = actor.name || card.name;
+      const onlyTitleMatches = titleOnly.has(card.id);
       for (const work of actor.works) {
+        if (onlyTitleMatches && !workTitleMatches(work.title, query)) continue;
         entries.push({
           codes: work.codes,
           title: work.title,

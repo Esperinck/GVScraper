@@ -4,6 +4,7 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createApp } from "../src/app.js";
 import { buildOrganizationPlan, resolveFolderGroupName } from "../src/organize.js";
 
@@ -342,4 +343,134 @@ test("应用：厂牌分组 + 系列子文件夹，跨来源与缺厂牌的同�
     app.close();
     await fsp.rm(tmp, { recursive: true, force: true });
   }
+});
+
+test("文件夹分类层级：按选定的类型与顺序生成 厂商/厂牌/系列 目录", () => {
+  const base = path.resolve("library");
+  const row = { path: path.join(base, "old.mp4"), filename: "old.mp4", ext: ".mp4" };
+  const seriesWork = {
+    code: "KDE057",
+    title: "猥褻カメラ011",
+    studio: "KO COMPANY",
+    label: "DEEP",
+    series: "猥褻カメラ",
+    actors: [],
+  };
+  const three = buildOrganizationPlan({
+    row,
+    work: seriesWork,
+    settings: { folderPerWork: false, folderGroupPath: ["studio", "label", "series"], seriesCounts: { 猥褻カメラ: 4 } },
+  });
+  assert.deepEqual(three.groupPath, ["KO VIDEO", "DEEP", "猥褻カメラ"]);
+  assert.equal(three.folderGroupPath.join(">"), "studio>label>series");
+  assert.equal(three.targetDir, path.join(base, "KO VIDEO", "DEEP", "猥褻カメラ"));
+  assert.equal(three.groupName, "猥褻カメラ");
+
+  const two = buildOrganizationPlan({
+    row,
+    work: seriesWork,
+    settings: { folderPerWork: false, folderGroupPath: ["label", "series"], seriesCounts: { 猥褻カメラ: 4 } },
+  });
+  assert.deepEqual(two.groupPath, ["DEEP", "猥褻カメラ"]);
+
+  // 只按系列分组时不要求“同系列多部作品”，自己就是最高一层。
+  const seriesOnly = buildOrganizationPlan({
+    row,
+    work: seriesWork,
+    settings: { folderPerWork: false, folderGroupPath: ["series"], seriesCounts: { 猥褻カメラ: 1 } },
+  });
+  assert.deepEqual(seriesOnly.groupPath, ["猥褻カメラ"]);
+
+  // 顺序由用户决定：厂牌 → 厂商。
+  const reversed = buildOrganizationPlan({
+    row,
+    work: { ...seriesWork, series: "" },
+    settings: { folderPerWork: false, folderGroupPath: ["label", "studio"] },
+  });
+  assert.deepEqual(reversed.groupPath, ["DEEP", "KO VIDEO"]);
+
+  // 重复类型只保留第一次；未启用作品文件夹时也不影响层级。
+  const duplicated = buildOrganizationPlan({
+    row,
+    work: { ...seriesWork, series: "" },
+    settings: { folderPerWork: false, folderGroupPath: ["label", "label", "studio"] },
+  });
+  assert.deepEqual(duplicated.groupPath, ["DEEP", "KO VIDEO"]);
+
+  // 旧的 folderGroupBy + folderSeriesSubfolder 等价于 [folderGroupBy, "series"]。
+  const legacy = buildOrganizationPlan({
+    row,
+    work: seriesWork,
+    settings: { folderPerWork: false, folderGroupBy: "label", folderSeriesSubfolder: true, seriesCounts: { 猥褻カメラ: 4 } },
+  });
+  assert.deepEqual(legacy.groupPath, ["DEEP", "猥褻カメラ"]);
+});
+
+test("设置校验：文件夹分类层级可选 studio / label / series / codeSeries，最多三层", async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gvscraper-group-levels-"));
+  const app = createApp({ dataDir: path.join(tmp, "data") });
+  try {
+    const saved = app.service.updateSettings({ folderGroupPath: ["studio", "series"] });
+    assert.deepEqual(saved.settings.folderGroupPath, ["studio", "series"]);
+    assert.equal(saved.settings.folderGroupBy, "studio");
+    assert.equal(saved.settings.folderSeriesSubfolder, true);
+    assert.throws(() => app.service.updateSettings({ folderGroupPath: ["studio", "bogus"] }), /文件夹分类层级/);
+    assert.throws(() => app.service.updateSettings({ folderGroupPath: "studio" }), /必须是数组/);
+    assert.throws(
+      () => app.service.updateSettings({ folderGroupPath: ["studio", "label", "series", "codeSeries"] }),
+      /最多三层/,
+    );
+    // 旧的单级设置仍可用，并同步成层级列表。
+    const legacy = app.service.updateSettings({ folderGroupBy: "label", folderSeriesSubfolder: false });
+    assert.deepEqual(legacy.settings.folderGroupPath, ["label"]);
+  } finally {
+    app.close();
+    await fsp.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("同一厂商/系列的不同写法合并到同一个目录", async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gvscraper-group-canon-"));
+  const app = createApp({ dataDir: path.join(tmp, "data") });
+  try {
+    const sample = { title: "テスト", series: "", label: "", actors: [], tags: [] };
+    app.service.store.upsertWork({ ...sample, source: "kotube", externalId: "a1", code: "KT-1", studio: "MEGA HUNK Ch" }, "KO TUBE");
+    app.service.store.upsertWork({ ...sample, source: "kotube", externalId: "a2", code: "KT-2", studio: "MEGA HUNK Ch" }, "KO TUBE");
+    app.service.store.upsertWork({ ...sample, source: "hunk_channel", externalId: "b1", code: "GV-1", studio: "HUNKオリジナル" }, "HUNK");
+    app.service.store.upsertWork({ ...sample, source: "hunk_channel", externalId: "c1", code: "TR-1", studio: "TRANCE" }, "HUNK");
+    app.service.store.upsertWork({ ...sample, source: "kotube", externalId: "d1", code: "KT-3", studio: "TRANCE VIDEO" }, "KO TUBE");
+    app.service.store.upsertWork({ ...sample, source: "gvwiki", externalId: "e1", code: "GW-1", studio: "ディグオーバー Diggover" }, "GV Wi Ki");
+    app.service.store.upsertWork({ ...sample, source: "gvwiki", externalId: "e2", code: "GW-2", studio: "Diggover ディグオーバー" }, "GV Wi Ki");
+    app.service.store.upsertWork({ ...sample, source: "gvwiki", externalId: "e3", code: "GW-3", studio: "Healing Boy Movie" }, "GV Wi Ki");
+    app.service.store.upsertWork({ ...sample, source: "gvwiki", externalId: "e4", code: "GW-4", studio: "HealingBoyMovie" }, "GV Wi Ki");
+    app.service.store.upsertWork({ ...sample, source: "ko_shop", externalId: "f1", code: "KSF1", studio: "KOカンパニー", label: "Secret Film" }, "KO-SHOP");
+    app.service.store.upsertWork({ ...sample, source: "kotube", externalId: "f2", code: "KT-4", studio: "KO COMPANY", label: "Secret Film" }, "KO TUBE");
+    app.service.store.upsertWork({ ...sample, source: "gvwiki", externalId: "g1", code: "GW-5", series: "Raoh" }, "GV Wi Ki");
+    app.service.store.upsertWork({ ...sample, source: "gvwiki", externalId: "g2", code: "GW-6", series: "RAOH" }, "GV Wi Ki");
+    const settings = app.service.getOrganizationSettings();
+    const group = (work, mode) => resolveFolderGroupName(work, mode, settings);
+    assert.equal(group({ label: "", studio: "MEGA HUNK Ch" }, "studio"), group({ label: "", studio: "HUNKオリジナル" }, "studio"));
+    assert.equal(group({ label: "", studio: "TRANCE" }, "studio"), group({ label: "", studio: "TRANCE VIDEO" }, "studio"));
+    assert.equal(
+      group({ label: "", studio: "ディグオーバー Diggover" }, "studio"),
+      group({ label: "", studio: "Diggover ディグオーバー" }, "studio"),
+    );
+    assert.equal(group({ label: "", studio: "Healing Boy Movie" }, "studio"), group({ label: "", studio: "HealingBoyMovie" }, "studio"));
+    assert.equal(group({ label: "", studio: "KOカンパニー" }, "label"), "KO VIDEO");
+    assert.equal(group({ title: "dummy", series: "Raoh" }, "series"), group({ title: "dummy", series: "RAOH" }, "series"));
+  } finally {
+    app.close();
+    await fsp.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("界面：文件夹分类层级提供三档下拉（厂商 / 厂牌 / 作品系列 / 番号系列）", () => {
+  const appJs = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "web", "app.js"), "utf8");
+  assert.match(appJs, /FOLDER_GROUP_LEVEL_OPTIONS = \[/);
+  assert.match(appJs, /厂商（studio）/);
+  assert.match(appJs, /厂牌（label）/);
+  assert.match(appJs, /作品系列（series）/);
+  assert.match(appJs, /番号系列/);
+  assert.match(appJs, /id: `settings-folder-level-\$\{index \+ 1\}`/);
+  assert.match(appJs, /state\.settingsDraft\.folderGroupPath = picked/);
 });

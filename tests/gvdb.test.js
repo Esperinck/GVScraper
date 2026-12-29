@@ -231,6 +231,45 @@ test("演员名搜索：只取名字命中的演员卡，忽略 Top10 等非演�
   assert.deepEqual(none, []);
 });
 
+test("作品标题搜索：GVDB ?s= 命中演员卡里的作品条目时只收录匹配作品", async () => {
+  const searchHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
+<article id="post-1">
+  <div class="search-entry-inner clr">
+    <div class="search-entry-content clr">
+      <h2 class="search-entry-title entry-title"><a href="https://md.gvdb.org/1/">テスト Actor</a></h2>
+      <div class="search-entry-summary clr">
+        <p> Name: テスト Actor<br />Works:<br />[ KO-VIDEO ]<br />[KDE057][DEP61] 猥褻カメラ011 (2012.08)<br />[KG532] DGS -男子学園スポーツ特待生- (2027.01)</p>
+      </div>
+    </div>
+  </div>
+</article>
+</body></html>`;
+  const actorHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
+<article id="post-1"><div class="entry-content clr">
+<p>Name: テスト Actor<br />Works:<br />[ KO-VIDEO ]</p>
+<ul>
+<li>[KDE057][DEP61] 猥褻カメラ011 (2012.08)</li>
+<li>[KG532] DGS -男子学園スポーツ特待生- (2027.01)</li>
+</ul>
+</div></article></body></html>`;
+  const calls = [];
+  const fetchImpl = async (url) => {
+    const href = String(url);
+    calls.push(href);
+    const body = href.includes("?s=") ? searchHtml : actorHtml;
+    return { ok: true, status: 200, statusText: "OK", text: async () => body };
+  };
+  const provider = createProvider({ fetchImpl, delayMs: 0 });
+  const works = await provider.search("猥褻カメラ", { limit: 8 });
+  assert.equal(works.length, 1);
+  assert.equal(works[0].code, "KDE057");
+  assert.equal(works[0].title, "猥褻カメラ011");
+  assert.deepEqual(works[0].raw.codes, ["KDE057", "DEP61"]);
+  assert.deepEqual(works[0].actors, [{ name: "テスト Actor" }]);
+  assert.ok(calls.some((url) => url.includes("?s=")));
+  assert.ok(calls.some((url) => url.endsWith("/1/")));
+});
+
 test("fetchDetail：gvdb:<番号>、搜索 URL 与对象引用都返回同一作品", async () => {
   const { provider, calls } = newProvider();
   const byExternalId = await provider.fetchDetail("gvdb:COCODV546");

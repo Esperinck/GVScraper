@@ -7,7 +7,7 @@ import path from "node:path";
 import { createApp } from "../src/app.js";
 import { listProviderInfo } from "../src/providers/index.js";
 import { hasSeriesVolume, normalizeTitleForCompare, titleSearchVariants } from "../src/parser.js";
-import { scoreCandidate, titleSimilarity } from "../src/match.js";
+import { scoreCandidate, titleSimilarity, volumesConflict } from "../src/match.js";
 
 test("标题检索变体：去掉拉丁转写与英文副标题，保留卷号", () => {
   assert.deepEqual(titleSearchVariants("Bijirihan 美尻犯1"), ["美尻犯 1", "美尻犯1", "美尻犯I", "美尻犯一", "美尻犯", "Bijirihan 美尻犯1"]);
@@ -27,11 +27,19 @@ test("标题检索变体：去掉拉丁转写与英文副标题，保留卷号",
     "ぶらり ちん道中 2 - Lusty Hot Springs, Sea Of Cocks",
   ]);
   assert.deepEqual(titleSearchVariants("20代限定 発展場スジ筋乱交"), ["20代限定 発展場スジ筋乱交"]);
-  assert.deepEqual(titleSearchVariants("Obscene Camera 001"), ["Obscene Camera 001", "Obscene Camera"]);
+  assert.deepEqual(titleSearchVariants("Obscene Camera 001"), [
+    "Obscene Camera 001",
+    "猥褻カメラ 001",
+    "Obscene Camera",
+    "猥褻カメラ",
+  ]);
   assert.deepEqual(titleSearchVariants("[Deep] Obscene Camera 001"), [
     "Obscene Camera 001",
+    "猥褻カメラ 001",
     "Obscene Camera",
+    "猥褻カメラ",
     "[Deep] Obscene Camera 001",
+    "[Deep] 猥褻カメラ 001",
   ]);
   assert.deepEqual(titleSearchVariants("[Justice] Justice 01"), ["Justice 01", "Justice", "[Justice] Justice 01"]);
   assert.deepEqual(titleSearchVariants("[Justice] Justice 20 - Type-A - Sweet Pain"), [
@@ -136,6 +144,39 @@ test("系列第一卷无编号：文件名补的 1/一 与作品标题省略卷�
   );
   assert.ok(scored.score >= 0.9, `score=${scored.score}`);
   assert.ok(scored.reasons.some((reason) => reason.includes("首卷无编号")));
+});
+
+test("标题别名：KO DEEP 的 Obscene Camera ↔ 猥褻カメラ", () => {
+  const variants = titleSearchVariants("【Mix】[Deep] Obscene Camera 001");
+  assert.ok(variants.includes("猥褻カメラ 001"));
+  assert.ok(variants.includes("猥褻カメラ"));
+  assert.equal(titleSimilarity("Obscene Camera 011", "猥褻カメラ011"), 1);
+});
+
+test("同系列不同卷：卷号不一致时不得判为高度相似，也不能自动选中", () => {
+  // 「Obscene Camera 001」与「猥褻カメラ010」曾经拿到 96% 相似度并被自动选中。
+  assert.ok(titleSimilarity("Obscene Camera 001", "猥褻カメラ010") <= 0.4);
+  assert.ok(titleSimilarity("【Mix】[Deep] Obscene Camera 001", "【deep】 猥褻カメラ010") <= 0.4);
+  assert.ok(titleSimilarity("美尻犯1", "美尻犯2") <= 0.4);
+  // 卷号一致的同一卷仍为 1。
+  assert.equal(titleSimilarity("Obscene Camera 003", "猥褻カメラ003"), 1);
+  assert.ok(volumesConflict("obscenecamera1", "obscenecamera10"));
+  assert.ok(!volumesConflict("obscenecamera1", "obscenecamera1"));
+
+  // 别的卷即使番号一致（GVDB 扩张出的番号集合）也不能通过自动选中阈值。
+  const wrong = scoreCandidate(
+    { code: "", title: "[Deep] Obscene Camera 001", codes: ["KDE052"], actors: [] },
+    { code: "KDE052", title: "猥褻カメラ010", actors: [] },
+  );
+  assert.ok(wrong.score < 0.9, `score=${wrong.score}`);
+  assert.ok(wrong.reasons.some((reason) => reason.includes("卷号不同")));
+
+  // 对得上卷号的那一版仍是高置信。
+  const right = scoreCandidate(
+    { code: "", title: "[Deep] Obscene Camera 003", codes: ["DEP22"], actors: [] },
+    { code: "DEP22", title: "猥褻カメラ003", actors: [] },
+  );
+  assert.ok(right.score >= 0.9, `score=${right.score}`);
 });
 
 test("标题检索变体会继续尝试更精确的写法，直到出现高置信候选", async () => {

@@ -98,6 +98,7 @@ const DEFAULT_SETTINGS = {
   folderPerWork: false,
   folderTemplate: "{code} {title}",
   folderGroupBy: "none",
+  folderGroupPath: [],
   folderSeriesSubfolder: false,
 };
 
@@ -108,6 +109,32 @@ const FOLDER_GROUP_OPTIONS = [
   { value: "codeSeries", label: "按番号系列（如 KPAN / BR / HNK）" },
   { value: "series", label: "按作品系列（如 美尻犯 / 生撮り）" },
 ];
+
+// 可选的分类层级：选哪几类、按什么顺序，就逐层生成对应的文件夹。
+const FOLDER_GROUP_LEVEL_OPTIONS = [
+  { value: "studio", label: "厂商（studio）", sample: "KO VIDEO" },
+  { value: "label", label: "厂牌（label）", sample: "DEEP" },
+  { value: "series", label: "作品系列（series）", sample: "猥褻カメラ" },
+  { value: "codeSeries", label: "番号系列（KPAN / BR 等）", sample: "KPAN" },
+];
+
+function normalizeFolderGroupPath(pathValue, legacyGroupBy, legacySeriesSubfolder) {
+  const levels = [];
+  const push = (value) => {
+    const level = asText(value);
+    if (!level || level === "none") return;
+    if (!FOLDER_GROUP_LEVEL_OPTIONS.some((option) => option.value === level)) return;
+    if (levels.includes(level)) return;
+    levels.push(level);
+  };
+  if (Array.isArray(pathValue)) for (const item of pathValue) push(item);
+  if (!levels.length) {
+    const legacy = asText(legacyGroupBy) || "none";
+    if (FOLDER_GROUP_OPTIONS.some((option) => option.value === legacy)) push(legacy);
+    if (levels.length && legacySeriesSubfolder === true) push("series");
+  }
+  return levels.slice(0, 3);
+}
 
 const ICON_NAMES = new Set([
   "film", "dashboard", "file-text", "layers", "settings", "plus", "scan", "sparkles", "search", "refresh",
@@ -3831,19 +3858,12 @@ function buildDrawerFooter(drawerState, detail, status) {
   if (savedSettings.renameEnabled) orgLabels.push("重命名");
   if (savedSettings.moveEnabled) orgLabels.push("移动");
   if (savedSettings.folderPerWork) orgLabels.push("独立文件夹");
-  if (savedSettings.folderGroupBy && savedSettings.folderGroupBy !== "none") {
-    orgLabels.push(
-      savedSettings.folderGroupBy === "label"
-        ? "按厂牌分组"
-        : savedSettings.folderGroupBy === "studio"
-          ? "按制作商分组"
-          : savedSettings.folderGroupBy === "series"
-            ? "按作品系列分组"
-            : "按番号系列分组",
-    );
-  }
-  if (savedSettings.folderSeriesSubfolder && savedSettings.folderGroupBy && savedSettings.folderGroupBy !== "none") {
-    orgLabels.push("分组下按系列");
+  {
+    const levels = normalizeFolderGroupPath(savedSettings.folderGroupPath, savedSettings.folderGroupBy, savedSettings.folderSeriesSubfolder);
+    if (levels.length) {
+      const names = { studio: "厂商", label: "厂牌", series: "作品系列", codeSeries: "番号系列" };
+      orgLabels.push(`按 ${levels.map((level) => names[level] || level).join(" → ")} 建目录`);
+    }
   }
   const canApply = isApplyableStatus(status);
   let noteText;
@@ -4796,6 +4816,7 @@ function normalizeSettingsPayload(data) {
   const saved = asObject(raw.settings);
   const providerMap = { ...asObject(DEFAULT_SETTINGS.providers), ...asObject(saved.providers) };
   const providerGroups = { ...asObject(DEFAULT_SETTINGS.providerGroups), ...asObject(saved.providerGroups) };
+  const folderGroupPath = normalizeFolderGroupPath(saved.folderGroupPath, saved.folderGroupBy, saved.folderSeriesSubfolder);
   return {
     settings: {
       ...DEFAULT_SETTINGS,
@@ -4820,8 +4841,9 @@ function normalizeSettingsPayload(data) {
       moveToDir: typeof saved.moveToDir === "string" ? saved.moveToDir : "",
       folderPerWork: saved.folderPerWork === true,
       folderTemplate: typeof saved.folderTemplate === "string" && saved.folderTemplate.trim() ? saved.folderTemplate : DEFAULT_SETTINGS.folderTemplate,
-    folderGroupBy: FOLDER_GROUP_OPTIONS.some((opt) => opt.value === saved.folderGroupBy) ? saved.folderGroupBy : "none",
-    folderSeriesSubfolder: saved.folderSeriesSubfolder === true,
+    folderGroupPath,
+    folderGroupBy: folderGroupPath[0] || "none",
+    folderSeriesSubfolder: folderGroupPath.slice(1).includes("series"),
     },
     providers: asArray(raw.providers),
     groups: asArray(raw.groups),
@@ -4878,6 +4900,7 @@ function makeSettingsDraft(settings, providers) {
     draftGroups[id] = { ...asObject(val), enabled: asObject(val).enabled !== false };
   }
   const score = isFiniteNumber(src.minAutoScore) ? clamp(Number(src.minAutoScore), 0, 1) : base.minAutoScore;
+  const folderGroupPath = normalizeFolderGroupPath(src.folderGroupPath, src.folderGroupBy, src.folderSeriesSubfolder);
   return {
     providers: draftProviders,
     providerGroups: draftGroups,
@@ -4899,8 +4922,9 @@ function makeSettingsDraft(settings, providers) {
     moveToDir: typeof src.moveToDir === "string" ? src.moveToDir : "",
     folderPerWork: src.folderPerWork === true,
     folderTemplate: typeof src.folderTemplate === "string" && src.folderTemplate.trim() ? src.folderTemplate : base.folderTemplate,
-    folderGroupBy: FOLDER_GROUP_OPTIONS.some((opt) => opt.value === src.folderGroupBy) ? src.folderGroupBy : "none",
-    folderSeriesSubfolder: src.folderSeriesSubfolder === true,
+    folderGroupPath,
+    folderGroupBy: folderGroupPath[0] || "none",
+    folderSeriesSubfolder: folderGroupPath.slice(1).includes("series"),
   };
 }
 
@@ -4937,6 +4961,7 @@ function makeSettingsSnapshot(draft) {
     moveToDir: asText(d.moveToDir).trim(),
     folderPerWork: Boolean(d.folderPerWork),
     folderTemplate: asText(d.folderTemplate).trim(),
+    folderGroupPath: normalizeFolderGroupPath(d.folderGroupPath, d.folderGroupBy, d.folderSeriesSubfolder).join(","),
     folderGroupBy: asText(d.folderGroupBy) || "none",
     folderSeriesSubfolder: Boolean(d.folderSeriesSubfolder),
   };
@@ -5712,8 +5737,23 @@ function buildOrganizeSection() {
       value: draft.folderTemplate,
     }),
   );
-  {
-    const row = el("div", { class: "setting-row organize-input-row" });
+﻿  {
+    const levelSamples = Object.fromEntries(FOLDER_GROUP_LEVEL_OPTIONS.map((option) => [option.value, option.sample]));
+    const levels = normalizeFolderGroupPath(draft.folderGroupPath, draft.folderGroupBy, draft.folderSeriesSubfolder);
+    const selects = [];
+    const preview = el("p", { class: "setting-desc folder-level-preview", id: "settings-folder-level-preview" });
+    const updatePreview = () => {
+      const picked = selects.map((node) => node.value).filter(Boolean);
+      if (!picked.length) {
+        preview.textContent = "当前不分组：影片直接放在目标目录下。";
+        return;
+      }
+      const parts = picked.map((level) => levelSamples[level] || level);
+      if (draft.folderPerWork) parts.push("作品文件夹");
+      const sep = String.fromCharCode(92);
+      preview.textContent = `示例：${parts.join(` ${sep} `)} ${sep} 影片.mp4`;
+    };
+    const row = el("div", { class: "setting-row organize-input-row folder-level-row" });
     row.appendChild(
       el(
         "div",
@@ -5722,42 +5762,50 @@ function buildOrganizeSection() {
         el(
           "div",
           { class: "setting-text" },
-          el("label", { class: "setting-label", for: "settings-folder-group", text: "分组文件夹方式（可独立开启）" }),
+          el("label", { class: "setting-label", for: "settings-folder-level-1", text: "文件夹分类层级（可多选，按层次生成目录）" }),
           el("p", {
             class: "setting-desc",
-            text: "即使未启用“为每部作品建立独立文件夹”，也会按厂牌、制作商、番号系列或作品系列建立分组文件夹；启用独立作品文件夹时分组位于作品文件夹之上。厂牌优先 label，缺失回退 studio；番号系列取新番号前缀（KPAN019 → KPAN、BR-099 → BR）；作品系列取来源 series，缺失时从标题卷号前缀推断（美尻犯、生撮り）。例：D:\\GV\\PANDORA\\影片.mp4 或 D:\\GV\\PANDORA\\KPAN030 作品\\影片.mp4。",
+            text: "选择按哪几类逐层建立文件夹：第 1 层在最上，第 2、3 层逐级往里。厂商取 studio，厂牌取 label（缺失回退制作商），作品系列取 series（缺失时从标题卷号前缀推断），番号系列取新番号前缀（KPAN019 → KPAN）。例如「厂牌 → 作品系列」得到 D:\\GV\\DEEP\\猥褻カメラ\\影片.mp4；「厂商 → 厂牌 → 系列」得到 D:\\GV\\KO VIDEO\\DEEP\\猥褻カメラ\\影片.mp4。即使未启用「为每部作品建立独立文件夹」也会建这些目录；启用时它们位于作品文件夹之上。同一厂商/系列的不同写法（大小写、空格、顺序、别名）会合并进同一个目录。",
           }),
+          preview,
         ),
       ),
     );
-    const control = el("div", { class: "setting-control organize-input-control" });
-    const select = el("select", {
-      id: "settings-folder-group",
-      class: "organize-input organize-select",
-      "aria-describedby": "settings-organize-error",
-    });
-    for (const option of FOLDER_GROUP_OPTIONS) {
-      const node = el("option", { value: option.value, text: option.label });
-      node.selected = option.value === (draft.folderGroupBy || "none");
-      select.appendChild(node);
+    const control = el("div", { class: "setting-control organize-input-control folder-level-control" });
+    for (let index = 0; index < 3; index += 1) {
+      const select = el("select", {
+        id: `settings-folder-level-${index + 1}`,
+        class: "organize-input organize-select",
+        "aria-label": `第 ${index + 1} 层分类`,
+      });
+      select.appendChild(el("option", { value: "", text: index === 0 ? "不分组" : "（不选）" }));
+      for (const option of FOLDER_GROUP_LEVEL_OPTIONS) {
+        const node = el("option", { value: option.value, text: option.label });
+        node.selected = option.value === (levels[index] || "");
+        select.appendChild(node);
+      }
+      if (!levels[index]) select.value = "";
+      select.addEventListener("change", () => {
+        const next = [];
+        for (const node of selects) {
+          if (!node.value || next.includes(node.value)) continue;
+          next.push(node.value);
+        }
+        for (let i = 0; i < selects.length; i += 1) selects[i].value = next[i] || "";
+        const picked = next.slice(0, 3);
+        state.settingsDraft.folderGroupPath = picked;
+        state.settingsDraft.folderGroupBy = picked[0] || "none";
+        state.settingsDraft.folderSeriesSubfolder = picked.slice(1).includes("series");
+        updatePreview();
+        markSettingsEdited();
+      });
+      selects.push(select);
+      control.appendChild(select);
     }
-    select.addEventListener("change", () => {
-      state.settingsDraft.folderGroupBy = select.value;
-      markSettingsEdited();
-    });
-    control.appendChild(select);
+    updatePreview();
     row.appendChild(control);
     list.appendChild(row);
   }
-  list.appendChild(
-    buildSwitchSettingRow({
-      icon: "layers",
-      label: "在分组文件夹下再建立系列文件夹",
-      desc: "开启后，在所选的厂牌/制作商/番号系列文件夹之下，再按作品系列建立一层子文件夹。例如启用厂牌分组后：厂牌\\系列\\影片。系列名取来源 series 字段，为空、为「-」或其实是厂牌名时从标题卷号前缀推断（美尻犯、生撮り、スペルマバイオレンス）；同一系列只有一部作品时不建子文件夹；系列内厂牌不统一时统一归到该系列最常见的厂牌目录，避免同系列被拆散。",
-      checked: draft.folderSeriesSubfolder === true,
-      settingKey: "folderSeriesSubfolder",
-    }),
-  );
   list.appendChild(
     addInputRow({
       id: "settings-move-dir",
@@ -5980,7 +6028,7 @@ async function saveSettings() {
           : errors.thresholdError
           ? $("settings-threshold-number")
           : errors.organizeError.includes("分组")
-          ? $("settings-folder-group") || $("settings-organize-error")
+          ? $("settings-folder-level-1") || $("settings-organize-error")
           : errors.organizeError.includes("文件夹")
             ? $("settings-folder-template") || $("settings-organize-error")
             : errors.organizeError.includes("移动")
@@ -6022,6 +6070,7 @@ async function saveSettings() {
     moveToDir: asText(draft.moveToDir).trim(),
     folderPerWork: Boolean(draft.folderPerWork),
     folderTemplate: asText(draft.folderTemplate).trim(),
+    folderGroupPath: normalizeFolderGroupPath(draft.folderGroupPath, draft.folderGroupBy, draft.folderSeriesSubfolder),
     folderGroupBy: asText(draft.folderGroupBy) || "none",
     folderSeriesSubfolder: Boolean(draft.folderSeriesSubfolder),
   };

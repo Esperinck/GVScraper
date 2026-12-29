@@ -28,6 +28,8 @@ export const ORGANIZE_TOKENS = [
 ];
 
 export const FOLDER_GROUP_MODES = ["none", "label", "studio", "codeSeries", "series"];
+// 可选择的分类层级：用户选定哪几类、按什么顺序，就生成对应的文件夹层级。
+export const FOLDER_GROUP_LEVELS = ["studio", "label", "series", "codeSeries"];
 
 const WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i;
 
@@ -196,7 +198,41 @@ const FOLDER_GROUP_ALIASES = [
   },
   {
     display: "KO VIDEO",
-    keys: ["KO", "KO-VIDEO", "KO VIDEO", "KO COMPANY", "KO TUBE", "ケーオーカンパニー", "ケーオーチューブ"],
+    keys: [
+      "KO",
+      "KO-VIDEO",
+      "KO VIDEO",
+      "KO COMPANY",
+      "KO TUBE",
+      "ケーオーカンパニー",
+      "ケーオーチューブ",
+      "KOカンパニー",
+      "KO COMPANY VIDEO",
+    ],
+  },
+  {
+    display: "HUNK",
+    keys: [
+      "HUNK",
+      "HUNK VIDEO",
+      "HUNKオリジナル",
+      "HUNK ORIGINAL",
+      "MEGA HUNK",
+      "MEGA HUNK Ch",
+      "メガハンク",
+    ],
+  },
+  {
+    display: "Healing Boy Movie",
+    keys: ["Healing Boy Movie", "HealingBoyMovie"],
+  },
+  {
+    display: "ディグオーバー Diggover",
+    keys: ["ディグオーバー Diggover", "Diggover ディグオーバー", "ディグオーバー", "Diggover", "Dig Over"],
+  },
+  {
+    display: "TRANCE VIDEO",
+    keys: ["TRANCE VIDEO", "TRANCE"],
   },
   {
     display: "BRAVO!",
@@ -233,9 +269,14 @@ function normalizeGroupText(value) {
 }
 
 function groupAliasKey(value) {
-  return normalizeGroupText(value)
+  const tokens = normalizeGroupText(value)
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "");
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+  if (!tokens.length) return "";
+  // 多词名称按词排序后再比较：让「Diggover ディグオーバー」与「ディグオーバー Diggover」、
+  // 「Healing Boy Movie」与「HealingBoyMovie」这类同一厂商的不同写法落到同一个键。
+  return tokens.sort().join("");
 }
 
 const FOLDER_GROUP_ALIAS_LOOKUP = (() => {
@@ -246,14 +287,29 @@ const FOLDER_GROUP_ALIAS_LOOKUP = (() => {
   return map;
 })();
 
-function canonicalGroupName(value, fallback) {
+function canonicalGroupName(value, fallback, settings = {}) {
   const raw = normalizeGroupText(value);
   if (!raw) return fallback;
+  const key = groupAliasKey(raw);
+  const alias = FOLDER_GROUP_ALIAS_LOOKUP.get(key);
+  if (alias) return alias;
+  // 库中出现过的名称按归一化键合并：同一厂商/系列的多种写法统一用最常见的那一种。
+  const known = settings.groupNames && typeof settings.groupNames === "object" ? settings.groupNames[key] : "";
+  // 采用库中最常见的写法，但仍按未登记名称的统一大写规范输出，避免整体改目录名。
+  if (known) return String(known).toUpperCase();
   // 未登记名称统一拉丁字母大写，至少消除大小写差异；日文与自定义符号保留。
-  return FOLDER_GROUP_ALIAS_LOOKUP.get(groupAliasKey(raw)) || raw.toUpperCase();
+  return raw.toUpperCase();
 }
 
 const ACCEED_GROUP_PREFIXES = new Set(["ACSM", "ACST", "ACD", "OCON"]);
+
+// 系列名末尾常见的装饰符号（「スペルマバイオレンス 〜」这类抓取残留）不作为系列名的一部分。
+function trimSeriesDecoration(value) {
+  return String(value ?? "")
+    .replace(/[\s\u3000]+$/g, "")
+    .replace(/[〜～~・…\-–—:：;；、,，。.]+$/g, "")
+    .trim();
+}
 
 function inferredFolderGroup(work) {
   if (work?.source === "acceed_official") return "ACCEED";
@@ -294,12 +350,36 @@ export function resolveFolderGroupName(work, groupBy, settings = {}) {
     const titleLike = Boolean(seriesKey) && seriesKey === groupAliasKey(title);
     if (series && !labelLike && !titleLike && [...series].length <= MAX_SERIES_NAME_LENGTH) raw = series;
     else raw = inferSeriesName(title);
+    raw = trimSeriesDecoration(raw);
     // 作为分组下的系列子文件夹时（seriesFallback: ""）没有依据就不建文件夹。
     fallback = settings.seriesFallback === "" ? "" : "未分类系列";
   }
-  const display = mode === "codeSeries" || mode === "series" ? raw || fallback : canonicalGroupName(raw, fallback);
+  const display = mode === "codeSeries" ? raw || fallback : canonicalGroupName(raw, fallback, settings);
   if (!display) return "";
   return sanitizePathComponent(display, { maxLength: 80, fallback });
+}
+
+/**
+ * 解析要生成的文件夹层级（有序）。
+ * 新设置 folderGroupPath 直接给出层级列表（例如 ["studio", "series"] → 厂商\系列）；
+ * 旧设置 folderGroupBy + folderSeriesSubfolder 继续兼容，等价于 [folderGroupBy, "series"]。
+ */
+export function resolveFolderGroupLevels(settings = {}) {
+  const levels = [];
+  const add = (value) => {
+    const level = String(value || "");
+    if (!FOLDER_GROUP_LEVELS.includes(level) || levels.includes(level)) return;
+    levels.push(level);
+  };
+  const configured = Array.isArray(settings.folderGroupPath) ? settings.folderGroupPath : [];
+  for (const level of configured) add(level);
+  if (!levels.length) {
+    if (FOLDER_GROUP_MODES.includes(String(settings.folderGroupBy || "")) && settings.folderGroupBy !== "none") {
+      add(settings.folderGroupBy);
+    }
+  }
+  if (settings.folderSeriesSubfolder === true && levels.length && !levels.includes("series")) add("series");
+  return levels;
 }
 
 function samePath(left, right) {
@@ -384,7 +464,9 @@ export function buildOrganizationPlan({ row, work, settings = {} }) {
   const folderPerWork = settings.folderPerWork === true;
   const stripTitlePromotions = settings.stripTitlePromotions !== false;
   const folderGroupBy = FOLDER_GROUP_MODES.includes(String(settings.folderGroupBy || "")) ? String(settings.folderGroupBy) : "none";
-  const folderSeriesSubfolder = settings.folderSeriesSubfolder === true && folderGroupBy !== "none";
+  // 用户选定的分类层级（有序）：厂商 / 厂牌 / 作品系列 / 番号系列。
+  const folderGroupLevels = resolveFolderGroupLevels(settings);
+  const seriesLevelIndex = folderGroupLevels.indexOf("series");
   const currentDir = path.dirname(row.path);
   const partInfo = parsePartInfo(row.filename || row.path) || parsePartInfo(path.basename(row.path));
   const knownGroupKeys = knownGroupDirectoryKeys(work, settings);
@@ -396,11 +478,11 @@ export function buildOrganizationPlan({ row, work, settings = {} }) {
   }
 
   let folderName = null;
-  let seriesGroupName = folderSeriesSubfolder
+  let seriesGroupName = seriesLevelIndex >= 0
     ? resolveFolderGroupName(work, "series", { ...settings, seriesFallback: "" })
     : "";
   // 只为多个作品共用的系列建子文件夹；单部作品独有的推断名不单独成夹，避免一层无意义目录。
-  if (seriesGroupName && settings.seriesCounts && typeof settings.seriesCounts === "object") {
+  if (seriesGroupName && seriesLevelIndex > 0 && settings.seriesCounts && typeof settings.seriesCounts === "object") {
     const shared = Number(settings.seriesCounts[seriesGroupKey(seriesGroupName)] || 0);
     if (!(shared >= 2)) seriesGroupName = "";
   }
@@ -409,15 +491,22 @@ export function buildOrganizationPlan({ row, work, settings = {} }) {
   const seriesLabelMap =
     settings.seriesLabelMap && typeof settings.seriesLabelMap === "object" ? settings.seriesLabelMap : null;
   const seriesLabel =
-    folderSeriesSubfolder && folderGroupBy === "label" && seriesGroupName && seriesLabelMap
+    seriesLevelIndex > 0 && folderGroupLevels.includes("label") && seriesGroupName && seriesLabelMap
       ? String(seriesLabelMap[seriesGroupKey(seriesGroupName)] || "").trim()
       : "";
   const groupWork = seriesLabel ? { ...work, label: seriesLabel } : work;
   if (seriesLabel) addGroupAliasKeys(knownGroupKeys, seriesLabel);
-  const primaryGroupName = folderGroupBy !== "none" ? resolveFolderGroupName(groupWork, folderGroupBy, settings) : "";
-  // 系列名与上一级分组同名（如标为系列但其实等于厂牌）时不重复建一层同名目录。
-  if (seriesGroupName && groupAliasKey(seriesGroupName) === groupAliasKey(primaryGroupName)) seriesGroupName = "";
-  const groupSegments = [primaryGroupName, seriesGroupName].filter(Boolean);
+  const groupSegments = [];
+  const seenGroupKeys = new Set();
+  for (const level of folderGroupLevels) {
+    const name = level === "series" ? seriesGroupName : resolveFolderGroupName(level === "label" ? groupWork : work, level, settings);
+    if (!name) continue;
+    const key = groupAliasKey(name);
+    // 同名层级只保留第一次出现（如标为系列但其实等于厂牌），不重复建一层同名目录。
+    if (key && seenGroupKeys.has(key)) continue;
+    if (key) seenGroupKeys.add(key);
+    groupSegments.push(name);
+  }
   const groupName = groupSegments.length ? groupSegments[groupSegments.length - 1] : null;
   let targetDir = baseDir;
   if (folderPerWork) {
@@ -520,6 +609,7 @@ export function buildOrganizationPlan({ row, work, settings = {} }) {
     groupName,
     groupPath: groupSegments,
     folderGroupBy,
+    folderGroupPath: folderGroupLevels,
     part: partInfo || null,
     moveRequested: moveEnabled || folderPerWork || Boolean(groupName),
     renameRequested: renameEnabled,

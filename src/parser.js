@@ -78,7 +78,10 @@ const BITRATE_NOISE_RE = /(?:^|[\s._\-[\]()【】{}])\d{3,4}\s*(?:k|kbps)(?=$|[\
 
 // 编号候选：2~10 位字母 + 可选 -XX 段 + 1~8 位数字 + 可选字母后缀。
 // 例如 KG532、KRA081、HUNK-0123、CO-ME00038、COCODV546、FC-1901404。
-const CODE_BODY = "(?:STR8[ _-]?BOYS|[A-Za-z]{2,10}(?:[-_][A-Za-z]{1,6})?)[_-]?\\d{1,8}[A-Za-z]?";
+// TRANCE VIDEO / TRANCE MARKET 的作品编号多两段数字（TR-11-0032-01、TP-01-0011-00），
+// 需单独列出，否则只会截到 TR-11 这种两段写法。
+const TRANCE_CODE_BODY = "(?:TR|TM|TO|TX|TP)[-_]\\d{2}[-_]\\d{4}[-_]\\d{2}[A-Za-z]?";
+const CODE_BODY = `(?:${TRANCE_CODE_BODY}|(?:STR8[ _-]?BOYS|[A-Za-z]{2,10}(?:[-_][A-Za-z]{1,6})?)[_-]?\\d{1,8}[A-Za-z]?)`;
 const CODE_ONLY_RE = new RegExp(`^(?:${CODE_BODY})(?:[_-]?(?:DVD|BD|WEB))?$`, "i");
 const CODE_BRACKET_RE = new RegExp(`^[\\s\\[【(]*(${CODE_BODY})(?:[_-]?(?:DVD|BD|WEB))?[\\s\\]】)]*$`, "i");
 // 番号后可能紧接日文标题（例如 KKE0017職ハメ...），Unicode 非 ASCII 字符也视为边界。

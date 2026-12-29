@@ -22,6 +22,8 @@ import * as nsch from "./nsch.js";
 import * as onacolle from "./onacolle.js";
 import * as surugaya from "./surugaya.js";
 import * as str8boys from "./str8boys.js";
+import * as trance from "./trance_video.js";
+import * as daiichisouko from "./daiichisouko.js";
 
 const MODULES = {
   hunk_channel: hunk,
@@ -46,6 +48,8 @@ const MODULES = {
   inmu_wiki: inmu,
   boy_studio: boystudio,
   str8boys,
+  trance_video: trance,
+  daiichisouko,
   gvwiki,
   gvdb,
 };
@@ -73,6 +77,8 @@ export const PROVIDER_ORDER = [
   "inmu_wiki",
   "boy_studio",
   "str8boys",
+  "trance_video",
+  "daiichisouko",
   "gvwiki",
   "gvdb",
 ];
@@ -107,6 +113,8 @@ const PROVIDER_LOGO_FILES = Object.freeze({
   inmu_wiki: "inmu_wiki.png",
   boy_studio: "boy_studio.png",
   str8boys: "str8boys.png",
+  trance_video: "trance_video.png",
+  daiichisouko: "daiichisouko.png",
   gvwiki: "gvwiki.png",
   gvdb: "gvdb.png",
 });

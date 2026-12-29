@@ -5746,7 +5746,21 @@ function buildAboutSection() {
       "Esperinck/GVScraper",
     ),
   );
-  addRow("许可", "Apache-2.0");
+  addRow(
+    "开源协议",
+    el(
+      "a",
+      {
+        class: "about-link",
+        href: "https://github.com/Esperinck/GVScraper/blob/main/LICENSE",
+        target: "_blank",
+        rel: "noopener noreferrer",
+        title: "GNU General Public License v3.0",
+      },
+      svgIcon("external"),
+      "GPL-3.0",
+    ),
+  );
   body.appendChild(list);
   section.appendChild(body);
   return section;

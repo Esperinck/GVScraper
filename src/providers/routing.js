@@ -1,8 +1,8 @@
-import { cleanCode, codeParts, codePrefixVariants, isCodeLike } from "../codes.js";
+﻿import { cleanCode, codeParts, codePrefixVariants, isCodeLike } from "../codes.js";
 import { hasSeriesVolume } from "../parser.js";
 
 // KO VIDEO 现行子厂牌前缀（实测 ko-video.com 各 label 页）+ 已知旧番号前缀。
-const KO_PREFIXES = [
+export const KO_PREFIXES = [
   "KG", "KGS", "KRA", "KBEA", "KERO", "KBUM", "KKUR", "KSUI", "KSF", "KPAN",
   "KLIN", "KJO", "KDPN", "KXB", "KDE", "KDG", "KIND", "KSST", "KGD", "KMD",
   "KXXX", "KZER", "KKE", "KEA",

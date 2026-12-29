@@ -29,6 +29,7 @@ export const DEFAULT_SETTINGS = {
     hunk_channel: { enabled: true },
     games_video: { enabled: true },
     acceed_official: { enabled: true },
+    achilles_matrix: { enabled: true },
     coat_official: { enabled: true },
     // 官网商店 HTTPS 证书过期，当前匿名不可达；保留适配器，默认关闭，证书恢复后可手动开启。
     japan_pictures: { enabled: false },

@@ -1,4 +1,5 @@
 import * as acceed from "./acceed.js";
+import * as achillesmatrix from "./achilles_matrix.js";
 import * as bravo from "./bravo.js";
 import * as boystudio from "./boystudio.js";
 import * as coat from "./coat.js";
@@ -29,6 +30,7 @@ const MODULES = {
   hunk_channel: hunk,
   games_video: gamesvideo,
   acceed_official: acceed,
+  achilles_matrix: achillesmatrix,
   coat_official: coat,
   japan_pictures: japanpictures,
   field1,
@@ -58,6 +60,7 @@ export const PROVIDER_ORDER = [
   "hunk_channel",
   "games_video",
   "acceed_official",
+  "achilles_matrix",
   "coat_official",
   "japan_pictures",
   "field1",
@@ -94,6 +97,7 @@ const PROVIDER_LOGO_FILES = Object.freeze({
   hunk_channel: "hunk_channel.png",
   games_video: "games_video.png",
   acceed_official: "acceed_official.png",
+  achilles_matrix: "achilles_matrix.png",
   coat_official: "coat_official.png",
   japan_pictures: "japan_pictures.png",
   field1: "field1.png",

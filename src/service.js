@@ -788,8 +788,40 @@ export class Service {
   _localizeWork(work) {
     if (!work) return work;
     const clean = sanitizeWorkImages(work);
-    if (!this._localizeTagsEnabled()) return clean;
-    return localizeWorkTags(clean);
+    const localized = this._localizeTagsEnabled() ? localizeWorkTags(clean) : clean;
+    return this._attachActorImages(localized);
+  }
+
+  /** 演员名 → 头像地址（来自 actor_images 表，按表内容变化自动刷新缓存）。 */
+  _actorImageMap() {
+    const stats = this.store.db.prepare("SELECT COUNT(*) AS n, MAX(updated_at) AS t FROM actor_images").get();
+    const key = `${stats?.n || 0}|${stats?.t || ""}`;
+    if (this._actorImageCache && this._actorImageCache.key === key) return this._actorImageCache.map;
+    const map = new Map();
+    for (const row of this.store.db.prepare("SELECT name, avatar_url FROM actor_images").all()) {
+      const name = String(row.name || "").trim();
+      const url = String(row.avatar_url || "").trim();
+      if (name && url && !map.has(name)) map.set(name, url);
+    }
+    this._actorImageCache = { key, map };
+    return map;
+  }
+
+  /** 给作品演员补上 thumb（刮到的演员海报），写 NFO 时进 <actor><thumb>。 */
+  _attachActorImages(work) {
+    if (!work || !Array.isArray(work.actors) || !work.actors.length) return work;
+    const map = this._actorImageMap();
+    if (!map.size) return work;
+    let changed = false;
+    const actors = work.actors.map((actor) => {
+      const name = typeof actor === "string" ? actor : actor?.name || "";
+      const thumb = map.get(String(name).trim()) || "";
+      if (!thumb) return actor;
+      if (actor && typeof actor === "object" && actor.thumb === thumb) return actor;
+      changed = true;
+      return { ...(actor && typeof actor === "object" ? actor : { name: String(name).trim() }), thumb };
+    });
+    return changed ? { ...work, actors } : work;
   }
 
   _localizeCandidate(candidate) {
@@ -2050,6 +2082,94 @@ export class Service {
         : `NFO 标签同步完成：更新 ${result.updated}，未变化 ${result.unchanged}，跳过 ${result.skipped}，失败 ${result.failed}`;
       const summary = { total: result.total, updated: result.updated, unchanged: result.unchanged, skipped: result.skipped, failed: result.failed };
       this.store.addOperation("nfo_sync", j.message, null, summary);
+      return summary;
+    });
+    return this._publicJob(job);
+  }
+
+  /**
+   * 刮削演员海报：从 GVDB 演员卡抓演员头像（只有 GVDB 有），写入 actor_images 表；
+   * 之后作品读取与写 NFO 时自动带上 <actor><thumb>。
+   */
+  startActorImageScrape({ force = false } = {}) {
+    const names = (() => {
+      const set = new Set();
+      for (const row of this.store.db.prepare("SELECT actors_json FROM works").all()) {
+        for (const actor of safeJsonArray(row.actors_json)) {
+          const name = typeof actor === "string" ? actor : actor?.name;
+          const text = String(name || "").trim();
+          if (text) set.add(text);
+        }
+      }
+      return [...set];
+    })();
+    const job = this._newJob("actor", "准备刮削演员海报（GVDB）…");
+    this._enqueue(job, async (j) => {
+      const existing = new Set(
+        this.store.db.prepare("SELECT name FROM actor_images").all().map((row) => String(row.name)),
+      );
+      const targets = force ? names : names.filter((name) => !existing.has(name));
+      j.total = targets.length;
+      if (!targets.length) {
+        j.message = names.length ? "所有演员都已有海报，无需刮削。" : "作品库里还没有演员。";
+        this.store.addOperation("actor_images", j.message, null, { total: 0 });
+        return { total: 0, succeeded: 0, noResult: 0, failed: 0 };
+      }
+      const settings = this.getSettings();
+      const provider = this.createProvider("gvdb", {
+        delayMs: settings.requestDelayMs,
+        fetchImpl: this.fetchImpl,
+        cache: this._providerCache("gvdb"),
+      });
+      if (typeof provider.findActorAvatar !== "function") {
+        throw new Error("当前 GVDB 来源不支持演员海报刮削");
+      }
+      const upsert = this.store.db.prepare(
+        `INSERT INTO actor_images (name, source, source_url, avatar_url, updated_at) VALUES (?, 'gvdb', ?, ?, ?)
+         ON CONFLICT(name) DO UPDATE SET source = excluded.source, source_url = excluded.source_url,
+           avatar_url = excluded.avatar_url, updated_at = excluded.updated_at`,
+      );
+      let succeeded = 0;
+      let noResult = 0;
+      let failed = 0;
+      const errors = [];
+      j.message = `正在从 GVDB 刮削演员海报（共 ${targets.length} 人）…`;
+      for (const name of targets) {
+        if (j.cancelRequested) break;
+        j.current = name;
+        try {
+          const hit = await provider.findActorAvatar(name);
+          if (hit && hit.avatarUrl) {
+            upsert.run(name, hit.url || "", hit.avatarUrl, nowIso());
+            succeeded += 1;
+            j.succeeded = succeeded;
+          } else {
+            noResult += 1;
+            j.noResult = noResult;
+            // 记一条空头像，避免每次刮削都反复查询同一个找不到头像的演员（force 可强制重试）。
+            upsert.run(name, "", "", nowIso());
+          }
+        } catch (error) {
+          failed += 1;
+          j.failed = failed;
+          if (errors.length < 50) errors.push(`${name}：${error.message || error}`);
+          this._markProviderFailure("gvdb", error);
+          if (this._providerCooldownActive("gvdb")) {
+            j.message = "GVDB 暂时限流或有人机校验，已中止演员海报刮削";
+            break;
+          }
+        }
+        j.processed += 1;
+        j.message = `正在从 GVDB 刮削演员海报（${j.processed}/${targets.length}）…`;
+      }
+      if (errors.length) {
+        j.errors.push(...errors.map((message) => ({ fileId: null, filename: null, message })));
+      }
+      j.message = j.cancelRequested
+        ? `演员海报刮削已取消：成功 ${succeeded}，无结果 ${noResult}，失败 ${failed}`
+        : `演员海报刮削完成：成功 ${succeeded}，无结果 ${noResult}，失败 ${failed}`;
+      const summary = { total: targets.length, succeeded, noResult, failed };
+      this.store.addOperation("actor_images", j.message, null, summary);
       return summary;
     });
     return this._publicJob(job);

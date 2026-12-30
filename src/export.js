@@ -40,20 +40,28 @@ export function buildNfo(work, { posterFilename = null, fanartFilename = null } 
     `  <sorttitle>${xmlSafe(`${preferredCode} ${work.title || ""}`.trim())}</sorttitle>`,
     `  <plot>${xmlSafe(work.plot || "")}</plot>`,
   ];
-  if (work.releaseDate) lines.push(`  <releasedate>${xmlSafe(work.releaseDate)}</releasedate>`);
+  if (work.releaseDate) {
+    // Kodi 认 <releasedate>，Emby 主要认 <premiered>，两边都写。
+    lines.push(`  <releasedate>${xmlSafe(work.releaseDate)}</releasedate>`);
+    lines.push(`  <premiered>${xmlSafe(work.releaseDate)}</premiered>`);
+  }
   if (Number.isFinite(Number(work.runtime)) && work.runtime !== null) {
     lines.push(`  <runtime>${Number(work.runtime)}</runtime>`);
   }
   if (work.studio) lines.push(`  <studio>${xmlSafe(work.studio)}</studio>`);
   if (work.label) lines.push(`  <label>${xmlSafe(work.label)}</label>`);
-  if (work.series) {
-    lines.push("  <set>", `    <name>${xmlSafe(work.series)}</name>`, "  </set>");
+  const seriesName = String(work.series ?? "").trim();
+  if (seriesName && seriesName !== "-") {
+    lines.push("  <set>", `    <name>${xmlSafe(seriesName)}</name>`, "  </set>");
   }
   if (work.director) lines.push(`  <director>${xmlSafe(work.director)}</director>`);
   for (const actor of work.actors || []) {
     const name = actorName(actor).trim();
     if (!name) continue;
-    lines.push("  <actor>", `    <name>${xmlSafe(name)}</name>`, "    <type>Actor</type>", "  </actor>");
+    const thumb = typeof actor === "object" && actor ? String(actor.thumb || "").trim() : "";
+    lines.push("  <actor>", `    <name>${xmlSafe(name)}</name>`);
+    if (thumb) lines.push(`    <thumb>${xmlSafe(thumb)}</thumb>`);
+    lines.push("    <type>Actor</type>", "  </actor>");
   }
   for (const tag of work.tags || []) {
     const name = String(tag || "").trim();

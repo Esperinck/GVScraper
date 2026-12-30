@@ -94,6 +94,15 @@ CREATE TABLE IF NOT EXISTS operations (
 );
 
 CREATE INDEX IF NOT EXISTS idx_operations_created ON operations(created_at);
+
+-- 演员海报（头像）：从 GVDB 演员卡刮到的缩略图地址，按演员名存一条，供 NFO 的 actor/thumb 使用。
+CREATE TABLE IF NOT EXISTS actor_images (
+  name TEXT PRIMARY KEY,
+  source TEXT,
+  source_url TEXT,
+  avatar_url TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 `;
 
 export function nowIso() {

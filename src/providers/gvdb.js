@@ -335,12 +335,20 @@ function parseSearchCards(html, baseHref) {
     const name = extractActorName(summaryText);
     if (!name) continue;
     const avatarMatch = /<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i.exec(inner);
+    let avatarUrl = "";
+    if (avatarMatch) {
+      try {
+        avatarUrl = new URL(avatarMatch[1], baseHref).href;
+      } catch {
+        avatarUrl = "";
+      }
+    }
     cards.push({
       id,
       name,
       summaryText,
       // 演员头像只作线索记录，绝不作为作品 coverUrl。
-      avatarUrl: avatarMatch ? avatarMatch[1] : "",
+      avatarUrl,
       url: new URL(`${id}/`, baseHref).href,
     });
   }
@@ -936,6 +944,32 @@ export function createProvider(options = {}) {
     },
     async fetchDetail(ref) {
       return enqueue(() => fetchDetailInternal(ref));
+    },
+    /**
+     * 按演员名找 GVDB 演员卡上的头像缩略图（用于「刮削演员海报」）。
+     * 只认名字能对上的演员卡；找不到返回 null。返回的地址是演员头像，不是作品封面。
+     */
+    async findActorAvatar(name) {
+      const query = name === undefined || name === null ? "" : String(name).replace(/\s+/g, " ").trim();
+      if (!query) return null;
+      return enqueue(async () => {
+        const cards = await loadAllSearchCards(query);
+        let best = null;
+        for (const card of cards) {
+          if (!card.avatarUrl) continue;
+          const score = actorNameScore(card.name, query);
+          if (score <= 0) continue;
+          if (!best || score > best.score) best = { card, score };
+        }
+        if (!best) return null;
+        return {
+          name: best.card.name,
+          id: best.card.id,
+          avatarUrl: best.card.avatarUrl,
+          url: best.card.url,
+          score: best.score,
+        };
+      });
     },
   };
 }

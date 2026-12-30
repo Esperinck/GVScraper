@@ -23,7 +23,14 @@ import { PoliteHttp } from "./http.js";
 import { chooseDefaultCandidate, dedupeCandidates, rankCandidates, scoreCandidate } from "./match.js";
 import { enrichCandidate, isSameWork } from "./merge.js";
 import { FOLDER_GROUP_LEVELS, FOLDER_GROUP_MODES, buildOrganizationPlan, resolveFolderGroupName, seriesGroupKey } from "./organize.js";
-import { cleanSearchTitle, parseFilename, titleSearchVariants } from "./parser.js";
+import {
+  cleanSearchTitle,
+  inferSeriesName,
+  normalizeTitleForCompare,
+  parseFilename,
+  planSeriesTitle,
+  titleSearchVariants,
+} from "./parser.js";
 import { probeDurationSeconds } from "./duration.js";
 import { localizeCandidateTags, localizeWorkTags } from "./localize.js";
 import { isPlaceholderImageUrl, normalizeImageContentType, sanitizeWorkImages } from "./images.js";
@@ -2409,6 +2416,57 @@ export class Service {
       };
     });
     return { total, works };
+  }
+
+  /**
+   * 统一系列作品标题格式：把不同来源的写法（「美尻犯XXIII」「美尻犯 XXIV」「生撮り8」
+   * 「【Secret Film】 生撮り 8 -欲情少年密撮-」「CLIMAX VIII」）统一成「系列名 卷号」（阿拉伯数字）。
+   * 只在能确认「系列名 + 卷号」时改标题，其它作品保持不动。
+   * dryRun=true 只返回将要改动的清单，不写库。
+   */
+  normalizeSeriesTitles({ dryRun = false } = {}) {
+    const rows = this.store.db.prepare("SELECT id, source, code, title, series FROM works ORDER BY id").all();
+    const inferredCounts = new Map();
+    for (const row of rows) {
+      const inferred = inferSeriesName(row.title || "");
+      if (!inferred) continue;
+      const key = normalizeTitleForCompare(inferred);
+      if (key) inferredCounts.set(key, (inferredCounts.get(key) || 0) + 1);
+    }
+    const items = [];
+    for (const row of rows) {
+      const plan = planSeriesTitle(row.title || "", row.series || "", { inferredCounts });
+      if (!plan) continue;
+      items.push({
+        id: row.id,
+        source: row.source || "",
+        code: row.code || "",
+        before: row.title,
+        after: plan.title,
+        series: plan.series,
+        volume: plan.volume,
+        inferred: plan.inferred,
+      });
+    }
+    if (!dryRun && items.length) {
+      const now = nowIso();
+      const update = this.store.db.prepare("UPDATE works SET title = ?, updated_at = ? WHERE id = ?");
+      this.store.transaction(() => {
+        for (const item of items) update.run(item.after, now, item.id);
+      });
+      this.store.addOperation(
+        "series-normalize",
+        `统一系列命名：${items.length} 部作品的标题改为「系列名 卷号」`,
+        null,
+        { changed: items.length },
+      );
+    }
+    return {
+      total: rows.length,
+      changed: items.length,
+      dryRun: Boolean(dryRun),
+      items: items.slice(0, 200),
+    };
   }
 
   dashboard() {

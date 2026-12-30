@@ -685,6 +685,112 @@ export function inferSeriesName(title) {
   return [...text].length >= 2 ? text : "";
 }
 
+function compactForSeries(value) {
+  return String(value ?? "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/\s+/g, "");
+}
+
+function trimSeriesDecoration(value) {
+  return String(value ?? "")
+    .replace(/[\s\u3000]+$/g, "")
+    .replace(/[〜～~・…\-–—:：]+$/g, "")
+    .trim();
+}
+
+/**
+ * 标题里「系列名」之后紧跟的卷号（阿拉伯数字 / 罗马数字 / 汉字数字）。
+ * 只在系列名完整出现在标题开头、且卷号是一个独立记号时返回数字，否则返回 0。
+ */
+function volumeAfterSeries(title, series) {
+  let text = String(title ?? "").normalize("NFKC").trim();
+  for (let i = 0; i < 3; i += 1) {
+    const next = text.replace(/^\s*(?:【[^】]*】|\[[^\]]*\]|\([^)]*\))\s*/, "");
+    if (!next || next === text) break;
+    text = next;
+  }
+  const seriesKey = compactForSeries(series);
+  if (!seriesKey) return 0;
+  let acc = 0;
+  let index = 0;
+  while (index < text.length && acc < seriesKey.length) {
+    acc += compactForSeries(text[index]).length;
+    index += 1;
+  }
+  if (acc !== seriesKey.length) return 0;
+  const head = text.slice(0, index);
+  if (compactForSeries(head) !== seriesKey) return 0;
+  const restRaw = text.slice(index);
+  const rest = restRaw.replace(/^[\s\-_:：]+/, "");
+  if (!rest) return 0;
+  // 系列名以拉丁字母结尾时，若后面直接接拉丁字母/数字（如 MAX 被拆成 MA + X），不当作卷号。
+  const lastSeriesChar = [...head.trim()].pop() || "";
+  const firstRestChar = restRaw[0] || "";
+  if (/[A-Za-z]/.test(lastSeriesChar) && /[A-Za-z0-9]/.test(firstRestChar)) return 0;
+
+  let match = /^(?:第\s*)?([0-9]{1,4})(?![0-9A-Za-z])/.exec(rest);
+  if (match) {
+    const value = Number(match[1]);
+    if (value > 0) return value;
+  }
+  match = /^(?:第\s*)?([IVXLCDMivxlcdm]+)(?![A-Za-z])/.exec(rest);
+  if (match && ROMAN_NUMERAL_RE.test(match[1].toUpperCase())) {
+    const value = romanToArabic(match[1].toUpperCase());
+    if (value > 0) return value;
+  }
+  match = /^(?:第\s*)?([〇零一二三四五六七八九十百千万億壱弐参]+)/.exec(rest);
+  if (match) {
+    const after = rest.slice(match[0].length);
+    // 汉字数字后面必须是分隔符/章节单位/结束，避免把「玖生」这类人名首字当成第 9 卷。
+    if (!after || /^[\s!-/:-@\[-`{-~、。・]|^[章話巻部集編篇回弾]/.test(after)) {
+      const value = Number(kanjiNumeralToArabic(match[1]));
+      if (value > 0) return value;
+    }
+  }
+  return 0;
+}
+
+/**
+ * 统一系列作品标题格式：把不同来源的写法（「美尻犯XXIII」「美尻犯 XXIV」「生撮り8」
+ * 「【Secret Film】 生撮り 8 -欲情少年密撮-」「CLIMAX VIII」）统一成「系列名 卷号」（阿拉伯数字）。
+ * - 有 series 字段时按它匹配；没有时用 inferSeriesName 推断，并要求 inferredCounts 里该系列
+ *   至少出现两次（或标题本身带卷号）才处理，避免把整句标题误当系列名。
+ * - 无法确认「系列名 + 卷号」时返回 null，保持原标题不动。
+ * @param {string} rawTitle 作品原标题
+ * @param {string} rawSeries 来源给的系列名（可为空/“-”）
+ * @param {{inferredCounts?: Map<string, number>}} [options]
+ * @returns {{series: string, volume: number, title: string, inferred: boolean}|null}
+ */
+export function planSeriesTitle(rawTitle, rawSeries = "", options = {}) {
+  const title = String(rawTitle ?? "").trim();
+  if (!title) return null;
+  const declared = trimSeriesDecoration(String(rawSeries ?? "").trim().normalize("NFKC"));
+  const candidates = [];
+  if (declared && declared !== "-") candidates.push({ series: declared, inferred: false });
+  const inferredSeries = trimSeriesDecoration(inferSeriesName(title));
+  if (inferredSeries && inferredSeries !== declared) candidates.push({ series: inferredSeries, inferred: true });
+  for (const candidate of candidates) {
+    const series = candidate.series;
+    if (!series || [...series].length < 2) continue;
+    if (candidate.inferred) {
+      if ([...series].length > 20) continue;
+      if (/[!?！？。、，,]/.test(series)) continue;
+      const volumeMarked = hasSeriesVolume(title);
+      const counts = options && options.inferredCounts;
+      const shared =
+        counts && typeof counts.get === "function" && (Number(counts.get(normalizeTitleForCompare(series))) || 0) >= 2;
+      if (!volumeMarked && !shared) continue;
+    }
+    const volume = volumeAfterSeries(title, series);
+    if (!volume) continue;
+    const nextTitle = `${series} ${volume}`;
+    if (nextTitle === title) continue;
+    return { series, volume, title: nextTitle, inferred: candidate.inferred };
+  }
+  return null;
+}
+
 export function bigrams(text) {
   const chars = [...String(text || "")];
   const result = new Map();

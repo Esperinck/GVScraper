@@ -182,8 +182,9 @@ const state = {
   pickingMoveDir: false,
   directoryPicker: null,
   batchDockOpen: false,
-    coverRetrySubmitting: false,
-    nfoSyncSubmitting: false,
+  coverRetrySubmitting: false,
+  nfoSyncSubmitting: false,
+  seriesNormalizeSubmitting: false,
   works: { items: [], total: 0, limit: WORKS_LIMIT, loading: true, loaded: false, error: null, showSkeleton: true, q: "", page: 1, key: null },
   worksAbort: null,
   settings: { data: null, providers: [], groups: [], loading: false, loaded: false, error: null },
@@ -4729,6 +4730,15 @@ function renderWorksView() {
       disabled: state.nfoSyncSubmitting,
       title: "把已应用影片 NFO 中的 <genre> 标签重写为当前中文译文，供其它影视软件导入",
     }),
+    makeButton({
+      label: state.seriesNormalizeSubmitting ? "正在读取…" : "统一系列命名",
+      action: "normalize-series-titles",
+      icon: state.seriesNormalizeSubmitting ? "" : "layers",
+      variant: "soft",
+      size: "sm",
+      disabled: state.seriesNormalizeSubmitting,
+      title: "把同一系列作品的标题统一成「系列名 卷号」（阿拉伯数字），消除不同来源的写法差异",
+    }),
     makeButton({ label: "刷新", action: "refresh-works", icon: "refresh", variant: "ghost", size: "sm" }),
   );
   root.appendChild(toolbar);
@@ -4803,6 +4813,40 @@ async function syncNfoTags() {
     toast(`启动 NFO 标签同步失败：${errorMessage(error)}`, "error");
   } finally {
     state.nfoSyncSubmitting = false;
+    if (state.view === "works") renderWorksView();
+  }
+}
+
+async function normalizeSeriesTitles() {
+  if (state.seriesNormalizeSubmitting) return;
+  state.seriesNormalizeSubmitting = true;
+  if (state.view === "works") renderWorksView();
+  try {
+    const data = await api("/api/works/normalize-series", { method: "POST", body: { dryRun: true }, timeoutMs: 30000 });
+    const changed = Number(data?.changed) || 0;
+    const items = asArray(data?.items);
+    if (!changed) {
+      toast("没有需要统一标题的系列作品。", "info");
+      return;
+    }
+    const preview = items
+      .slice(0, 12)
+      .map((item) => `${asText(item.before)} → ${asText(item.after)}`)
+      .join("\n");
+    const more = changed > 12 ? `\n…… 其余 ${changed - 12} 部同理` : "";
+    openModal({
+      type: "confirm",
+      kind: "normalize-series-titles",
+      title: "统一系列作品命名格式",
+      message: `将把 ${changed} 部系列作品的标题统一成「系列名 卷号」（阿拉伯数字），例如：\n${preview}${more}\n\n只改作品库里的标题；已写入的 NFO 不会自动重写，需要时重新应用对应文件。`,
+      confirmLabel: `统一 ${changed} 部`,
+      busy: false,
+      error: null,
+    });
+  } catch (error) {
+    toast(`读取待统一的系列作品失败：${errorMessage(error)}`, "error");
+  } finally {
+    state.seriesNormalizeSubmitting = false;
     if (state.view === "works") renderWorksView();
   }
 }
@@ -6985,6 +7029,29 @@ async function confirmModalAction() {
     closeModal();
     return;
   }
+  if (m.kind === "normalize-series-titles") {
+    m.busy = true;
+    m.error = null;
+    renderModal();
+    try {
+      const data = await api("/api/works/normalize-series", { method: "POST", body: { dryRun: false }, timeoutMs: 60000 });
+      state.modal = null;
+      state.modalRendered = false;
+      state.lastFocusBeforeModal = null;
+      renderModal();
+      toast(`已统一 ${Number(data?.changed) || 0} 部作品标题。`, "success");
+      scheduleMutationRefresh();
+      if (state.view === "works") loadWorks({ showSkeleton: true });
+    } catch (error) {
+      if (state.modal && state.modal.kind === "normalize-series-titles") {
+        state.modal.busy = false;
+        state.modal.error = errorMessage(error, "统一系列命名失败");
+        renderModal();
+      }
+      toast(`统一系列命名失败：${errorMessage(error)}`, "error");
+    }
+    return;
+  }
   if (m.kind === "cleanup-orphans") {
     m.busy = true;
     m.error = null;
@@ -7290,6 +7357,9 @@ function onViewClick(event) {
       break;
     case "sync-nfo-tags":
       syncNfoTags();
+      break;
+    case "normalize-series-titles":
+      normalizeSeriesTitles();
       break;
     case "clear-works-search":
       clearWorksSearch();

@@ -432,6 +432,9 @@ export function createApp({ dataDir, lanAccess: lanAccessForced = false } = {}) 
         }),
       );
     }
+    if (method === "POST" && pathname === "/api/works/normalize-series") {
+      return sendJson(res, 200, service.normalizeSeriesTitles({ dryRun: Boolean(body && body.dryRun) }));
+    }
     if (method === "GET" && pathname === "/api/jobs") {
       return sendJson(res, 200, { jobs: service.listJobs(url.searchParams.get("limit") || 20) });
     }

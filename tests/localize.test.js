@@ -165,3 +165,14 @@ test("品牌・系列名保持原文，不做汉化", () => {
     assert.equal(localizeTag(name), name);
   }
 });
+
+test("标签补充汉化：检查后新增的常见日文标签", () => {
+  assert.equal(localizeTag("覗き見"), "偷窥");
+  assert.equal(localizeTag("ガッカリ"), "失望");
+  assert.equal(localizeTag("ロッカールーム"), "更衣室");
+  assert.equal(localizeTag("レ●プ"), "强奸");
+  assert.equal(localizeTag("FREEZEシリーズ"), "FREEZE 系列");
+  assert.equal(localizeTag("自宅"), "家中");
+  assert.equal(localizeTag("放尿"), "排尿");
+  assert.equal(localizeTag("猥褻24時"), "猥褻24時", "系列名保持原文");
+});

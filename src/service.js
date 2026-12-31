@@ -104,6 +104,18 @@ function isJunkFileName(name) {
   // macOS 的 AppleDouble 资源分支（._xxx）与带 CR 的 Icon 文件
   return lower.startsWith("._") || lower === "icon\r";
 }
+
+/** .actors 目录里的演员头像文件名（Emby 按 NFO 里的演员名匹配，只清掉路径非法字符）。 */
+function actorArtworkFilename(name) {
+  const raw = String(name ?? "").normalize("NFC").trim();
+  if (!raw) return "";
+  const safe = raw
+    .replace(/[\u0000-\u001F\u007F<>:"/\\|?*]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/[. ]+$/g, "")
+    .trim();
+  return safe || "";
+}
 const PROVIDER_CACHE_MAX_ENTRIES = 500;
 const CUSTOM_COVER_MIME_EXT = {
   "image/jpeg": ".jpg",
@@ -1077,7 +1089,7 @@ export class Service {
         }
       }
       if (row.fanart_written && row.fanart_path) fanartFilename = path.basename(row.fanart_path);
-      nfoPreview = buildNfo(work, { posterFilename, fanartFilename });
+      nfoPreview = buildNfo(work, { posterFilename, fanartFilename, groupSettings: this.getOrganizationSettings() });
     }
     return { file, candidates, work, nfoPreview };
   }
@@ -2222,6 +2234,108 @@ export class Service {
         : `演员海报刮削完成：成功 ${succeeded}，无结果 ${noResult}，失败 ${failed}`;
       const summary = { total: targets.length, succeeded, noResult, failed };
       this.store.addOperation("actor_images", j.message, null, summary);
+      return summary;
+    });
+    return this._publicJob(job);
+  }
+
+  /**
+   * 把已刮到的演员头像写入每个影片所在目录的 .actors/<演员名>.jpg（Emby 4.8+ 本地演员头像约定）。
+   * 只为「已应用且写过 NFO」的文件写，演员必须有刮到的头像；目标文件已存在且非 force 时跳过。
+   */
+  startActorArtworkExport({ force = false } = {}) {
+    const job = this._newJob("actorart", "准备写入演员头像到 .actors…");
+    this._enqueue(job, async (j) => {
+      const rows = this.store.db
+        .prepare(
+          `SELECT id, path, matched_work_id FROM files
+           WHERE matched_work_id IS NOT NULL AND match_status = 'applied' AND nfo_written = 1
+           ORDER BY id`,
+        )
+        .all();
+      const map = this._actorImageMap();
+      const plans = [];
+      const seenTargets = new Set();
+      if (map.size) {
+        for (const row of rows) {
+          const work = this.store.getWork(row.matched_work_id);
+          if (!work) continue;
+          const dir = path.dirname(row.path);
+          for (const actor of work.actors || []) {
+            const name = typeof actor === "string" ? actor : actor?.name || "";
+            const trimmed = String(name).trim();
+            if (!trimmed) continue;
+            const url = map.get(trimmed);
+            if (!url) continue;
+            const filename = actorArtworkFilename(trimmed);
+            if (!filename) continue;
+            const target = path.join(dir, ".actors", `${filename}.jpg`);
+            const key = fsPathKey(target);
+            if (seenTargets.has(key)) continue;
+            seenTargets.add(key);
+            plans.push({ target, url });
+          }
+        }
+      }
+      j.total = plans.length;
+      if (!plans.length) {
+        j.message = map.size
+          ? "没有可写入的演员头像（影片没有头像或演员名对不上）。"
+          : "还没有刮到演员头像，请先执行「刮削演员海报」。";
+        this.store.addOperation("actor_artwork", j.message, null, { total: 0 });
+        return { total: 0, succeeded: 0, skipped: 0, failed: 0 };
+      }
+      let succeeded = 0;
+      let skipped = 0;
+      let failed = 0;
+      const errors = [];
+      const downloaded = new Map();
+      j.message = `正在写入演员头像 .actors（共 ${plans.length} 个）…`;
+      for (const plan of plans) {
+        if (j.cancelRequested) break;
+        j.current = plan.target;
+        try {
+          if (!force && fs.existsSync(plan.target)) {
+            skipped += 1;
+            j.skipped = skipped;
+          } else {
+            let buffer = downloaded.get(plan.url) || null;
+            if (!buffer) {
+              const result = await this.http.buffer(plan.url, {
+                maxBytes: 8 * 1024 * 1024,
+                headers: {
+                  Referer: `${new URL(plan.url).origin}/`,
+                  Accept: "image/avif,image/webp,image/*,*/*;q=0.8",
+                },
+              });
+              const type = normalizeImageContentType(result.contentType, result.buffer);
+              if (!type.startsWith("image/") || type === "image/svg+xml") {
+                throw new Error(`返回内容不是受支持的图片 (${type || "unknown"})`);
+              }
+              buffer = result.buffer;
+              downloaded.set(plan.url, buffer);
+            }
+            await fsp.mkdir(path.dirname(plan.target), { recursive: true });
+            await fsp.writeFile(plan.target, buffer);
+            succeeded += 1;
+            j.succeeded = succeeded;
+          }
+        } catch (error) {
+          failed += 1;
+          j.failed = failed;
+          if (errors.length < 50) {
+            errors.push({ fileId: null, filename: plan.target, message: `写入演员头像失败：${error.message || error}` });
+          }
+        }
+        j.processed += 1;
+        j.message = `正在写入演员头像 .actors（${j.processed}/${j.total}）…`;
+      }
+      if (errors.length) j.errors.push(...errors);
+      j.message = j.cancelRequested
+        ? `演员头像 .actors 导出已取消：写入 ${succeeded}，跳过 ${skipped}，失败 ${failed}`
+        : `演员头像 .actors 导出完成：写入 ${succeeded}，跳过 ${skipped}，失败 ${failed}`;
+      const summary = { total: plans.length, succeeded, skipped, failed, errors };
+      this.store.addOperation("actor_artwork", j.message, null, summary);
       return summary;
     });
     return this._publicJob(job);

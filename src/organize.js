@@ -303,6 +303,16 @@ function canonicalGroupName(value, fallback, settings = {}) {
 
 const ACCEED_GROUP_PREFIXES = new Set(["ACSM", "ACST", "ACD", "OCON"]);
 
+/**
+ * 厂商/厂牌名称去重归一：同一家公司的多种写法（KO-VIDEO / KO / KO COMPANY / KOカンパニー…）
+ * 统一成同一个显示名，供 NFO 的 <studio> / <label> 使用。
+ */
+export function canonicalGroupLabel(value, settings = {}) {
+  const raw = normalizeGroupText(value);
+  if (!raw) return "";
+  return canonicalGroupName(raw, "", settings);
+}
+
 // 系列名末尾常见的装饰符号（「スペルマバイオレンス 〜」这类抓取残留）不作为系列名的一部分。
 function trimSeriesDecoration(value) {
   return String(value ?? "")

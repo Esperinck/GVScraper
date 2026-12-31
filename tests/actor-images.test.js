@@ -8,6 +8,7 @@ import path from "node:path";
 import { createApp } from "../src/app.js";
 import { createProvider } from "../src/providers/gvdb.js";
 import { buildNfo } from "../src/export.js";
+import { nowIso } from "../src/db.js";
 
 const SEARCH_HTML = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
 <article id="post-117855">
@@ -152,6 +153,57 @@ test("HTTP API：POST /api/actors/scrape 返回演员海报刮削任务", async 
     assert.ok(data.job && data.job.type === "actor");
   } finally {
     server.close();
+    app.close();
+    await fsp.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test("导出演员头像：写入影片目录 .actors/<演员名>.jpg，已存在时跳过", async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gvscraper-actor-artwork-"));
+  const mediaDir = path.join(tmp, "media");
+  await fsp.mkdir(mediaDir, { recursive: true });
+  await fsp.writeFile(path.join(mediaDir, "T-001.mp4"), "demo");
+  const app = createApp({ dataDir: path.join(tmp, "data") });
+  try {
+    const root = await app.service.addRoot(mediaDir);
+    const scanJob = app.service.startScan(root.id);
+    for (;;) {
+      const j = app.service.getJob(scanJob.id);
+      if (["done", "failed"].includes(j.status)) break;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    const file = app.service.listFiles({}).files[0];
+    const workId = app.service.store.upsertWork(
+      { source: "gvwiki", externalId: "art1", code: "T-001", title: "T", actors: [{ name: "水沢理央" }, { name: "无图演员" }] },
+      "GV WiKi",
+    );
+    app.service.store.db
+      .prepare("INSERT INTO actor_images (name, source, source_url, avatar_url, updated_at) VALUES (?, 'gvdb', '', ?, ?)")
+      .run("水沢理央", "https://md.gvdb.org/wp-content/uploads/2023/02/117855_50.jpg", nowIso());
+    app.service.store.db
+      .prepare("UPDATE files SET matched_work_id = ?, match_status = 'applied', nfo_written = 1 WHERE id = ?")
+      .run(workId, file.id);
+    app.service.http.buffer = async () => ({ buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]), contentType: "image/jpeg" });
+
+    const waitJob = async (jobId) => {
+      for (;;) {
+        const j = app.service.getJob(jobId);
+        if (["done", "failed", "cancelled"].includes(j.status)) return j;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    };
+    const done = await waitJob(app.service.startActorArtworkExport().id);
+    assert.equal(done.status, "done");
+    assert.equal(done.result.succeeded, 1);
+    assert.equal(done.result.total, 1);
+    const target = path.join(mediaDir, ".actors", "水沢理央.jpg");
+    assert.ok(fs.existsSync(target), "应在影片目录写 .actors/<演员名>.jpg");
+    assert.deepEqual([...fs.readFileSync(target)], [0xff, 0xd8, 0xff, 0xd9]);
+
+    const again = await waitJob(app.service.startActorArtworkExport().id);
+    assert.equal(again.result.succeeded, 0);
+    assert.equal(again.result.skipped, 1);
+  } finally {
     app.close();
     await fsp.rm(tmp, { recursive: true, force: true });
   }

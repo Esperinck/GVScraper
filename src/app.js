@@ -364,6 +364,9 @@ export function createApp({ dataDir, lanAccess: lanAccessForced = false } = {}) 
     if (method === "POST" && pathname === "/api/actors/scrape") {
       return sendJson(res, 202, { job: service.startActorImageScrape({ force: Boolean(body && body.force) }) });
     }
+    if (method === "POST" && pathname === "/api/actors/artwork") {
+      return sendJson(res, 202, { job: service.startActorArtworkExport({ force: Boolean(body && body.force) }) });
+    }
     if (method === "POST" && pathname === "/api/search") {
       return sendJson(res, 202, { job: service.startBatchSearch(body.fileIds, { query: body.query || "" }) });
     }

@@ -2,7 +2,7 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { AppError } from "./errors.js";
 import { nowIso } from "./db.js";
-import { buildOrganizationPlan, choosePreferredCode } from "./organize.js";
+import { buildOrganizationPlan, canonicalGroupLabel, choosePreferredCode } from "./organize.js";
 import { isPlaceholderImageUrl, normalizeImageContentType } from "./images.js";
 
 const MIME_TO_EXT = {
@@ -30,7 +30,7 @@ function actorName(actor) {
 }
 
 /** 生成 Kodi/Emby/Jellyfin 可读的 movie NFO。 */
-export function buildNfo(work, { posterFilename = null, fanartFilename = null } = {}) {
+export function buildNfo(work, { posterFilename = null, fanartFilename = null, groupSettings = {} } = {}) {
   const preferredCode = choosePreferredCode(work) || work.code || "";
   const lines = [
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
@@ -48,8 +48,12 @@ export function buildNfo(work, { posterFilename = null, fanartFilename = null } 
   if (Number.isFinite(Number(work.runtime)) && work.runtime !== null) {
     lines.push(`  <runtime>${Number(work.runtime)}</runtime>`);
   }
-  if (work.studio) lines.push(`  <studio>${xmlSafe(work.studio)}</studio>`);
-  if (work.label) lines.push(`  <label>${xmlSafe(work.label)}</label>`);
+  // 厂商（工作室）去重归一：KO-VIDEO / KO / KO COMPANY / KOカンパニー 统一成同一个名字；
+  // 厂牌与厂商归一后同名时不重复写 <label>。
+  const studioName = canonicalGroupLabel(work.studio, groupSettings);
+  const labelName = canonicalGroupLabel(work.label, groupSettings);
+  if (studioName) lines.push(`  <studio>${xmlSafe(studioName)}</studio>`);
+  if (labelName && labelName !== studioName) lines.push(`  <label>${xmlSafe(labelName)}</label>`);
   const seriesName = String(work.series ?? "").trim();
   if (seriesName && seriesName !== "-") {
     lines.push("  <set>", `    <name>${xmlSafe(seriesName)}</name>`, "  </set>");
@@ -385,10 +389,11 @@ export async function applyWorkToFile({ store, paths, http, fileId, work, option
   const targetsToWrite = [];
   let nfoContent = null;
   if (opts.writeNfo) {
-    nfoContent = buildNfo(work, {
-      posterFilename: posterPath ? path.basename(posterPath) : null,
-      fanartFilename: fanartPath ? path.basename(fanartPath) : null,
-    });
+  nfoContent = buildNfo(work, {
+    posterFilename: posterPath ? path.basename(posterPath) : null,
+    fanartFilename: fanartPath ? path.basename(fanartPath) : null,
+    groupSettings: opts,
+  });
     targetsToWrite.push({ target: nfoPath, data: Buffer.from(nfoContent, "utf8") });
   }
   if (posterPath) targetsToWrite.push({ target: posterPath, data: poster.buffer });

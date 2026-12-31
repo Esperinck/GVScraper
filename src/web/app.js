@@ -186,6 +186,7 @@ const state = {
   nfoSyncSubmitting: false,
   seriesNormalizeSubmitting: false,
   actorImageSubmitting: false,
+  actorArtworkSubmitting: false,
   works: { items: [], total: 0, limit: WORKS_LIMIT, loading: true, loaded: false, error: null, showSkeleton: true, q: "", page: 1, key: null },
   worksAbort: null,
   settings: { data: null, providers: [], groups: [], loading: false, loaded: false, error: null },
@@ -875,7 +876,7 @@ function syncJobPolling() {
 }
 
 function jobFinishedToast(job) {
-  const typeLabel = job.type === "scan" ? "扫描" : job.type === "apply" ? "批量应用" : job.type === "cover" ? "补全封面" : job.type === "nfo" ? "同步 NFO 标签" : job.type === "search" ? "批量抓取" : job.type === "cleanup" ? "清理无主文件与空目录" : job.type === "actor" ? "刮削演员海报" : "后台任务";
+  const typeLabel = job.type === "scan" ? "扫描" : job.type === "apply" ? "批量应用" : job.type === "cover" ? "补全封面" : job.type === "nfo" ? "同步 NFO 标签" : job.type === "search" ? "批量抓取" : job.type === "cleanup" ? "清理无主文件与空目录" : job.type === "actor" ? "刮削演员海报" : job.type === "actorart" ? "写入 .actors 头像" : "后台任务";
   const processed = num(job.processed, 0);
   const total = num(job.total, 0);
   if (job.status === "done") {
@@ -1506,6 +1507,7 @@ function jobTypeLabel(type) {
   if (type === "cover") return "补全缺失封面";
   if (type === "nfo") return "同步 NFO 中文标签";
   if (type === "actor") return "刮削演员海报";
+  if (type === "actorart") return "写入 .actors 演员头像";
   if (type === "search") return "批量抓取候选";
   if (type === "cleanup") return "清理无主 NFO / 封面 / 空目录";
   return "后台任务";
@@ -2501,11 +2503,11 @@ function renderActiveJobsStrip() {
   for (const job of active) {
     const pct = jobProgressPercent(job);
     const cancelling = state.cancellingJobs.has(String(job.id));
-    const title = job.type === "scan" ? "正在扫描媒体目录" : job.type === "apply" ? "正在批量应用元数据" : job.type === "cover" ? "正在补全缺失封面" : job.type === "nfo" ? "正在同步 NFO 标签" : job.type === "search" ? "正在批量抓取候选" : job.type === "actor" ? "正在刮削演员海报" : "后台任务";
+    const title = job.type === "scan" ? "正在扫描媒体目录" : job.type === "apply" ? "正在批量应用元数据" : job.type === "cover" ? "正在补全缺失封面" : job.type === "nfo" ? "正在同步 NFO 标签" : job.type === "search" ? "正在批量抓取候选" : job.type === "actor" ? "正在刮削演员海报" : job.type === "actorart" ? "正在写入 .actors 演员头像" : "后台任务";
     const count = num(job.total, 0) > 0 ? `${num(job.processed, 0)} / ${num(job.total, 0)}` : isJobActive(job) ? "准备中" : "—";
     const current = asText(job.current) || asText(job.message) || "等待任务开始…";
     const item = el("article", { class: "strip-job" });
-    item.appendChild(el("span", { class: "job-icon" + (job.type === "apply" ? " is-apply" : "") }, svgIcon(job.type === "apply" ? "save" : job.type === "cover" ? "image" : job.type === "nfo" ? "refresh" : job.type === "search" ? "sparkles" : job.type === "actor" ? "users" : "scan")));
+    item.appendChild(el("span", { class: "job-icon" + (job.type === "apply" ? " is-apply" : "") }, svgIcon(job.type === "apply" ? "save" : job.type === "cover" ? "image" : job.type === "nfo" ? "refresh" : job.type === "search" ? "sparkles" : job.type === "actor" ? "users" : job.type === "actorart" ? "image" : "scan")));
     const main = el("div", { class: "strip-job-main" });
     main.appendChild(
       el(
@@ -4750,6 +4752,15 @@ function renderWorksView() {
       disabled: state.actorImageSubmitting,
       title: "从 GVDB 演员卡刮削演员头像（按演员名），用于作品演员与 NFO 的 <actor><thumb>",
     }),
+    makeButton({
+      label: state.actorArtworkSubmitting ? "正在启动…" : "写入 .actors 头像",
+      action: "export-actor-artwork",
+      icon: state.actorArtworkSubmitting ? "" : "image",
+      variant: "soft",
+      size: "sm",
+      disabled: state.actorArtworkSubmitting,
+      title: "把已刮到的演员头像下载到每个影片目录的 .actors/<演员名>.jpg（Emby 4.8+ 读取的本地演员头像）",
+    }),
     makeButton({ label: "刷新", action: "refresh-works", icon: "refresh", variant: "ghost", size: "sm" }),
   );
   root.appendChild(toolbar);
@@ -4875,6 +4886,23 @@ async function scrapeActorImages() {
     toast(`启动演员海报刮削失败：${errorMessage(error)}`, "error");
   } finally {
     state.actorImageSubmitting = false;
+    if (state.view === "works") renderWorksView();
+  }
+}
+
+async function exportActorArtwork() {
+  if (state.actorArtworkSubmitting) return;
+  state.actorArtworkSubmitting = true;
+  if (state.view === "works") renderWorksView();
+  try {
+    const data = await api("/api/actors/artwork", { method: "POST", body: {}, timeoutMs: 20000 });
+    if (!data?.job) throw new Error("服务未返回任务信息。");
+    registerNewJob(data.job);
+    toast("已开始把演员头像写入 .actors 目录，进度见顶栏任务状态。", "success");
+  } catch (error) {
+    toast(`启动 .actors 头像写入失败：${errorMessage(error)}`, "error");
+  } finally {
+    state.actorArtworkSubmitting = false;
     if (state.view === "works") renderWorksView();
   }
 }
@@ -7391,6 +7419,9 @@ function onViewClick(event) {
       break;
     case "scrape-actor-images":
       scrapeActorImages();
+      break;
+    case "export-actor-artwork":
+      exportActorArtwork();
       break;
     case "clear-works-search":
       clearWorksSearch();

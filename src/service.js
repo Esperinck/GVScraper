@@ -85,6 +85,25 @@ function sidecarOwnerBase(filename) {
   if (image) return { kind: "artwork", base: image[1] };
   return null;
 }
+
+// Windows / 文件系统留下的缓存与缩略图文件：目录里只剩它们时，删掉这些杂项再移除目录。
+const JUNK_FILE_NAMES = new Set([
+  "thumbs.db",
+  "thumbs.db:encryptable",
+  "ehthumbs.db",
+  "desktop.ini",
+  ".ds_store",
+  ".directory",
+  ".apdisk",
+]);
+
+function isJunkFileName(name) {
+  const lower = String(name || "").toLowerCase();
+  if (!lower) return false;
+  if (JUNK_FILE_NAMES.has(lower)) return true;
+  // macOS 的 AppleDouble 资源分支（._xxx）与带 CR 的 Icon 文件
+  return lower.startsWith("._") || lower === "icon\r";
+}
 const PROVIDER_CACHE_MAX_ENTRIES = 500;
 const CUSTOM_COVER_MIME_EXT = {
   "image/jpeg": ".jpg",
@@ -716,8 +735,9 @@ export class Service {
         }
       }
       const removedDirs = [];
+      const removedJunk = [];
       let failedDirs = 0;
-      async function pruneEmptyDirs(dir) {
+      async function pruneEmptyDirs(dir, isRoot = false) {
         let entries;
         try {
           entries = await fsp.readdir(dir, { withFileTypes: true });
@@ -726,33 +746,63 @@ export class Service {
             failedDirs += 1;
             errors.push({ fileId: null, filename: dir, message: `无法读取待清理目录：${error.message || error}` });
           }
-          return;
+          return false;
         }
         for (const entry of entries) {
-          if (j.cancelRequested) return;
+          if (j.cancelRequested) return false;
           if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
-          const child = path.join(dir, entry.name);
-          await pruneEmptyDirs(child);
-          if (j.cancelRequested) return;
+          await pruneEmptyDirs(path.join(dir, entry.name), false);
+          if (j.cancelRequested) return false;
+        }
+        if (j.cancelRequested || isRoot) return false;
+        let remaining;
+        try {
+          remaining = await fsp.readdir(dir, { withFileTypes: true });
+        } catch (error) {
+          if (error?.code !== "ENOENT") {
+            failedDirs += 1;
+            errors.push({ fileId: null, filename: dir, message: `无法读取待清理目录：${error.message || error}` });
+          }
+          return false;
+        }
+        const removeDir = async () => {
           try {
-            const remaining = await fsp.readdir(child);
-            if (!remaining.length) {
-              await fsp.rmdir(child);
-              removedDirs.push(child);
-            }
+            await fsp.rmdir(dir);
+            removedDirs.push(dir);
+            return true;
           } catch (error) {
             if (error?.code !== "ENOENT" && error?.code !== "ENOTEMPTY") {
               failedDirs += 1;
-              errors.push({ fileId: null, filename: child, message: `删除空文件夹失败：${error.message || error}` });
+              errors.push({ fileId: null, filename: dir, message: `删除空文件夹失败：${error.message || error}` });
             }
+            return false;
+          }
+        };
+        if (!remaining.length) return removeDir();
+        // 目录里只剩系统缓存/缩略图（Thumbs.db、desktop.ini、.DS_Store…）时，先删这些杂项再移除目录。
+        if (!remaining.every((entry) => entry.isFile() && isJunkFileName(entry.name))) return false;
+        let junkFailed = false;
+        for (const entry of remaining) {
+          const target = path.join(dir, entry.name);
+          try {
+            const stat = await fsp.stat(target).catch(() => null);
+            await fsp.rm(target, { force: true });
+            bytesFreed += Number(stat?.size || 0);
+            removedJunk.push(target);
+          } catch (error) {
+            junkFailed = true;
+            failedDirs += 1;
+            errors.push({ fileId: null, filename: target, message: `删除系统缓存文件失败：${error.message || error}` });
           }
         }
+        if (junkFailed) return false;
+        return removeDir();
       }
       if (!j.cancelRequested) {
         j.message = "正在清理空文件夹…";
         for (const root of roots) {
           if (j.cancelRequested) break;
-          await pruneEmptyDirs(root.path);
+          await pruneEmptyDirs(root.path, true);
         }
       }
       for (const error of errors) j.errors.push(error);
@@ -767,10 +817,12 @@ export class Service {
         removedFolders: removedDirs.length,
         failedFolders: failedDirs,
         removedFolderPaths: removedDirs.slice(0, 200),
+        removedJunkFiles: removedJunk.length,
+        removedJunkPaths: removedJunk.slice(0, 200),
       };
       j.message = j.cancelRequested
-        ? `无主文件清理已取消：已删除 ${j.succeeded} 个文件、${removedDirs.length} 个空文件夹，剩余 ${Math.max(0, j.total - j.processed)} 个文件`
-        : `无主文件清理完成：删除 ${j.succeeded} 个文件、${removedDirs.length} 个空文件夹，失败 ${j.failed} 个文件，释放 ${bytesFreed} 字节`;
+        ? `无主文件清理已取消：已删除 ${j.succeeded} 个文件、${removedDirs.length} 个空文件夹（含清除 ${removedJunk.length} 个 Thumbs.db 等系统缓存），剩余 ${Math.max(0, j.total - j.processed)} 个文件`
+        : `无主文件清理完成：删除 ${j.succeeded} 个文件、${removedDirs.length} 个空文件夹（含清除 ${removedJunk.length} 个 Thumbs.db 等系统缓存），失败 ${j.failed} 个文件，释放 ${bytesFreed} 字节`;
       this.store.addOperation("cleanup", j.message, null, outcome);
       return outcome;
     });

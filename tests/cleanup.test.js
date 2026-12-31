@@ -78,3 +78,46 @@ test("清理无主文件：删除无主 NFO/封面/剧照与空文件夹，保�
     await fsp.rm(tmp, { recursive: true, force: true });
   }
 });
+
+test("清理空文件夹：只剩 Thumbs.db / desktop.ini / .DS_Store 的目录也视为空并删除", async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gvscraper-cleanup-junk-"));
+  const mediaDir = path.join(tmp, "media");
+  const thumbsOnly = path.join(mediaDir, "只含缩略图缓存");
+  const nested = path.join(mediaDir, "层级", "子层");
+  const keepDir = path.join(mediaDir, "有视频");
+  await fsp.mkdir(thumbsOnly, { recursive: true });
+  await fsp.mkdir(nested, { recursive: true });
+  await fsp.mkdir(keepDir, { recursive: true });
+  await fsp.writeFile(path.join(thumbsOnly, "Thumbs.db"), "x");
+  await fsp.writeFile(path.join(nested, "desktop.ini"), "x");
+  await fsp.writeFile(path.join(nested, ".DS_Store"), "x");
+  await fsp.writeFile(path.join(keepDir, "keep.mp4"), "video");
+  await fsp.writeFile(path.join(keepDir, "Thumbs.db"), "x");
+
+  const app = createApp({ dataDir: path.join(tmp, "data") });
+  try {
+    await app.service.addRoot(mediaDir);
+    const job = app.service.startCleanupOrphans();
+    let finished = null;
+    for (;;) {
+      const current = app.service.getJob(job.id);
+      if (["done", "failed", "cancelled"].includes(current.status)) {
+        finished = current;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    assert.equal(finished.status, "done");
+    assert.equal(fs.existsSync(thumbsOnly), false, "只含 Thumbs.db 的目录应被删除");
+    assert.equal(fs.existsSync(path.join(mediaDir, "层级")), false, "子目录清空后上层空目录也应被删除");
+    assert.equal(fs.existsSync(keepDir), true, "仍含视频的目录保留");
+    assert.equal(fs.existsSync(path.join(keepDir, "Thumbs.db")), true, "有内容的目录不动它的 Thumbs.db");
+    const op = app.service.store.listOperations(20).find((item) => item.type === "cleanup");
+    assert.ok(op);
+    assert.equal(op.detail.removedFolders, 3);
+    assert.equal(op.detail.removedJunkFiles, 3);
+  } finally {
+    app.close();
+    await fsp.rm(tmp, { recursive: true, force: true });
+  }
+});
